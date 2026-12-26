@@ -240,6 +240,8 @@ function drawWatermarkAndChapter(
   }
 }
 
+let _useFullBlur = false;
+
 function drawAnimatedElement(
   ctx: CanvasRenderingContext2D,
   localTime: number,
@@ -270,8 +272,8 @@ function drawAnimatedElement(
   let scale = 1;
 
   if (style === "blurFade") {
-    blurPx = ((1 - eIn) * 18 + (1 - eOut) * 16) * s;
-    dy = (1 - eIn) * 18 * s;
+    blurPx = _useFullBlur ? ((1 - eIn) * 14 + (1 - eOut) * 12) * s : 0;
+    dy = (1 - eIn) * 20 * s - (1 - eOut) * 12 * s;
     scale = 0.96 + 0.04 * eIn;
   } else if (style === "slideSoft") {
     dy = (1 - eIn) * 44 * s - (1 - eOut) * 24 * s;
@@ -279,14 +281,14 @@ function drawAnimatedElement(
     dx = (1 - eIn) * 80 * s;
   } else if (style === "zoomSoft") {
     scale = 0.88 + 0.12 * eIn;
-    blurPx = (1 - eIn) * 10 * s;
+    blurPx = _useFullBlur ? (1 - eIn) * 8 * s : 0;
   } else if (style === "typeReveal") {
     dx = (1 - eIn) * 22 * s;
   }
 
   ctx.save();
   ctx.globalAlpha = alpha;
-  if (blurPx > 0.4 && "filter" in ctx) {
+  if (_useFullBlur && blurPx > 0.6 && "filter" in ctx) {
     ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
   }
   ctx.translate(dx, dy);
@@ -345,7 +347,7 @@ function drawOdometerNumber(
   ctx.textBaseline = "top";
   ctx.textAlign = "left";
   ctx.fillStyle = color;
-  if (progress < 0.96 && "filter" in ctx) {
+  if (_useFullBlur && progress < 0.96 && "filter" in ctx) {
     ctx.filter = `blur(${((1 - eased) * 3.5).toFixed(1)}px)`;
   }
   ctx.fillText(fullText, x, y);
@@ -925,7 +927,7 @@ function drawCustomTextLayers(
 
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-    if (blurPx > 0.4 && "filter" in ctx) ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+    if (_useFullBlur && blurPx > 0.6 && "filter" in ctx) ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
 
     ctx.translate(curX * w + dx, curY * h + dy);
     ctx.rotate((t.rotation * Math.PI) / 180);
@@ -967,8 +969,10 @@ export function renderMotionFrame(
   width: number,
   height: number,
   activeVideoEl?: HTMLVideoElement | null,
-  selectedCustomTextId?: string | null
+  selectedCustomTextId?: string | null,
+  isExportQuality = false
 ) {
+  _useFullBlur = isExportQuality;
   if (!project.slides.length) return;
 
   let acc = 0;

@@ -219,26 +219,31 @@ export function MahitiMotionStudio() {
     }
   };
 
-  // Main high-smoothness Canvas animation loop
+  // Main silky-smooth 60fps Canvas animation loop (throttled UI state = zero lag!)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d")!;
+    const ctx = canvas.getContext("2d", { alpha: false })!;
     let rafId = 0;
     let last = performance.now();
+    let lastUiSync = 0;
 
     const tick = (now: number) => {
       rafId = requestAnimationFrame(tick);
-      const dt = Math.min(0.1, (now - last) / 1000);
+      const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
       const proj = projectRef.current;
       const tot = proj.slides.reduce((sum, s) => sum + Math.max(1, s.duration), 0);
 
-      // Desired canvas dimensions for ALL 6 aspect ratios
-      const dims = getAspectDimensions(proj.aspect, isExportingRef.current ? proj.quality : "1080p");
-      const targetW = dims.w;
-      const targetH = dims.h;
+      // Fast crisp preview scale during editing; FULL 1080p/4K during Export!
+      const baseDims = getAspectDimensions(
+        proj.aspect,
+        isExportingRef.current ? proj.quality : "1080p"
+      );
+      const previewScale = isExportingRef.current ? 1 : 0.6;
+      const targetW = Math.max(320, Math.round(baseDims.w * previewScale));
+      const targetH = Math.max(320, Math.round(baseDims.h * previewScale));
 
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
@@ -254,7 +259,12 @@ export function MahitiMotionStudio() {
           }
         }
         timeRef.current = nextT;
-        setCurrentTime(nextT);
+
+        // Only update React slider/timer every ~120ms so UI stays buttery smooth!
+        if (now - lastUiSync > 120) {
+          lastUiSync = now;
+          setCurrentTime(nextT);
+        }
 
         // Auto-trigger built-in Motion SFX on slide transition!
         if (!isExportingRef.current) {
@@ -274,7 +284,6 @@ export function MahitiMotionStudio() {
         }
       }
 
-      ctx.clearRect(0, 0, targetW, targetH);
       renderMotionFrame(
         ctx,
         proj,
@@ -282,7 +291,8 @@ export function MahitiMotionStudio() {
         targetW,
         targetH,
         slideVideoRef.current,
-        isExportingRef.current ? null : selectedFreeTextRef.current
+        isExportingRef.current ? null : selectedFreeTextRef.current,
+        isExportingRef.current
       );
     };
 
@@ -483,11 +493,15 @@ export function MahitiMotionStudio() {
   };
 
   const handleExportPNG = () => {
-    const c = canvasRef.current;
-    if (!c) return;
+    const baseDims = getAspectDimensions(project.aspect, project.quality);
+    const off = document.createElement("canvas");
+    off.width = baseDims.w;
+    off.height = baseDims.h;
+    const octx = off.getContext("2d")!;
+    renderMotionFrame(octx, project, timeRef.current, baseDims.w, baseDims.h, slideVideoRef.current, null, true);
     const a = document.createElement("a");
-    a.download = `${project.name.replace(/\s+/g, "_")}.png`;
-    a.href = c.toDataURL("image/png");
+    a.download = `${project.name.replace(/\s+/g, "_")}_${project.quality}.png`;
+    a.href = off.toDataURL("image/png");
     a.click();
   };
 
