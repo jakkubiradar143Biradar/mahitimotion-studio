@@ -128,6 +128,7 @@ export function MahitiMotionStudio() {
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [exportProgress, setExportProgress] = useState<number>(0);
   const [selectedFreeTextId, setSelectedFreeTextId] = useState<string | null>(null);
+  const [mobileTab, setMobileTab] = useState<"edit" | "slides" | "audio">("edit");
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const voiceRef = useRef<HTMLAudioElement | null>(null);
@@ -593,23 +594,23 @@ export function MahitiMotionStudio() {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#0d0e12] text-gray-100 overflow-hidden">
+    <div className="min-h-[100dvh] lg:h-[100dvh] w-full flex flex-col bg-[#0d0e12] text-gray-100 overflow-x-hidden lg:overflow-hidden">
       {/* Hidden audio/video elements */}
       {project.voiceUrl && <audio ref={voiceRef} src={project.voiceUrl} />}
       {project.bgmUrl && <audio ref={bgmRef} src={project.bgmUrl} loop />}
       <video ref={slideVideoRef} muted loop playsInline className="hidden" />
 
-      {/* Top Clean Studio Bar */}
-      <header className="h-14 border-b border-white/10 bg-[#13151b] px-4 flex items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#F26513] to-[#FF9F1C] flex items-center justify-center shadow-lg shadow-orange-500/25">
+      {/* Top Clean Studio Bar (Mobile Responsive!) */}
+      <header className="min-h-14 border-b border-white/10 bg-[#13151b] px-3 lg:px-4 py-2 lg:py-0 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2 lg:gap-3 flex-wrap">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#F26513] to-[#FF9F1C] flex items-center justify-center shadow-lg shadow-orange-500/25 shrink-0">
             <Sparkles className="w-4 h-4 text-white" />
           </div>
-          <div className="leading-tight hidden sm:block">
+          <div className="leading-tight">
             <div className="text-sm font-extrabold tracking-tight">
-              Mahiti<span className="text-[#F26513]">Motion</span> Studio
+              Mahiti<span className="text-[#F26513]">Motion</span>
             </div>
-            <div className="text-[10px] text-gray-400">
+            <div className="text-[9px] lg:text-[10px] text-gray-400 hidden sm:block">
               Kannada Explainer • ElevenLabs Voice Ready
             </div>
           </div>
@@ -622,7 +623,7 @@ export function MahitiMotionStudio() {
             value={project.watermark}
             onChange={(e) => setProject((p) => ({ ...p, watermark: e.target.value }))}
             placeholder="Watermark (mahitichakra.in)"
-            className="hidden md:block bg-black/40 border border-white/10 rounded-lg px-2.5 py-1 text-xs text-gray-200 w-44 focus:outline-none focus:border-[#F26513]"
+            className="hidden xl:block bg-black/40 border border-white/10 rounded-lg px-2.5 py-1 text-xs text-gray-200 w-44 focus:outline-none focus:border-[#F26513]"
           />
 
           {/* All 6 Aspect Ratios Selector */}
@@ -631,15 +632,15 @@ export function MahitiMotionStudio() {
             onChange={(e) =>
               setProject((p) => ({ ...p, aspect: e.target.value as AspectMode }))
             }
-            className="bg-black/50 border border-[#F26513]/60 rounded-lg px-2 py-1 text-[11px] font-bold text-white focus:outline-none cursor-pointer"
+            className="bg-black/50 border border-[#F26513]/60 rounded-lg px-1.5 lg:px-2 py-1 text-[10px] lg:text-[11px] font-bold text-white focus:outline-none cursor-pointer"
             title="Video Frame / Aspect Ratio"
           >
-            <option value="16:9">📺 16:9 YouTube</option>
-            <option value="9:16">📱 9:16 Reels/Shorts</option>
-            <option value="1:1">⬜ 1:1 Square Post</option>
-            <option value="4:5">📲 4:5 Insta Feed</option>
-            <option value="4:3">🖥️ 4:3 Classic TV</option>
-            <option value="21:9">🎬 21:9 Cinema</option>
+            <option value="16:9">📺 16:9</option>
+            <option value="9:16">📱 9:16</option>
+            <option value="1:1">⬜ 1:1</option>
+            <option value="4:5">📲 4:5</option>
+            <option value="4:3">🖥️ 4:3</option>
+            <option value="21:9">🎬 21:9</option>
           </select>
 
           {/* 1080p / 4K */}
@@ -648,7 +649,7 @@ export function MahitiMotionStudio() {
               <button
                 key={q}
                 onClick={() => setProject((p) => ({ ...p, quality: q }))}
-                className={`px-2 py-1 rounded-md text-[10px] font-extrabold uppercase transition ${
+                className={`px-1.5 lg:px-2 py-1 rounded-md text-[10px] font-extrabold uppercase transition ${
                   project.quality === q
                     ? "bg-[#B6E62E] text-[#0B2814]"
                     : "text-gray-400 hover:text-white"
@@ -660,47 +661,82 @@ export function MahitiMotionStudio() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 lg:gap-2">
           <button
             onClick={handleSave}
-            className="px-3 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold flex items-center gap-1.5"
+            className="px-2.5 lg:px-3 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold flex items-center gap-1"
+            title="Save"
           >
             {savedNotice ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Save className="w-3.5 h-3.5" />}
-            {savedNotice ? "Saved" : "Save"}
+            <span className="hidden sm:inline">{savedNotice ? "Saved" : "Save"}</span>
           </button>
 
           <button
             onClick={handleExportPNG}
-            className="px-3 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold flex items-center gap-1.5"
+            className="px-2.5 lg:px-3 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold flex items-center gap-1"
+            title="Export PNG"
           >
-            <Camera className="w-3.5 h-3.5" /> PNG
+            <Camera className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">PNG</span>
           </button>
 
           <button
             onClick={handleExportVideo}
             disabled={isExporting}
-            className="px-4 h-8 rounded-lg bg-gradient-to-r from-[#F26513] to-[#FF9F1C] hover:opacity-95 disabled:opacity-70 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-orange-500/25"
+            className="px-3 lg:px-4 h-8 rounded-lg bg-gradient-to-r from-[#F26513] to-[#FF9F1C] hover:opacity-95 disabled:opacity-70 text-white text-[11px] lg:text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-orange-500/25"
           >
             {isExporting ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                Exporting {exportProgress}%
+                {exportProgress}%
               </>
             ) : (
               <>
                 <Download className="w-3.5 h-3.5" />
-                Export Video ({project.quality.toUpperCase()})
+                <span className="hidden sm:inline">Export Video ({project.quality.toUpperCase()})</span>
+                <span className="sm:hidden">Export</span>
               </>
             )}
           </button>
         </div>
       </header>
 
-      {/* Main 3-Column Studio */}
-      <div className="flex-1 flex min-h-0">
+      {/* Main Responsive Studio (Desktop: 3-column | Mobile: Stacked with Tab Switcher!) */}
+      <div className="flex-1 flex flex-col lg:flex-row min-h-0">
+        {/* Mobile Tab Switcher (only visible on < 1024px) */}
+        <div className="flex lg:hidden order-2 border-y border-white/10 bg-[#13151b] px-2 py-1.5 gap-1.5 shrink-0">
+          {(
+            [
+              { id: "edit", label: "Edit Slide" },
+              { id: "slides", label: `Slides (${project.slides.length})` },
+              { id: "audio", label: "Theme & Voice" },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setMobileTab(tab.id)}
+              className={`flex-1 py-2 rounded-lg text-xs font-bold transition ${
+                mobileTab === tab.id
+                  ? "bg-[#F26513] text-white"
+                  : "bg-black/40 text-gray-400"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
         {/* LEFT: Global Theme + ElevenLabs Voice + Slides Storyboard */}
-        <aside className="w-[290px] border-r border-white/10 bg-[#13151b] flex flex-col shrink-0 overflow-hidden">
-          <div className="p-3 border-b border-white/10 space-y-2.5">
+        <aside
+          className={`w-full lg:w-[290px] order-3 lg:order-1 border-t lg:border-t-0 lg:border-r border-white/10 bg-[#13151b] flex flex-col shrink-0 lg:overflow-hidden ${
+            mobileTab === "slides" || mobileTab === "audio" ? "flex" : "hidden lg:flex"
+          }`}
+        >
+          <div
+            className={`p-3 border-b border-white/10 space-y-2.5 ${
+              mobileTab === "audio" ? "block" : "hidden lg:block"
+            }`}
+          >
             <div className="text-[11px] font-bold text-gray-300 uppercase tracking-wide">
               Global Theme Style
             </div>
@@ -830,7 +866,11 @@ export function MahitiMotionStudio() {
           </div>
 
           {/* Slides List */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-2">
+          <div
+            className={`flex-1 overflow-y-auto p-3 space-y-2 ${
+              mobileTab === "slides" ? "block" : "hidden lg:block"
+            }`}
+          >
             <div className="flex items-center justify-between mb-1">
               <span className="text-[11px] font-bold text-gray-300 uppercase">
                 Slides ({project.slides.length}) • {fmtTime(totalDuration)}
@@ -912,21 +952,21 @@ export function MahitiMotionStudio() {
         </aside>
 
         {/* CENTER: Crisp Live Preview Canvas + Playback */}
-        <main className="flex-1 flex flex-col bg-[#0b0c10] min-w-0 overflow-hidden">
-          <div className="flex-1 flex items-center justify-center p-5 overflow-hidden">
+        <main className="w-full lg:flex-1 order-1 lg:order-2 flex flex-col bg-[#0b0c10] min-w-0 shrink-0 lg:shrink lg:overflow-hidden">
+          <div className="flex-1 flex items-center justify-center p-2.5 sm:p-4 lg:p-5 overflow-hidden">
             <div
-              className={`relative rounded-2xl overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.7)] ring-1 ring-white/15 bg-black ${
+              className={`relative rounded-xl lg:rounded-2xl overflow-hidden shadow-[0_18px_60px_rgba(0,0,0,0.7)] ring-1 ring-white/15 bg-black ${
                 project.aspect === "16:9"
                   ? "w-full max-w-[900px] aspect-[16/9]"
                   : project.aspect === "21:9"
                   ? "w-full max-w-[940px] aspect-[21/9]"
                   : project.aspect === "4:3"
-                  ? "h-full max-h-[calc(100vh-180px)] aspect-[4/3]"
+                  ? "w-full max-w-[680px] lg:h-full lg:max-h-[calc(100vh-180px)] aspect-[4/3]"
                   : project.aspect === "1:1"
-                  ? "h-full max-h-[calc(100vh-180px)] aspect-square"
+                  ? "w-full max-w-[380px] lg:max-w-none lg:h-full lg:max-h-[calc(100vh-180px)] aspect-square"
                   : project.aspect === "4:5"
-                  ? "h-full max-h-[calc(100vh-180px)] aspect-[4/5]"
-                  : "h-full max-h-[calc(100vh-180px)] aspect-[9/16]"
+                  ? "w-full max-w-[340px] lg:max-w-none lg:h-full lg:max-h-[calc(100vh-180px)] aspect-[4/5]"
+                  : "h-[46vh] lg:h-full lg:max-h-[calc(100vh-180px)] aspect-[9/16]"
               }`}
             >
               <canvas
@@ -984,7 +1024,11 @@ export function MahitiMotionStudio() {
 
         {/* RIGHT: Focused Slide Editor */}
         {selectedSlide && (
-          <aside className="w-[330px] border-l border-white/10 bg-[#13151b] overflow-y-auto p-4 space-y-4 shrink-0">
+          <aside
+            className={`w-full lg:w-[330px] order-4 lg:order-3 border-t lg:border-t-0 lg:border-l border-white/10 bg-[#13151b] overflow-y-auto p-4 space-y-4 shrink-0 ${
+              mobileTab === "edit" ? "block" : "hidden lg:block"
+            }`}
+          >
             <div>
               <h2 className="text-sm font-extrabold text-white mb-2">Edit Slide</h2>
               <div className="grid grid-cols-3 gap-1.5">
