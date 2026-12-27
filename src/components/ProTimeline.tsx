@@ -39,6 +39,7 @@ interface ProTimelineProps {
   onSplitWidget?: (slideId: string, widgetId: string, splitLocalTime: number) => void;
   onUpdateWidgetTiming?: (slideId: string, widgetId: string, startTime: number, endTime: number) => void;
   onMoveWidgetLayer?: (slideId: string, widgetId: string, dir: -1 | 1) => void;
+  onReorderWidgetLayer?: (slideId: string, fromWidgetId: string, toWidgetId: string) => void;
   onResizeSlideDuration?: (slideId: string, newDuration: number) => void;
   onDuplicateSlide: (sl: MotionSlide) => void;
   onDeleteSlide: (id: string) => void;
@@ -62,12 +63,14 @@ export default function ProTimeline({
   onSplitWidget,
   onUpdateWidgetTiming,
   onMoveWidgetLayer,
+  onReorderWidgetLayer,
   onResizeSlideDuration,
   onDuplicateSlide,
   onDeleteSlide,
   onDeleteWidget,
 }: ProTimelineProps) {
   const [pxPerSec, setPxPerSec] = useState(28);
+  const [dragLayerId, setDragLayerId] = useState<string | null>(null);
   const trackScrollRef = useRef<HTMLDivElement | null>(null);
 
   const safeTotal = Math.max(1, totalDuration);
@@ -382,27 +385,30 @@ export default function ProTimeline({
                 return (
                   <div
                     key={widget.id}
-                    className="h-[38px] relative flex items-center border-b border-white/5"
+                    draggable
+                    onDragStart={(e) => {
+                      setDragLayerId(widget.id);
+                      e.dataTransfer.effectAllowed = "move";
+                    }}
+                    onDragOver={(e) => {
+                      if (dragLayerId && dragLayerId !== widget.id) {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = "move";
+                      }
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (dragLayerId && dragLayerId !== widget.id && onReorderWidgetLayer) {
+                        onReorderWidgetLayer(slideId, dragLayerId, widget.id);
+                      }
+                      setDragLayerId(null);
+                    }}
+                    onDragEnd={() => setDragLayerId(null)}
+                    className={`h-[38px] relative flex items-center border-b border-white/5 cursor-grab active:cursor-grabbing ${
+                      dragLayerId === widget.id ? "opacity-40" : ""
+                    }`}
                   >
-                    {/* Vertical layer reorder controls (Up / Down) */}
-                    {onMoveWidgetLayer && (
-                      <div className="sticky left-0 z-30 flex items-center gap-0.5 pl-1 pr-1.5 h-full bg-[#101218]/95 border-r border-white/10">
-                        <button
-                          onClick={() => onMoveWidgetLayer(slideId, widget.id, -1)}
-                          title="Move layer UP"
-                          className="w-4 h-4 rounded bg-white/5 hover:bg-[#F26513] text-[9px] text-gray-300 hover:text-white flex items-center justify-center"
-                        >
-                          ▲
-                        </button>
-                        <button
-                          onClick={() => onMoveWidgetLayer(slideId, widget.id, 1)}
-                          title="Move layer DOWN"
-                          className="w-4 h-4 rounded bg-white/5 hover:bg-[#F26513] text-[9px] text-gray-300 hover:text-white flex items-center justify-center"
-                        >
-                          ▼
-                        </button>
-                      </div>
-                    )}
+                    {void onMoveWidgetLayer}
                     <div
                       onClick={() => {
                         onSelectSlide(slideId);
