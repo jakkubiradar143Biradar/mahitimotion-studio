@@ -81,6 +81,33 @@ function getAnimTransform(
   }
 }
 
+function drawWrappedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number,
+  maxLines = 2
+) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let line = "";
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+      if (lines.length === maxLines - 1) break;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  const startY = y - ((lines.length - 1) * lineHeight) / 2;
+  lines.forEach((l, i) => ctx.fillText(l, x, startY + i * lineHeight, maxWidth));
+}
+
 export function drawSlideWidgets(
   ctx: CanvasRenderingContext2D,
   widgets: SlideWidget[] | undefined,
@@ -359,13 +386,23 @@ export function drawSlideWidgets(
     } else if (w.type === "textBox") {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+      const tSize = Math.max(15, rect.h * 0.21 * fs);
       ctx.fillStyle = fg;
-      ctx.font = `800 ${Math.max(16, rect.h * 0.25 * fs)}px ${font}`;
-      ctx.fillText(w.title, rect.w / 2, w.subtitle ? rect.h * 0.38 : rect.h * 0.5, rect.w - pad * 1.6);
+      ctx.font = `800 ${tSize}px ${font}`;
+      drawWrappedText(
+        ctx,
+        w.title,
+        rect.w / 2,
+        w.subtitle ? rect.h * 0.38 : rect.h * 0.5,
+        rect.w - pad * 1.8,
+        tSize * 1.28,
+        2
+      );
       if (w.subtitle) {
-        ctx.fillStyle = "rgba(255,255,255,0.75)";
-        ctx.font = `600 ${Math.max(12, rect.h * 0.145 * fs)}px ${font}`;
-        ctx.fillText(w.subtitle, rect.w / 2, rect.h * 0.68, rect.w - pad * 1.6);
+        const sSize = Math.max(11, rect.h * 0.125 * fs);
+        ctx.fillStyle = "rgba(255,255,255,0.78)";
+        ctx.font = `600 ${sSize}px ${font}`;
+        drawWrappedText(ctx, w.subtitle, rect.w / 2, rect.h * 0.74, rect.w - pad * 1.8, sSize * 1.25, 2);
       }
     } else if (w.type === "statCard") {
       ctx.textAlign = "center";

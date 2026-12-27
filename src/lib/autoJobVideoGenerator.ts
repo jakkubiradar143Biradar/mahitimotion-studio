@@ -113,7 +113,7 @@ export function generateAutoJobSlides(input: AutoJobInput): MotionSlide[] {
   s1.widgets = s1Widgets;
 
   // Slide 2: Vacancy Counter + Growth Graph
-  const s2 = createDefaultSlide("odometer");
+  const s2 = createDefaultSlide("photo");
   s2.id = makeId("auto-s2");
   s2.duration = 7;
   s2.themeOverride = "obsidianGold";
@@ -172,7 +172,7 @@ export function generateAutoJobSlides(input: AutoJobInput): MotionSlide[] {
   ];
 
   // Slide 3: Eligibility Checklist
-  const s3 = createDefaultSlide("checklist");
+  const s3 = createDefaultSlide("photo");
   s3.id = makeId("auto-s3");
   s3.duration = 7;
   s3.themeOverride = "creamGrid";
@@ -205,7 +205,7 @@ export function generateAutoJobSlides(input: AutoJobInput): MotionSlide[] {
   ];
 
   // Slide 4: Salary Stat Card + Progress Bar
-  const s4 = createDefaultSlide("statGrid");
+  const s4 = createDefaultSlide("photo");
   s4.id = makeId("auto-s4");
   s4.duration = 6;
   s4.themeOverride = "forestGreen";
@@ -256,7 +256,7 @@ export function generateAutoJobSlides(input: AutoJobInput): MotionSlide[] {
   ];
 
   // Slide 5: Important Alert + Countdown Timer
-  const s5 = createDefaultSlide("highlightBox");
+  const s5 = createDefaultSlide("photo");
   s5.id = makeId("auto-s5");
   s5.duration = 6;
   s5.themeOverride = "crimsonNews";
@@ -307,7 +307,7 @@ export function generateAutoJobSlides(input: AutoJobInput): MotionSlide[] {
   ];
 
   // Slide 6: Outro / CTA
-  const s6 = createDefaultSlide("subscribeCta");
+  const s6 = createDefaultSlide("photo");
   s6.id = makeId("auto-s6");
   s6.duration = 5.5;
   s6.themeOverride = "royalBlue";
