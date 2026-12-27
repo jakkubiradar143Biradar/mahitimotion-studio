@@ -74,7 +74,8 @@ export default function ProTimeline({
   const trackScrollRef = useRef<HTMLDivElement | null>(null);
 
   const safeTotal = Math.max(1, totalDuration);
-  const timelineWidth = Math.max(760, Math.ceil(safeTotal * pxPerSec) + 120);
+  const GUTTER = 28;
+  const timelineWidth = Math.max(760, Math.ceil(safeTotal * pxPerSec) + GUTTER + 120);
 
   const slideRanges = useMemo(() => {
     let acc = 0;
@@ -102,7 +103,7 @@ export default function ProTimeline({
 
   const handleRulerSeek = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
+    const x = e.clientX - rect.left - GUTTER;
     const t = Math.max(0, Math.min(safeTotal, x / pxPerSec));
     onSeek(t);
   };
@@ -272,7 +273,7 @@ export default function ProTimeline({
             {ticks.map((t) => (
               <div
                 key={t}
-                style={{ left: `${t * pxPerSec}px` }}
+                style={{ left: `${GUTTER + t * pxPerSec}px` }}
                 className="absolute top-0 bottom-0 border-l border-white/15 pl-1 flex items-center"
               >
                 <span className="text-[9px] font-mono text-gray-400">
@@ -297,7 +298,7 @@ export default function ProTimeline({
                     onSeek(start);
                   }}
                   style={{
-                    left: `${start * pxPerSec}px`,
+                    left: `${GUTTER + start * pxPerSec}px`,
                     width: `${Math.max(28, dur * pxPerSec - 2)}px`,
                     background:
                       slide.mediaType === "image" && slide.mediaUrl
@@ -453,7 +454,7 @@ export default function ProTimeline({
                         window.addEventListener("pointerup", onUp);
                       }}
                       style={{
-                        left: `${globalStart * pxPerSec}px`,
+                        left: `${GUTTER + globalStart * pxPerSec}px`,
                         width: `${widthPx}px`,
                         backgroundColor: `${color}30`,
                         borderColor: isSel ? "#F5C518" : color,
@@ -534,7 +535,7 @@ export default function ProTimeline({
 
           {/* Live Playhead Line */}
           <div
-            style={{ left: `${currentTime * pxPerSec}px` }}
+            style={{ left: `${GUTTER + currentTime * pxPerSec}px` }}
             className="absolute top-0 bottom-0 w-[2px] bg-[#F5C518] pointer-events-none z-20"
           >
             <div className="w-3 h-3 -ml-[5px] bg-[#F5C518] rounded-b-sm shadow" />
