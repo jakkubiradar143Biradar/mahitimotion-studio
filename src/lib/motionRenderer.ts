@@ -1296,11 +1296,6 @@ export function renderMotionFrame(
     const ms = getMediaSource();
     if (ms) {
       drawCoverImage(ctx, ms.el, ms.sw, ms.sh, 0, 0, width, height, slide.photoMotion || "zoomIn", progress);
-    } else {
-      ctx.fillStyle = palette.textMuted;
-      ctx.font = `700 ${36 * s}px ${font}`;
-      ctx.textAlign = "center";
-      ctx.fillText("📷 ಇಲ್ಲಿ ಫುಲ್-ಸ್ಕ್ರೀನ್ ಫೋಟೋ ಅಥವಾ ವಿಡಿಯೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ", width / 2, height * 0.44);
     }
     // Bottom documentary gradient overlay for crystal-clear caption readability
     const grad = ctx.createLinearGradient(0, height * 0.45, 0, height);

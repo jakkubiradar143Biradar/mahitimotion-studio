@@ -81,8 +81,8 @@ import { playSFX, SFX_OPTIONS, SFXType } from "@/lib/sfxEngine";
 import { createLicHfl5MinProject } from "@/lib/licHflPreset";
 import { createMotivation10MinProject } from "@/lib/motivation10MinPreset";
 
-const STORAGE_KEY = "mahiti_motion_project_v8";
-const DRAFTS_KEY = "mahiti_motion_drafts_v1";
+const STORAGE_KEY = "mahiti_motion_project_v9";
+const DRAFTS_KEY = "mahiti_motion_drafts_v2";
 
 function loadSavedDrafts(): MotionProject[] {
   if (typeof window === "undefined") return [];
@@ -980,6 +980,11 @@ export function MahitiMotionStudio() {
           if (f && selectedSlide) {
             const url = URL.createObjectURL(f);
             const isVideo = f.type.startsWith("video/");
+            if (isVideo && slideVideoRef.current) {
+              slideVideoRef.current.src = url;
+              slideVideoRef.current.load();
+              slideVideoRef.current.play().catch(() => {});
+            }
             updateSlide(selectedSlide.id, {
               mediaUrl: url,
               mediaType: isVideo ? "video" : "image",
