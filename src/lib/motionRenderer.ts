@@ -962,7 +962,7 @@ function drawCustomTextLayers(
   }
 }
 
-// Top Horizontal Chapter Progress Stepper (Growthesh signature feature!)
+// Top Horizontal Chapter Progress Stepper (smart sliding window for long 5-min videos!)
 function drawChapterStepper(
   ctx: CanvasRenderingContext2D,
   slides: MotionSlide[],
@@ -972,19 +972,25 @@ function drawChapterStepper(
   palette: ThemePalette,
   font: string
 ) {
-  const count = Math.min(7, slides.length);
-  if (count < 2) return;
-  const totalW = Math.min(w * 0.64, count * 170 * s);
+  const total = slides.length;
+  if (total < 2) return;
+  const maxShown = Math.min(7, total);
+  const half = Math.floor(maxShown / 2);
+  let winStart = Math.max(0, activeIdx - half);
+  if (winStart + maxShown > total) winStart = Math.max(0, total - maxShown);
+  const winEnd = winStart + maxShown;
+
+  const totalW = Math.min(w * 0.62, maxShown * 165 * s);
   const startX = (w - totalW) / 2;
-  const stepGap = totalW / Math.max(1, count - 1);
+  const stepGap = totalW / Math.max(1, maxShown - 1);
   const y = 66 * s;
 
   ctx.save();
-  // Dotted connecting line
-  for (let i = 0; i < count - 1; i++) {
-    const x1 = startX + i * stepGap + 24 * s;
-    const x2 = startX + (i + 1) * stepGap - 24 * s;
-    ctx.strokeStyle = i < activeIdx ? "#10B981" : "rgba(148,163,184,0.35)";
+  for (let k = 0; k < maxShown - 1; k++) {
+    const absIdx = winStart + k;
+    const x1 = startX + k * stepGap + 24 * s;
+    const x2 = startX + (k + 1) * stepGap - 24 * s;
+    ctx.strokeStyle = absIdx < activeIdx ? "#10B981" : "rgba(148,163,184,0.35)";
     ctx.lineWidth = 3 * s;
     ctx.setLineDash([7 * s, 7 * s]);
     ctx.beginPath();
@@ -994,8 +1000,9 @@ function drawChapterStepper(
   }
   ctx.setLineDash([]);
 
-  for (let i = 0; i < count; i++) {
-    const cx = startX + i * stepGap;
+  for (let i = winStart; i < winEnd; i++) {
+    const k = i - winStart;
+    const cx = startX + k * stepGap;
     const done = i < activeIdx;
     const active = i === activeIdx;
     const r = (active ? 22 : 18) * s;
@@ -1020,13 +1027,12 @@ function drawChapterStepper(
     }
 
     ctx.fillStyle = done ? "#FFFFFF" : active ? "#F5C518" : palette.textMuted;
-    ctx.font = `800 ${17 * s}px 'Inter', sans-serif`;
+    ctx.font = `800 ${16 * s}px 'Inter', sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(done ? "✓" : String(i + 1), cx, y + 1 * s);
 
-    // Optional label under active/all nodes
-    const lbl = slides[i]?.stepLabel || (slides[i]?.headline || "").slice(0, 12);
+    const lbl = slides[i]?.stepLabel || (slides[i]?.headline || "").slice(0, 11);
     if (lbl && active) {
       ctx.fillStyle = "#F5C518";
       ctx.font = `700 ${15 * s}px ${font}`;
@@ -1064,7 +1070,7 @@ function drawHostAvatar(
   ctx.restore();
 }
 
-// Dynamic Keyword-Highlighted Bottom Subtitles (*word* renders in Gold #F5C518!)
+// Dynamic Keyword-Highlighted Bottom Subtitles with Auto 2-Line Wrap!
 function drawKeywordCaption(
   ctx: CanvasRenderingContext2D,
   text: string | undefined,
@@ -1077,36 +1083,60 @@ function drawKeywordCaption(
   if (!text || !text.trim()) return;
   const tokens = text.split(/\s+/).map((raw) => {
     const isHighlight = /^\*.*\*$/.test(raw) || (raw.startsWith("*") && raw.includes("*"));
-    return {
-      word: raw.replace(/\*/g, ""),
-      highlight: isHighlight,
-    };
+    return { word: raw.replace(/\*/g, ""), highlight: isHighlight };
   });
 
   const fade = easeOutCubic(Math.min(1, localTime / 0.45));
+  const fSize = Math.max(18, 32 * s);
   ctx.save();
   ctx.globalAlpha = fade;
-  ctx.font = `800 ${36 * s}px ${font}`;
+  ctx.font = `800 ${fSize}px ${font}`;
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
 
   const spaceW = ctx.measureText(" ").width;
-  const totalW = tokens.reduce((sum, tk) => sum + ctx.measureText(tk.word).width + spaceW, 0) - spaceW;
-  let cx = (w - Math.min(w * 0.9, totalW)) / 2;
-  const cy = h - 78 * s;
+  const maxLineW = w * 0.84;
 
-  // Dark soft readability pill behind subtitle
-  roundRect(ctx, cx - 28 * s, cy - 34 * s, Math.min(w * 0.9, totalW) + 56 * s, 68 * s, 18 * s);
-  ctx.fillStyle = "rgba(2, 6, 20, 0.72)";
+  // Wrap tokens cleanly into 1 or 2 lines
+  const lines: { word: string; highlight: boolean }[][] = [];
+  let current: { word: string; highlight: boolean }[] = [];
+  let curW = 0;
+  for (const tk of tokens) {
+    const ww = ctx.measureText(tk.word).width;
+    if (current.length > 0 && curW + spaceW + ww > maxLineW) {
+      lines.push(current);
+      current = [tk];
+      curW = ww;
+    } else {
+      curW += (current.length > 0 ? spaceW : 0) + ww;
+      current.push(tk);
+    }
+  }
+  if (current.length) lines.push(current);
+
+  const lineH = fSize * 1.38;
+  const lineWidths = lines.map(
+    (ln) => ln.reduce((sum, tk) => sum + ctx.measureText(tk.word).width + spaceW, 0) - spaceW
+  );
+  const boxW = Math.min(w * 0.92, Math.max(...lineWidths) + 56 * s);
+  const boxH = lines.length * lineH + 22 * s;
+  const boxY = h - 46 * s - boxH;
+
+  roundRect(ctx, (w - boxW) / 2, boxY, boxW, boxH, 16 * s);
+  ctx.fillStyle = "rgba(2, 6, 20, 0.78)";
   ctx.fill();
 
-  for (const tk of tokens) {
-    ctx.shadowColor = tk.highlight ? "rgba(245,197,24,0.45)" : "rgba(0,0,0,0.85)";
-    ctx.shadowBlur = 12 * s;
-    ctx.fillStyle = tk.highlight ? "#F5C518" : "#FFFFFF";
-    ctx.fillText(tk.word, cx, cy + 1 * s);
-    cx += ctx.measureText(tk.word).width + spaceW;
-  }
+  lines.forEach((ln, li) => {
+    let cx = (w - lineWidths[li]) / 2;
+    const cy = boxY + 11 * s + lineH * li + lineH / 2;
+    for (const tk of ln) {
+      ctx.shadowColor = tk.highlight ? "rgba(245,197,24,0.45)" : "rgba(0,0,0,0.85)";
+      ctx.shadowBlur = 10 * s;
+      ctx.fillStyle = tk.highlight ? "#F5C518" : "#FFFFFF";
+      ctx.fillText(tk.word, cx, cy);
+      cx += ctx.measureText(tk.word).width + spaceW;
+    }
+  });
   ctx.restore();
 }
 
@@ -1266,9 +1296,16 @@ export function renderMotionFrame(
     drawAnimatedElement(ctx, localTime, slide.duration, 0.2, speed, slide.transition, s, () => {
       ctx.fillStyle = palette.textPrimary;
       ctx.font = `800 ${(isLand ? 72 : 60) * hScale * s}px ${font}`;
+      const qText =
+        slide.transition === "typewriter"
+          ? slide.headline.slice(
+              0,
+              Math.max(1, Math.ceil(slide.headline.length * Math.min(1, (localTime - 0.2) / 2.2)))
+            )
+          : slide.headline;
       const endY = drawWrappedText(
         ctx,
-        slide.headline,
+        qText,
         width / 2,
         (isLand ? 340 : 480) * s,
         width * 0.76,

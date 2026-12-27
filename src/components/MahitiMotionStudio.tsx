@@ -69,8 +69,9 @@ import {
 } from "@/types/motion";
 import { renderMotionFrame } from "@/lib/motionRenderer";
 import { playSFX, SFX_OPTIONS, SFXType } from "@/lib/sfxEngine";
+import { createLicHfl5MinProject } from "@/lib/licHflPreset";
 
-const STORAGE_KEY = "mahiti_motion_project_v2";
+const STORAGE_KEY = "mahiti_motion_project_v3";
 
 const LAYOUT_OPTIONS: { id: SlideLayout; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "photo", label: "Photo + Text", icon: ImageIcon },
@@ -127,8 +128,8 @@ function fmtTime(sec: number): string {
 }
 
 export function MahitiMotionStudio() {
-  const [project, setProject] = useState<MotionProject>(() => createInitialMotionProject());
-  const [selectedSlideId, setSelectedSlideId] = useState<string>("sl-intro");
+  const [project, setProject] = useState<MotionProject>(() => createLicHfl5MinProject());
+  const [selectedSlideId, setSelectedSlideId] = useState<string>("lic-1");
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [savedNotice, setSavedNotice] = useState<boolean>(false);
@@ -529,13 +530,25 @@ export function MahitiMotionStudio() {
       const videoStream = c.captureStream(30);
       const tracks: MediaStreamTrack[] = [...videoStream.getVideoTracks()];
 
-      // Mix ElevenLabs voiceover / BGM audio track into recorded WebM!
+      // Mix ElevenLabs voiceover / BGM / ALL Slide SFX into exported WebM!
       let audioCtx: AudioContext | null = null;
       const mixNodes: AudioBufferSourceNode[] = [];
-      if (project.voiceUrl || project.bgmUrl) {
+      const hasSfx = project.slides.some((sl) => sl.sfx && sl.sfx !== "none");
+      if (project.voiceUrl || project.bgmUrl || hasSfx) {
         try {
           audioCtx = new AudioContext();
           const dest = audioCtx.createMediaStreamDestination();
+
+          // Schedule every slide's built-in SFX at its exact start time!
+          if (hasSfx) {
+            let offsetSec = 0;
+            for (const sl of project.slides) {
+              if (sl.sfx && sl.sfx !== "none") {
+                playSFX(sl.sfx, project.sfxVolume ?? 0.65, audioCtx, dest, offsetSec);
+              }
+              offsetSec += sl.duration;
+            }
+          }
 
           const loadAudio = async (url: string, vol: number) => {
             const resp = await fetch(url);
@@ -843,6 +856,34 @@ export function MahitiMotionStudio() {
                   </button>
                 )}
               </div>
+            </div>
+
+            {/* Ready 5-Min LIC HFL Video Preset Loader */}
+            <div className="pt-2 border-t border-white/10 grid grid-cols-2 gap-1.5">
+              <button
+                onClick={() => {
+                  const p = createLicHfl5MinProject();
+                  setProject(p);
+                  setSelectedSlideId(p.slides[0].id);
+                  timeRef.current = 0;
+                  setCurrentTime(0);
+                }}
+                className="py-1.5 px-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 text-[10px] font-bold"
+              >
+                🎬 LIC HFL 5-Min
+              </button>
+              <button
+                onClick={() => {
+                  const p = createInitialMotionProject();
+                  setProject(p);
+                  setSelectedSlideId(p.slides[0].id);
+                  timeRef.current = 0;
+                  setCurrentTime(0);
+                }}
+                className="py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-[10px] font-bold"
+              >
+                ✨ Blank Demo
+              </button>
             </div>
 
             {/* Host / Avatar Cutout PNG (Growthesh Statue Host style!) */}
