@@ -36,6 +36,7 @@ interface ProTimelineProps {
   onSelectWidget: (id: string) => void;
   onAddBlankBg: () => void;
   onSplitSlide: (slideId: string, splitLocalTime: number) => void;
+  onResizeSlideDuration?: (slideId: string, newDuration: number) => void;
   onDuplicateSlide: (sl: MotionSlide) => void;
   onDeleteSlide: (id: string) => void;
   onDeleteWidget: (id: string) => void;
@@ -55,6 +56,7 @@ export default function ProTimeline({
   onSelectWidget,
   onAddBlankBg,
   onSplitSlide,
+  onResizeSlideDuration,
   onDuplicateSlide,
   onDeleteSlide,
   onDeleteWidget,
@@ -298,9 +300,35 @@ export default function ProTimeline({
                       </span>
                     </div>
                     <span className="text-[9px] font-mono text-white/80 bg-black/60 px-1 rounded shrink-0">
-                      {dur.toFixed(0)}s
+                      {dur.toFixed(1)}s
                     </span>
                   </div>
+                  {/* Right-edge mouse trim / cut handle */}
+                  {onResizeSlideDuration && (
+                    <div
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        const startX = e.clientX;
+                        const origDur = dur;
+                        const onMove = (ev: PointerEvent) => {
+                          const deltaSec = (ev.clientX - startX) / pxPerSec;
+                          const nextDur = Math.max(1, Math.min(300, Number((origDur + deltaSec).toFixed(1))));
+                          onResizeSlideDuration(slide.id, nextDur);
+                        };
+                        const onUp = () => {
+                          window.removeEventListener("pointermove", onMove);
+                          window.removeEventListener("pointerup", onUp);
+                        };
+                        window.addEventListener("pointermove", onMove);
+                        window.addEventListener("pointerup", onUp);
+                      }}
+                      title="Drag to cut / trim duration"
+                      className="absolute right-0 top-0 bottom-0 w-2.5 bg-[#F5C518]/80 hover:bg-[#F5C518] cursor-ew-resize z-10 flex items-center justify-center opacity-70 hover:opacity-100"
+                    >
+                      <span className="w-[2px] h-4 bg-black rounded-full" />
+                    </div>
+                  )}
                 </div>
               );
             })}

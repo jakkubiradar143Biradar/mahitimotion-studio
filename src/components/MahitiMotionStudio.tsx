@@ -173,6 +173,8 @@ export function MahitiMotionStudio() {
   const [selectedFreeTextId, setSelectedFreeTextId] = useState<string | null>(null);
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [showThemeModal, setShowThemeModal] = useState<boolean>(false);
+  const [showLeftPanel, setShowLeftPanel] = useState<boolean>(true);
+  const [showRightPanel, setShowRightPanel] = useState<boolean>(true);
   const [showAutoModal, setShowAutoModal] = useState<boolean>(false);
   const [autoUrl, setAutoUrl] = useState<string>("");
   const [autoText, setAutoText] = useState<string>("");
@@ -1032,6 +1034,30 @@ export function MahitiMotionStudio() {
 
         <div className="flex items-center gap-1.5 lg:gap-2">
           <button
+            onClick={() => setShowLeftPanel((v) => !v)}
+            className={`hidden lg:flex px-2 h-8 rounded-lg border text-[10px] font-bold items-center gap-1 transition ${
+              showLeftPanel
+                ? "bg-white/10 border-white/25 text-white"
+                : "bg-black/30 border-white/10 text-gray-400 hover:text-white"
+            }`}
+            title="Show/Hide Left Background Panel"
+          >
+            ◧ Left
+          </button>
+
+          <button
+            onClick={() => setShowRightPanel((v) => !v)}
+            className={`hidden lg:flex px-2 h-8 rounded-lg border text-[10px] font-bold items-center gap-1 transition ${
+              showRightPanel
+                ? "bg-white/10 border-white/25 text-white"
+                : "bg-black/30 border-white/10 text-gray-400 hover:text-white"
+            }`}
+            title="Show/Hide Right Widgets Panel"
+          >
+            Right ◨
+          </button>
+
+          <button
             onClick={() => setShowAutoModal(true)}
             className="px-2.5 lg:px-3 h-8 rounded-lg bg-amber-400/20 hover:bg-amber-400/35 border border-amber-400/50 text-amber-200 text-xs font-extrabold flex items-center gap-1"
             title="Auto-Generate Complete Motion Video from Link or Text"
@@ -1136,9 +1162,9 @@ export function MahitiMotionStudio() {
 
         {/* LEFT: Clean Inline Background Sidebar OR KineMaster Widget Inspector */}
         <aside
-          className={`w-full lg:w-[290px] flex-1 lg:flex-none min-h-0 order-3 lg:order-1 border-t lg:border-t-0 lg:border-r border-white/10 bg-[#13151b] flex flex-col overflow-hidden ${
-            mobileTab === "slides" || mobileTab === "audio" ? "flex" : "hidden lg:flex"
-          }`}
+          className={`w-full lg:w-[290px] flex-1 lg:flex-none min-h-0 order-3 lg:order-1 border-t lg:border-t-0 lg:border-r border-white/10 bg-[#13151b] flex-col overflow-hidden ${
+            mobileTab === "slides" || mobileTab === "audio" ? "flex" : "hidden"
+          } ${showLeftPanel ? "lg:flex" : "lg:hidden"}`}
         >
           {selectedWidget && selectedSlide ? (
             <WidgetInspector
@@ -1321,8 +1347,8 @@ export function MahitiMotionStudio() {
         {/* RIGHT: Draggable Widgets Library Box */}
         <aside
           className={`w-full lg:w-[300px] flex-1 lg:flex-none min-h-0 order-4 lg:order-3 border-t lg:border-t-0 lg:border-l border-white/10 bg-[#13151b] overflow-hidden ${
-            mobileTab === "edit" ? "block" : "hidden lg:block"
-          }`}
+            mobileTab === "edit" ? "block" : "hidden"
+          } ${showRightPanel ? "lg:block" : "lg:hidden"}`}
         >
           <WidgetsPanel
             activeWidgets={selectedSlide?.widgets || []}
@@ -1397,6 +1423,9 @@ export function MahitiMotionStudio() {
             return { ...p, slides: next };
           });
         }}
+        onResizeSlideDuration={(slideId, newDuration) =>
+          updateSlide(slideId, { duration: newDuration })
+        }
         onDuplicateSlide={duplicateSlide}
         onDeleteSlide={deleteSlide}
         onDeleteWidget={deleteWidget}
