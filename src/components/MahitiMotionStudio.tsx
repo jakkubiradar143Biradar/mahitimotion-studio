@@ -74,6 +74,7 @@ import {
 import WidgetsPanel from "@/components/WidgetsPanel";
 import WidgetInspector from "@/components/WidgetInspector";
 import BackgroundSidebar from "@/components/BackgroundSidebar";
+import ProTimeline from "@/components/ProTimeline";
 import { renderMotionFrame } from "@/lib/motionRenderer";
 import { playSFX, SFX_OPTIONS, SFXType } from "@/lib/sfxEngine";
 import { createLicHfl5MinProject } from "@/lib/licHflPreset";
@@ -1323,6 +1324,70 @@ export function MahitiMotionStudio() {
           />
         </aside>
       </div>
+
+      {/* VEED-style Full-Width Bottom Multi-Track Timeline */}
+      <ProTimeline
+        project={project}
+        selectedSlideId={selectedSlideId}
+        selectedWidgetId={selectedWidgetId}
+        currentTime={currentTime}
+        totalDuration={totalDuration}
+        isPlaying={isPlaying}
+        onSeek={(t) => {
+          timeRef.current = t;
+          setCurrentTime(t);
+          if (voiceRef.current && project.voiceUrl) {
+            voiceRef.current.currentTime = t;
+          }
+        }}
+        onTogglePlay={() => setIsPlaying((p) => !p)}
+        onRestart={() => {
+          timeRef.current = 0;
+          setCurrentTime(0);
+          if (voiceRef.current) voiceRef.current.currentTime = 0;
+          setIsPlaying(true);
+        }}
+        onSelectSlide={setSelectedSlideId}
+        onSelectWidget={(id) => {
+          setSelectedWidgetId(id);
+          setMobileTab("slides");
+        }}
+        onAddBlankBg={() => {
+          const sl = createDefaultSlide("photo");
+          sl.id = `bg-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+          sl.duration = 5;
+          sl.headline = "";
+          sl.kicker = "";
+          sl.subtitle = "";
+          sl.pillText = "";
+          sl.captionText = "";
+          sl.points = [];
+          setProject((p) => ({ ...p, slides: [...p.slides, sl] }));
+          setSelectedSlideId(sl.id);
+        }}
+        onSplitSlide={(slideId, splitLocal) => {
+          setProject((p) => {
+            const idx = p.slides.findIndex((s) => s.id === slideId);
+            if (idx === -1) return p;
+            const orig = p.slides[idx];
+            const dur1 = Math.max(1, Number(splitLocal.toFixed(1)));
+            const dur2 = Math.max(1, Number((orig.duration - dur1).toFixed(1)));
+            const part1 = { ...orig, duration: dur1 };
+            const part2 = {
+              ...orig,
+              id: `bg-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+              duration: dur2,
+              widgets: [],
+            };
+            const next = [...p.slides];
+            next.splice(idx, 1, part1, part2);
+            return { ...p, slides: next };
+          });
+        }}
+        onDuplicateSlide={duplicateSlide}
+        onDeleteSlide={deleteSlide}
+        onDeleteWidget={deleteWidget}
+      />
 
       {/* Background & Video Length Modal */}
       {showThemeModal && (
