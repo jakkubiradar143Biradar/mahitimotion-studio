@@ -3,8 +3,8 @@ import { MotionProject } from "@/types/motion";
 export function createMotivation10MinProject(): MotionProject {
   return {
     id: "motivation-silent-comeback-10m",
-    name: "ಮೌನವಾಗಿ ಬೆಳಿ — 10-Min Motivation Documentary",
-    watermark: "mahitichakra.in",
+    name: "ಮೌನವಾಗಿ ಬೆಳಿ — RAAYA Explore",
+    watermark: "RAAYA Explore",
     theme: "obsidianGold",
     aspect: "16:9",
     quality: "1080p",
@@ -16,8 +16,8 @@ export function createMotivation10MinProject(): MotionProject {
     showChapterTag: true,
     showStepper: false, // Clean luxury cinema feel — completely unique from LIC HFL!
     sfxVolume: 0.45,
-    voiceUrl: "/motivation/voice-intro.mp3",
-    voiceFileName: "Srivatsa — Warm Deep Kannada (0:38)",
+    voiceUrl: "/motivation/voice-raaya-full.mp3",
+    voiceFileName: "RAAYA Explore — Srivatsa Full (2:39)",
     voiceVolume: 1,
     bgmUrl: null,
     bgmFileName: null,
@@ -26,7 +26,7 @@ export function createMotivation10MinProject(): MotionProject {
     slides: [
       {
         id: "mot-1",
-        duration: 21,
+        duration: 24,
         layout: "fullPhoto",
         stepLabel: "Start",
         kicker: "SILENT COMEBACK 2027",
@@ -54,7 +54,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-2",
-        duration: 18,
+        duration: 14.9,
         layout: "odometer",
         stepLabel: "365 Days",
         kicker: "ಒಂದು ವರ್ಷದಲ್ಲಿರುವ ಅವಕಾಶ",
@@ -83,7 +83,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-3",
-        duration: 38,
+        duration: 14,
         layout: "mistakeCard",
         stepLabel: "Mistakes",
         kicker: "ನಿಮ್ಮ ಕನಸನ್ನು ಕೊಲ್ಲುವ",
@@ -115,7 +115,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-4",
-        duration: 40,
+        duration: 9.5,
         layout: "fullPhoto",
         stepLabel: "Focus",
         kicker: "ರಾತ್ರಿಯ ಮೌನದಲ್ಲಿ ತಯಾರಿ",
@@ -143,7 +143,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-5",
-        duration: 40,
+        duration: 10,
         layout: "statGrid",
         stepLabel: "4 Pillars",
         kicker: "ಬದಲಾವಣೆಯ",
@@ -175,7 +175,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-6",
-        duration: 40,
+        duration: 8.5,
         layout: "photo",
         mediaFrame: "tilt3d",
         stepLabel: "Time",
@@ -204,7 +204,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-7",
-        duration: 40,
+        duration: 9,
         layout: "graph",
         graphType: "line",
         stepLabel: "Growth",
@@ -238,12 +238,12 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-8",
-        duration: 40,
+        duration: 8.5,
         layout: "quote",
         stepLabel: "Quote",
         kicker: "ನೆನಪಿಟ್ಟುಕೊಳ್ಳಿ",
         headline: "“ನಿಮ್ಮಿಂದ ಆಗುವುದಿಲ್ಲ” ಎಂದವರಿಗೆ ವಾದ ಮಾಡಿ ಉತ್ತರ ಕೊಡಬೇಡಿ — ನಿಮ್ಮ ಫಲಿತಾಂಶವೇ ಉತ್ತರವಾಗಲಿ.",
-        subtitle: "— Silent Comeback",
+        subtitle: "— RAAYA Explore",
         pillText: "",
         pillStyle: "none",
         mediaUrl: null,
@@ -265,7 +265,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-9",
-        duration: 40,
+        duration: 11,
         layout: "timeline",
         stepLabel: "3 Stages",
         kicker: "ಸಾಧನೆಯ ಪಯಣ",
@@ -296,7 +296,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-10",
-        duration: 40,
+        duration: 6,
         layout: "vsCompare",
         stepLabel: "Shift",
         kicker: "ಇಂದಿನ ನಿರ್ಧಾರ",
@@ -323,7 +323,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-11",
-        duration: 40,
+        duration: 10,
         layout: "blueprintFlow",
         stepLabel: "Daily Routine",
         kicker: "ಪ್ರತಿದಿನದ ನಿಯಮ",
@@ -355,7 +355,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-12",
-        duration: 40,
+        duration: 7.5,
         layout: "progressRings",
         stepLabel: "Mindset",
         kicker: "ಗೆಲುವಿನ ಸೂತ್ರ",
@@ -386,7 +386,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-13",
-        duration: 40,
+        duration: 7.5,
         layout: "fullPhoto",
         stepLabel: "Horizon",
         kicker: "ನಿಮ್ಮ ಹೊಸ ಅಧ್ಯಾಯ",
@@ -414,7 +414,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-14",
-        duration: 35,
+        duration: 6,
         layout: "analyticsDash",
         stepLabel: "Metrics",
         kicker: "ಜೀವನದ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
@@ -446,7 +446,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-15",
-        duration: 30,
+        duration: 7.6,
         layout: "checklist",
         stepLabel: "4 Vows",
         kicker: "ಇಂದಿನಿಂದ ನಿಮ್ಮೊಂದಿಗೆ",
@@ -478,7 +478,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-16",
-        duration: 25,
+        duration: 5,
         layout: "subscribeCta",
         stepLabel: "Outro",
         kicker: "ನಿಮ್ಮ ಸಮಯ ಬಂದಿದೆ",
@@ -498,7 +498,7 @@ export function createMotivation10MinProject(): MotionProject {
         compLeftValue: 0,
         compRightLabel: "",
         compRightValue: 0,
-        docHeader: "ಮೌನವಾಗಿ ಬೆಳಿ • mahitichakra.in",
+        docHeader: "ಮೌನವಾಗಿ ಬೆಳಿ • RAAYA Explore",
         themeOverride: "obsidianGold",
         transition: "blurFade",
         sfx: "chime",

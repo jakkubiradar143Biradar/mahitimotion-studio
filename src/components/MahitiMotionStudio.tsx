@@ -72,7 +72,7 @@ import { playSFX, SFX_OPTIONS, SFXType } from "@/lib/sfxEngine";
 import { createLicHfl5MinProject } from "@/lib/licHflPreset";
 import { createMotivation10MinProject } from "@/lib/motivation10MinPreset";
 
-const STORAGE_KEY = "mahiti_motion_project_v5";
+const STORAGE_KEY = "mahiti_motion_project_v6";
 
 const LAYOUT_OPTIONS: { id: SlideLayout; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "photo", label: "Photo + Text", icon: ImageIcon },
