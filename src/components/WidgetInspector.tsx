@@ -1,0 +1,384 @@
+"use client";
+
+import React from "react";
+import { ArrowLeft, Copy, Trash2, Clock, Palette, Type, Sliders } from "lucide-react";
+import { FreeTextAnim, GraphType, SlideWidget, WIDGET_TEMPLATES } from "@/types/motion";
+
+interface WidgetInspectorProps {
+  widget: SlideWidget;
+  slideDuration: number;
+  onUpdate: (patch: Partial<SlideWidget>) => void;
+  onClose: () => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+}
+
+export default function WidgetInspector({
+  widget,
+  slideDuration,
+  onUpdate,
+  onClose,
+  onDuplicate,
+  onDelete,
+}: WidgetInspectorProps) {
+  const tpl = WIDGET_TEMPLATES.find((t) => t.type === widget.type);
+
+  return (
+    <div className="flex flex-col h-full overflow-y-auto p-3 space-y-3.5">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+        <button
+          onClick={onClose}
+          className="text-[11px] font-bold text-gray-300 hover:text-white flex items-center gap-1"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" /> Back
+        </button>
+        <div className="text-xs font-extrabold text-white flex items-center gap-1.5">
+          <span>{tpl?.emoji}</span>
+          <span>{tpl?.label}</span>
+        </div>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="grid grid-cols-2 gap-1.5">
+        <button
+          onClick={onDuplicate}
+          className="py-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-[10px] font-bold flex items-center justify-center gap-1"
+        >
+          <Copy className="w-3 h-3" /> Duplicate
+        </button>
+        <button
+          onClick={onDelete}
+          className="py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 border border-red-400/35 text-red-200 text-[10px] font-bold flex items-center justify-center gap-1"
+        >
+          <Trash2 className="w-3 h-3" /> Delete
+        </button>
+      </div>
+
+      {/* KineMaster-style TIMING Section */}
+      <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/30 space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-extrabold text-amber-300 flex items-center gap-1 uppercase">
+            <Clock className="w-3 h-3" /> Timing (KineMaster)
+          </span>
+          <button
+            onClick={() => onUpdate({ startTime: 0, endTime: slideDuration })}
+            className="text-[9px] px-1.5 py-0.5 rounded bg-amber-400 text-black font-bold"
+          >
+            Full Slide
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="text-[9px] text-gray-300 block mb-0.5">Start (sec)</label>
+            <input
+              type="number"
+              min={0}
+              max={slideDuration}
+              step={0.1}
+              value={Number(widget.startTime.toFixed(1))}
+              onChange={(e) =>
+                onUpdate({
+                  startTime: Math.max(0, Math.min(slideDuration - 0.2, parseFloat(e.target.value) || 0)),
+                })
+              }
+              className="w-full rounded-lg bg-black/50 border border-white/15 px-2 py-1 text-xs"
+            />
+          </div>
+          <div>
+            <label className="text-[9px] text-gray-300 block mb-0.5">End (sec)</label>
+            <input
+              type="number"
+              min={0.2}
+              max={slideDuration}
+              step={0.1}
+              value={Number(widget.endTime.toFixed(1))}
+              onChange={(e) =>
+                onUpdate({
+                  endTime: Math.max(widget.startTime + 0.2, Math.min(slideDuration, parseFloat(e.target.value) || slideDuration)),
+                })
+              }
+              className="w-full rounded-lg bg-black/50 border border-white/15 px-2 py-1 text-xs"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="text-[9px] text-gray-300 block mb-0.5">Animation In</label>
+          <select
+            value={widget.anim}
+            onChange={(e) => onUpdate({ anim: e.target.value as FreeTextAnim })}
+            className="w-full rounded-lg bg-black/50 border border-white/15 px-2 py-1 text-[11px]"
+          >
+            <option value="pop">Pop Spring</option>
+            <option value="slideUp">Slide Up</option>
+            <option value="slideLeft">Slide Left</option>
+            <option value="slideRight">Slide Right</option>
+            <option value="zoomIn">Zoom In</option>
+            <option value="bounce">Bounce</option>
+            <option value="blurFade">Soft Fade</option>
+            <option value="none">None</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Content Settings */}
+      <div className="p-2.5 rounded-xl bg-black/30 border border-white/10 space-y-2">
+        <div className="text-[10px] font-extrabold text-gray-200 flex items-center gap-1 uppercase">
+          <Type className="w-3 h-3 text-[#F26513]" /> Settings
+        </div>
+
+        <div>
+          <label className="text-[9px] text-gray-400 block mb-0.5">Title</label>
+          <input
+            type="text"
+            value={widget.title}
+            onChange={(e) => onUpdate({ title: e.target.value })}
+            className="w-full rounded-lg bg-black/50 border border-white/15 px-2 py-1.5 text-xs"
+          />
+        </div>
+
+        {widget.type !== "badge" && widget.type !== "checklist" && widget.type !== "vsCompare" && (
+          <div>
+            <label className="text-[9px] text-gray-400 block mb-0.5">Subtitle</label>
+            <input
+              type="text"
+              value={widget.subtitle}
+              onChange={(e) => onUpdate({ subtitle: e.target.value })}
+              className="w-full rounded-lg bg-black/50 border border-white/15 px-2 py-1.5 text-xs"
+            />
+          </div>
+        )}
+
+        {(widget.type === "counting" || widget.type === "timer") && (
+          <div className="grid grid-cols-2 gap-1.5">
+            <div>
+              <label className="text-[9px] text-gray-400 block mb-0.5">From</label>
+              <input
+                type="number"
+                value={widget.numberFrom ?? 0}
+                onChange={(e) => onUpdate({ numberFrom: parseFloat(e.target.value) || 0 })}
+                className="w-full rounded bg-black/50 border border-white/15 px-2 py-1 text-xs"
+              />
+            </div>
+            <div>
+              <label className="text-[9px] text-gray-400 block mb-0.5">To</label>
+              <input
+                type="number"
+                value={widget.numberTo ?? 100}
+                onChange={(e) => onUpdate({ numberTo: parseFloat(e.target.value) || 0 })}
+                className="w-full rounded bg-black/50 border border-white/15 px-2 py-1 text-xs"
+              />
+            </div>
+            {widget.type === "counting" && (
+              <>
+                <div>
+                  <label className="text-[9px] text-gray-400 block mb-0.5">Prefix (₹)</label>
+                  <input
+                    type="text"
+                    value={widget.prefix || ""}
+                    onChange={(e) => onUpdate({ prefix: e.target.value })}
+                    className="w-full rounded bg-black/50 border border-white/15 px-2 py-1 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="text-[9px] text-gray-400 block mb-0.5">Suffix (+/%)</label>
+                  <input
+                    type="text"
+                    value={widget.suffix || ""}
+                    onChange={(e) => onUpdate({ suffix: e.target.value })}
+                    className="w-full rounded bg-black/50 border border-white/15 px-2 py-1 text-xs"
+                  />
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {widget.type === "graph" && (
+          <div>
+            <label className="text-[9px] text-gray-400 block mb-0.5">Chart Type</label>
+            <div className="grid grid-cols-3 gap-1">
+              {(["bar", "line", "donut"] as GraphType[]).map((gt) => (
+                <button
+                  key={gt}
+                  onClick={() => onUpdate({ graphType: gt })}
+                  className={`py-1 rounded text-[10px] font-bold uppercase border ${
+                    (widget.graphType || "bar") === gt
+                      ? "bg-[#F26513] border-[#F26513] text-white"
+                      : "bg-black/40 border-white/10 text-gray-400"
+                  }`}
+                >
+                  {gt}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {widget.type === "progressBar" && (
+          <div>
+            <div className="flex justify-between text-[9px] text-gray-400">
+              <span>Progress %</span>
+              <span className="text-white font-bold">{widget.percent ?? 75}%</span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={widget.percent ?? 75}
+              onChange={(e) => onUpdate({ percent: parseInt(e.target.value, 10) })}
+              className="w-full"
+            />
+          </div>
+        )}
+
+        {(widget.type === "alert" || widget.type === "badge" || widget.type === "statCard") && (
+          <div>
+            <label className="text-[9px] text-gray-400 block mb-0.5">Badge Label</label>
+            <input
+              type="text"
+              value={widget.badgeText || ""}
+              onChange={(e) => onUpdate({ badgeText: e.target.value })}
+              className="w-full rounded-lg bg-black/50 border border-white/15 px-2 py-1 text-xs"
+            />
+          </div>
+        )}
+
+        {widget.type === "vsCompare" && (
+          <div className="grid grid-cols-2 gap-1.5">
+            <input
+              type="text"
+              value={widget.leftLabel || ""}
+              onChange={(e) => onUpdate({ leftLabel: e.target.value })}
+              placeholder="Left Label"
+              className="rounded bg-black/50 border border-white/15 px-2 py-1 text-[11px]"
+            />
+            <input
+              type="text"
+              value={widget.rightLabel || ""}
+              onChange={(e) => onUpdate({ rightLabel: e.target.value })}
+              placeholder="Right Label"
+              className="rounded bg-black/50 border border-white/15 px-2 py-1 text-[11px]"
+            />
+            <input
+              type="text"
+              value={widget.leftValue || ""}
+              onChange={(e) => onUpdate({ leftValue: e.target.value })}
+              placeholder="Left Value"
+              className="rounded bg-black/50 border border-white/15 px-2 py-1 text-[11px]"
+            />
+            <input
+              type="text"
+              value={widget.rightValue || ""}
+              onChange={(e) => onUpdate({ rightValue: e.target.value })}
+              placeholder="Right Value"
+              className="rounded bg-black/50 border border-white/15 px-2 py-1 text-[11px]"
+            />
+          </div>
+        )}
+
+        {widget.type === "checklist" && (
+          <div>
+            <label className="text-[9px] text-gray-400 block mb-0.5">Points (one per line)</label>
+            <textarea
+              rows={3}
+              value={(widget.points || []).join("\n")}
+              onChange={(e) => onUpdate({ points: e.target.value.split("\n") })}
+              className="w-full rounded-lg bg-black/50 border border-white/15 px-2 py-1 text-[11px]"
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Size & Opacity */}
+      <div className="p-2.5 rounded-xl bg-black/30 border border-white/10 space-y-2">
+        <div className="text-[10px] font-extrabold text-gray-200 flex items-center gap-1 uppercase">
+          <Sliders className="w-3 h-3 text-[#F26513]" /> Size &amp; Opacity
+        </div>
+        <div>
+          <div className="flex justify-between text-[9px] text-gray-400">
+            <span>Width</span>
+            <span>{Math.round(widget.width * 100)}%</span>
+          </div>
+          <input
+            type="range"
+            min={0.12}
+            max={0.95}
+            step={0.01}
+            value={widget.width}
+            onChange={(e) => onUpdate({ width: parseFloat(e.target.value) })}
+            className="w-full"
+          />
+        </div>
+        <div>
+          <div className="flex justify-between text-[9px] text-gray-400">
+            <span>Height</span>
+            <span>{Math.round(widget.height * 100)}%</span>
+          </div>
+          <input
+            type="range"
+            min={0.07}
+            max={0.85}
+            step={0.01}
+            value={widget.height}
+            onChange={(e) => onUpdate({ height: parseFloat(e.target.value) })}
+            className="w-full"
+          />
+        </div>
+        <div>
+          <div className="flex justify-between text-[9px] text-gray-400">
+            <span>Text Scale</span>
+            <span>{Math.round((widget.fontSize ?? 1) * 100)}%</span>
+          </div>
+          <input
+            type="range"
+            min={0.6}
+            max={1.8}
+            step={0.05}
+            value={widget.fontSize ?? 1}
+            onChange={(e) => onUpdate({ fontSize: parseFloat(e.target.value) })}
+            className="w-full"
+          />
+        </div>
+      </div>
+
+      {/* Colors */}
+      <div className="p-2.5 rounded-xl bg-black/30 border border-white/10 space-y-2">
+        <div className="text-[10px] font-extrabold text-gray-200 flex items-center gap-1 uppercase">
+          <Palette className="w-3 h-3 text-[#F26513]" /> Colors
+        </div>
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <label className="text-[9px] text-gray-400 flex flex-col items-center gap-1">
+            Accent
+            <input
+              type="color"
+              value={widget.accentColor}
+              onChange={(e) => onUpdate({ accentColor: e.target.value })}
+              className="w-8 h-6 rounded bg-transparent cursor-pointer"
+            />
+          </label>
+          <label className="text-[9px] text-gray-400 flex flex-col items-center gap-1">
+            BG
+            <input
+              type="color"
+              value={widget.bgColor}
+              onChange={(e) => onUpdate({ bgColor: e.target.value })}
+              className="w-8 h-6 rounded bg-transparent cursor-pointer"
+            />
+          </label>
+          <label className="text-[9px] text-gray-400 flex flex-col items-center gap-1">
+            Text
+            <input
+              type="color"
+              value={widget.textColor}
+              onChange={(e) => onUpdate({ textColor: e.target.value })}
+              className="w-8 h-6 rounded bg-transparent cursor-pointer"
+            />
+          </label>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,437 @@
+import { FreeTextAnim, SlideWidget } from "@/types/motion";
+
+function clamp01(v: number) {
+  return Math.max(0, Math.min(1, v));
+}
+
+function easeOutCubic(t: number) {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function easeOutBack(t: number) {
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
+
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+export function getWidgetRect(w: SlideWidget, canvasW: number, canvasH: number) {
+  const rw = Math.max(0.08, Math.min(0.96, w.width)) * canvasW;
+  const rh = Math.max(0.06, Math.min(0.92, w.height)) * canvasH;
+  const rx = w.x * canvasW - rw / 2;
+  const ry = w.y * canvasH - rh / 2;
+  return { x: rx, y: ry, w: rw, h: rh };
+}
+
+function getAnimTransform(
+  anim: FreeTextAnim,
+  p: number,
+  s: number
+): { alpha: number; dx: number; dy: number; scale: number } {
+  const e = easeOutCubic(p);
+  switch (anim) {
+    case "slideUp":
+      return { alpha: e, dx: 0, dy: (1 - e) * 60 * s, scale: 1 };
+    case "slideLeft":
+      return { alpha: e, dx: (1 - e) * 70 * s, dy: 0, scale: 1 };
+    case "slideRight":
+      return { alpha: e, dx: -(1 - e) * 70 * s, dy: 0, scale: 1 };
+    case "pop":
+      return { alpha: clamp01(p * 2.2), dx: 0, dy: 0, scale: 0.72 + easeOutBack(p) * 0.28 };
+    case "bounce":
+      return { alpha: clamp01(p * 2), dx: 0, dy: -(1 - easeOutBack(p)) * 45 * s, scale: 1 };
+    case "zoomIn":
+      return { alpha: e, dx: 0, dy: 0, scale: 0.8 + e * 0.2 };
+    case "blurFade":
+    case "typewriter":
+      return { alpha: e, dx: 0, dy: (1 - e) * 18 * s, scale: 0.96 + e * 0.04 };
+    case "none":
+    default:
+      return { alpha: 1, dx: 0, dy: 0, scale: 1 };
+  }
+}
+
+export function drawSlideWidgets(
+  ctx: CanvasRenderingContext2D,
+  widgets: SlideWidget[] | undefined,
+  localTime: number,
+  canvasW: number,
+  canvasH: number,
+  s: number,
+  font: string
+) {
+  if (!widgets || widgets.length === 0) return;
+
+  for (const w of widgets) {
+    if (localTime < w.startTime || localTime > w.endTime) continue;
+
+    const elapsed = localTime - w.startTime;
+    const dur = Math.max(0.2, w.endTime - w.startTime);
+    const enterP = clamp01(elapsed / 0.45);
+    const anim = getAnimTransform(w.anim, enterP, s);
+    const rect = getWidgetRect(w, canvasW, canvasH);
+    const cx = rect.x + rect.w / 2;
+    const cy = rect.y + rect.h / 2;
+    const fs = w.fontSize ?? 1;
+    const unit = Math.min(rect.w, rect.h);
+
+    ctx.save();
+    ctx.globalAlpha = clamp01((w.opacity ?? 1) * anim.alpha);
+    ctx.translate(cx + anim.dx, cy + anim.dy);
+    ctx.scale(anim.scale, anim.scale);
+    ctx.translate(-rect.w / 2, -rect.h / 2);
+
+    const accent = w.accentColor || "#F26513";
+    const bg = w.bgColor || "#111319";
+    const fg = w.textColor || "#FFFFFF";
+    const pad = Math.max(14 * s, unit * 0.09);
+    const radius = Math.min(24 * s, unit * 0.14);
+
+    if (w.type === "badge") {
+      roundRect(ctx, 0, 0, rect.w, rect.h, rect.h / 2);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.28)";
+      ctx.lineWidth = 2 * s;
+      ctx.stroke();
+
+      ctx.fillStyle = fg;
+      ctx.font = `800 ${Math.max(16, rect.h * 0.42 * fs)}px ${font}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const label = w.badgeText ? `${w.badgeText}  ${w.title}` : w.title;
+      ctx.fillText(label, rect.w / 2, rect.h / 2 + 1 * s, rect.w - pad * 1.4);
+      ctx.restore();
+      continue;
+    }
+
+    // Card background for all other widgets
+    ctx.shadowColor = "rgba(0,0,0,0.45)";
+    ctx.shadowBlur = 24 * s;
+    ctx.shadowOffsetY = 10 * s;
+    roundRect(ctx, 0, 0, rect.w, rect.h, radius);
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+
+    ctx.strokeStyle = w.type === "alert" ? accent : `${accent}AA`;
+    ctx.lineWidth = (w.type === "alert" ? 4 : 2.5) * s;
+    ctx.stroke();
+
+    // Accent top bar
+    if (w.type !== "quote") {
+      roundRect(ctx, 0, 0, rect.w, Math.max(5 * s, rect.h * 0.03), radius);
+      ctx.fillStyle = accent;
+      ctx.fill();
+    }
+
+    if (w.type === "counting") {
+      const from = w.numberFrom ?? 0;
+      const to = w.numberTo ?? 1000;
+      const countP = easeOutCubic(clamp01(elapsed / Math.min(2.2, dur * 0.75)));
+      const val = Math.round(from + (to - from) * countP);
+      const numStr = `${w.prefix || ""}${val.toLocaleString("en-IN")}${w.suffix || ""}`;
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "rgba(255,255,255,0.72)";
+      ctx.font = `700 ${Math.max(14, rect.h * 0.14 * fs)}px ${font}`;
+      ctx.fillText(w.title, rect.w / 2, rect.h * 0.28, rect.w - pad * 1.6);
+
+      ctx.fillStyle = accent;
+      ctx.font = `900 ${Math.max(24, Math.min(rect.h * 0.42, rect.w * 0.18) * fs)}px ${font}`;
+      ctx.fillText(numStr, rect.w / 2, rect.h * 0.62, rect.w - pad * 1.4);
+
+      if (w.subtitle) {
+        ctx.fillStyle = "rgba(255,255,255,0.5)";
+        ctx.font = `600 ${Math.max(11, rect.h * 0.1 * fs)}px ${font}`;
+        ctx.fillText(w.subtitle, rect.w / 2, rect.h * 0.85, rect.w - pad * 1.6);
+      }
+    } else if (w.type === "graph") {
+      const items = w.items && w.items.length > 0 ? w.items : [{ label: "A", value: 40 }, { label: "B", value: 80 }];
+      const maxVal = Math.max(1, ...items.map((it) => it.value));
+      const growP = easeOutCubic(clamp01(elapsed / 1.2));
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = fg;
+      ctx.font = `800 ${Math.max(14, rect.h * 0.095 * fs)}px ${font}`;
+      ctx.fillText(w.title, pad, pad * 0.8, rect.w - pad * 2);
+
+      const gx = pad;
+      const gy = rect.h * 0.24;
+      const gw = rect.w - pad * 2;
+      const gh = rect.h * 0.62;
+      const gType = w.graphType || "bar";
+
+      if (gType === "donut") {
+        const total = Math.max(1, items.reduce((a, b) => a + b.value, 0));
+        const r = Math.min(gw * 0.3, gh * 0.45);
+        const dcx = gx + gw * 0.32;
+        const dcy = gy + gh * 0.5;
+        let start = -Math.PI / 2;
+        const palette = [accent, "#10B981", "#F5C518", "#EC4899", "#06B6D4"];
+        items.forEach((it, idx) => {
+          const slice = (it.value / total) * Math.PI * 2 * growP;
+          ctx.beginPath();
+          ctx.arc(dcx, dcy, r, start, start + slice);
+          ctx.strokeStyle = palette[idx % palette.length];
+          ctx.lineWidth = Math.max(10, r * 0.36);
+          ctx.stroke();
+          start += slice;
+
+          const ly = gy + idx * (gh / Math.max(4, items.length)) + 10 * s;
+          ctx.fillStyle = palette[idx % palette.length];
+          ctx.fillRect(gx + gw * 0.62, ly, 12 * s, 12 * s);
+          ctx.fillStyle = fg;
+          ctx.font = `700 ${Math.max(11, rect.h * 0.068 * fs)}px ${font}`;
+          ctx.fillText(`${it.label}: ${it.value}`, gx + gw * 0.62 + 18 * s, ly - 1 * s);
+        });
+      } else if (gType === "line") {
+        const stepX = items.length > 1 ? gw / (items.length - 1) : gw;
+        ctx.beginPath();
+        items.forEach((it, idx) => {
+          const px = gx + idx * stepX;
+          const py = gy + gh - (it.value / maxVal) * gh * 0.85 * growP;
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 4 * s;
+        ctx.stroke();
+
+        items.forEach((it, idx) => {
+          const px = gx + idx * stepX;
+          const py = gy + gh - (it.value / maxVal) * gh * 0.85 * growP;
+          ctx.beginPath();
+          ctx.arc(px, py, 6 * s, 0, Math.PI * 2);
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fill();
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 2.5 * s;
+          ctx.stroke();
+
+          ctx.fillStyle = "rgba(255,255,255,0.75)";
+          ctx.font = `600 ${Math.max(10, rect.h * 0.06 * fs)}px ${font}`;
+          ctx.textAlign = "center";
+          ctx.fillText(it.label, px, gy + gh + 8 * s);
+        });
+      } else {
+        const barGap = gw * 0.08;
+        const barW = (gw - barGap * (items.length - 1)) / items.length;
+        items.forEach((it, idx) => {
+          const bh = Math.max(4, (it.value / maxVal) * gh * 0.85 * growP);
+          const bx = gx + idx * (barW + barGap);
+          const by = gy + gh - bh;
+          roundRect(ctx, bx, by, barW, bh, 8 * s);
+          ctx.fillStyle = accent;
+          ctx.fill();
+
+          ctx.textAlign = "center";
+          ctx.fillStyle = fg;
+          ctx.font = `700 ${Math.max(10, rect.h * 0.06 * fs)}px ${font}`;
+          ctx.fillText(String(it.value), bx + barW / 2, by - 16 * s);
+
+          ctx.fillStyle = "rgba(255,255,255,0.72)";
+          ctx.fillText(it.label, bx + barW / 2, gy + gh + 8 * s);
+        });
+      }
+    } else if (w.type === "analytics") {
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = fg;
+      ctx.font = `800 ${Math.max(14, rect.h * 0.1 * fs)}px ${font}`;
+      ctx.fillText(w.title, pad, pad * 0.8, rect.w - pad * 2);
+
+      if (w.subtitle) {
+        ctx.fillStyle = accent;
+        ctx.font = `700 ${Math.max(11, rect.h * 0.075 * fs)}px ${font}`;
+        ctx.fillText(w.subtitle, pad, pad * 0.8 + rect.h * 0.13);
+      }
+
+      const items = w.items && w.items.length > 0 ? w.items.slice(0, 3) : [{ label: "Views", value: 12400 }];
+      const boxY = rect.h * 0.42;
+      const boxH = rect.h * 0.44;
+      const gap = 12 * s;
+      const boxW = (rect.w - pad * 2 - gap * (items.length - 1)) / items.length;
+      items.forEach((it, idx) => {
+        const bx = pad + idx * (boxW + gap);
+        roundRect(ctx, bx, boxY, boxW, boxH, 12 * s);
+        ctx.fillStyle = "rgba(255,255,255,0.06)";
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.65)";
+        ctx.font = `600 ${Math.max(10, rect.h * 0.065 * fs)}px ${font}`;
+        ctx.fillText(it.label, bx + 12 * s, boxY + 12 * s, boxW - 20 * s);
+        ctx.fillStyle = idx === 0 ? accent : fg;
+        ctx.font = `800 ${Math.max(14, rect.h * 0.12 * fs)}px ${font}`;
+        ctx.fillText(it.value.toLocaleString("en-IN"), bx + 12 * s, boxY + boxH * 0.48, boxW - 20 * s);
+      });
+    } else if (w.type === "alert") {
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      if (w.badgeText) {
+        roundRect(ctx, pad, pad * 0.75, Math.min(rect.w * 0.36, 150 * s), 26 * s, 6 * s);
+        ctx.fillStyle = accent;
+        ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = `800 ${Math.max(10, 14 * s * fs)}px ${font}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(w.badgeText, pad + Math.min(rect.w * 0.36, 150 * s) / 2, pad * 0.75 + 13 * s);
+      }
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = fg;
+      ctx.font = `800 ${Math.max(15, rect.h * 0.17 * fs)}px ${font}`;
+      ctx.fillText(w.title, pad, rect.h * 0.34, rect.w - pad * 2);
+      if (w.subtitle) {
+        ctx.fillStyle = "rgba(255,255,255,0.82)";
+        ctx.font = `600 ${Math.max(12, rect.h * 0.115 * fs)}px ${font}`;
+        ctx.fillText(w.subtitle, pad, rect.h * 0.62, rect.w - pad * 2);
+      }
+    } else if (w.type === "textBox") {
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = fg;
+      ctx.font = `800 ${Math.max(16, rect.h * 0.25 * fs)}px ${font}`;
+      ctx.fillText(w.title, rect.w / 2, w.subtitle ? rect.h * 0.38 : rect.h * 0.5, rect.w - pad * 1.6);
+      if (w.subtitle) {
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.font = `600 ${Math.max(12, rect.h * 0.145 * fs)}px ${font}`;
+        ctx.fillText(w.subtitle, rect.w / 2, rect.h * 0.68, rect.w - pad * 1.6);
+      }
+    } else if (w.type === "statCard") {
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if (w.badgeText) {
+        ctx.fillStyle = accent;
+        ctx.font = `800 ${Math.max(11, rect.h * 0.1 * fs)}px ${font}`;
+        ctx.fillText(w.badgeText, rect.w / 2, rect.h * 0.22);
+      }
+      ctx.fillStyle = fg;
+      ctx.font = `900 ${Math.max(20, Math.min(rect.h * 0.34, rect.w * 0.2) * fs)}px ${font}`;
+      ctx.fillText(w.title, rect.w / 2, rect.h * 0.54, rect.w - pad * 1.4);
+      if (w.subtitle) {
+        ctx.fillStyle = "rgba(255,255,255,0.68)";
+        ctx.font = `600 ${Math.max(11, rect.h * 0.11 * fs)}px ${font}`;
+        ctx.fillText(w.subtitle, rect.w / 2, rect.h * 0.8, rect.w - pad * 1.4);
+      }
+    } else if (w.type === "progressBar") {
+      const pct = Math.max(0, Math.min(100, w.percent ?? 75));
+      const pAnim = pct * easeOutCubic(clamp01(elapsed / 1.4));
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = fg;
+      ctx.font = `800 ${Math.max(13, rect.h * 0.18 * fs)}px ${font}`;
+      ctx.fillText(w.title, pad, rect.h * 0.16, rect.w * 0.7);
+      ctx.textAlign = "right";
+      ctx.fillStyle = accent;
+      ctx.fillText(`${Math.round(pAnim)}%`, rect.w - pad, rect.h * 0.16);
+
+      const barY = rect.h * 0.54;
+      const barH = Math.max(12 * s, rect.h * 0.2);
+      const barW = rect.w - pad * 2;
+      roundRect(ctx, pad, barY, barW, barH, barH / 2);
+      ctx.fillStyle = "rgba(255,255,255,0.14)";
+      ctx.fill();
+      roundRect(ctx, pad, barY, barW * (pAnim / 100), barH, barH / 2);
+      ctx.fillStyle = accent;
+      ctx.fill();
+    } else if (w.type === "checklist") {
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = fg;
+      ctx.font = `800 ${Math.max(14, rect.h * 0.11 * fs)}px ${font}`;
+      ctx.fillText(w.title, pad, pad * 0.75, rect.w - pad * 2);
+
+      const pts = w.points && w.points.length > 0 ? w.points : ["ಪಾಯಿಂಟ್ 1", "ಪಾಯಿಂಟ್ 2"];
+      const rowH = (rect.h * 0.68) / pts.length;
+      pts.forEach((pt, idx) => {
+        const y = rect.h * 0.25 + idx * rowH;
+        const rp = clamp01((elapsed - idx * 0.18) / 0.35);
+        ctx.globalAlpha = clamp01((w.opacity ?? 1) * anim.alpha * rp);
+        ctx.beginPath();
+        ctx.arc(pad + 12 * s, y + rowH * 0.35, 11 * s, 0, Math.PI * 2);
+        ctx.fillStyle = accent;
+        ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = `900 ${13 * s}px ${font}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("✓", pad + 12 * s, y + rowH * 0.35 + 1 * s);
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = fg;
+        ctx.font = `700 ${Math.max(12, rect.h * 0.085 * fs)}px ${font}`;
+        ctx.fillText(pt, pad + 34 * s, y + rowH * 0.35, rect.w - pad * 2 - 36 * s);
+      });
+    } else if (w.type === "quote") {
+      ctx.fillStyle = accent;
+      ctx.fillRect(pad, pad, 6 * s, rect.h - pad * 2);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = fg;
+      ctx.font = `700 ${Math.max(15, rect.h * 0.15 * fs)}px ${font}`;
+      ctx.fillText(w.title, pad + 22 * s, rect.h * 0.42, rect.w - pad * 2.6);
+      if (w.subtitle) {
+        ctx.fillStyle = accent;
+        ctx.font = `700 ${Math.max(12, rect.h * 0.1 * fs)}px ${font}`;
+        ctx.fillText(w.subtitle, pad + 22 * s, rect.h * 0.72, rect.w - pad * 2.6);
+      }
+    } else if (w.type === "vsCompare") {
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const half = rect.w / 2;
+      ctx.fillStyle = "rgba(255,255,255,0.65)";
+      ctx.font = `700 ${Math.max(12, rect.h * 0.12 * fs)}px ${font}`;
+      ctx.fillText(w.leftLabel || "A", half * 0.5, rect.h * 0.32);
+      ctx.fillText(w.rightLabel || "B", half * 1.5, rect.h * 0.32);
+
+      ctx.fillStyle = fg;
+      ctx.font = `900 ${Math.max(20, rect.h * 0.28 * fs)}px ${font}`;
+      ctx.fillText(w.leftValue || "30%", half * 0.5, rect.h * 0.64);
+      ctx.fillStyle = accent;
+      ctx.fillText(w.rightValue || "95%", half * 1.5, rect.h * 0.64);
+
+      ctx.beginPath();
+      ctx.arc(half, rect.h * 0.52, Math.max(16 * s, unit * 0.11), 0, Math.PI * 2);
+      ctx.fillStyle = accent;
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `900 ${Math.max(12, unit * 0.08)}px ${font}`;
+      ctx.fillText("VS", half, rect.h * 0.52 + 1 * s);
+    } else if (w.type === "timer") {
+      const from = w.numberFrom ?? 10;
+      const to = w.numberTo ?? 0;
+      const p = clamp01(elapsed / Math.max(1, dur));
+      const cur = Math.max(0, Math.round(from + (to - from) * p));
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "rgba(255,255,255,0.68)";
+      ctx.font = `700 ${Math.max(11, rect.h * 0.14 * fs)}px ${font}`;
+      ctx.fillText(w.title, rect.w / 2, rect.h * 0.26);
+      ctx.fillStyle = accent;
+      ctx.font = `900 ${Math.max(22, rect.h * 0.44 * fs)}px ${font}`;
+      ctx.fillText(String(cur).padStart(2, "0"), rect.w / 2, rect.h * 0.62);
+    }
+
+    ctx.restore();
+  }
+}

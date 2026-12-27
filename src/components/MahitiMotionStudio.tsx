@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -65,9 +65,14 @@ import {
   PhotoMotion,
   PillStyle,
   SlideLayout,
+  SlideWidget,
   THEME_PALETTES,
   TransitionStyle,
+  WIDGET_TEMPLATES,
+  WidgetType,
 } from "@/types/motion";
+import WidgetsPanel from "@/components/WidgetsPanel";
+import WidgetInspector from "@/components/WidgetInspector";
 import { renderMotionFrame } from "@/lib/motionRenderer";
 import { playSFX, SFX_OPTIONS, SFXType } from "@/lib/sfxEngine";
 import { createLicHfl5MinProject } from "@/lib/licHflPreset";
@@ -102,14 +107,14 @@ const LAYOUT_OPTIONS: { id: SlideLayout; label: string; icon: React.ComponentTyp
   { id: "mobileScreen", label: "Mobile 3D", icon: Smartphone },
   { id: "laptopScreen", label: "Laptop 3D", icon: Laptop },
   { id: "fullPhoto", label: "Full Doc", icon: Maximize2 },
-  { id: "checklist", label: "✓ Checklist", icon: CheckCircle2 },
+  { id: "checklist", label: "âœ“ Checklist", icon: CheckCircle2 },
   { id: "numbered", label: "1-2-3 Steps", icon: ListOrdered },
   { id: "timeline", label: "Timeline", icon: GitCommitVertical },
-  { id: "statGrid", label: "Stats 2×2", icon: LayoutGrid },
+  { id: "statGrid", label: "Stats 2Ã—2", icon: LayoutGrid },
   { id: "odometer", label: "Odometer #", icon: Hash },
   { id: "graph", label: "Graph / Chart", icon: BarChart3 },
   { id: "highlightBox", label: "Alert Box", icon: AlertTriangle },
-  { id: "mistakeCard", label: "Mistake ✕", icon: XCircle },
+  { id: "mistakeCard", label: "Mistake âœ•", icon: XCircle },
   { id: "analyticsDash", label: "Analytics", icon: TrendingUp },
   { id: "blueprintFlow", label: "Flow Map", icon: Workflow },
   { id: "vsCompare", label: "VS Compare", icon: Scale },
@@ -163,6 +168,8 @@ export function MahitiMotionStudio() {
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [exportProgress, setExportProgress] = useState<number>(0);
   const [selectedFreeTextId, setSelectedFreeTextId] = useState<string | null>(null);
+  const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
+  const [showThemeModal, setShowThemeModal] = useState<boolean>(false);
   const [mobileTab, setMobileTab] = useState<"edit" | "slides" | "audio">("edit");
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [rawScript, setRawScript] = useState<string>("");
@@ -183,6 +190,17 @@ export function MahitiMotionStudio() {
   const selectedFreeTextRef = useRef<string | null>(null);
   selectedFreeTextRef.current = selectedFreeTextId;
   const dragTextRef = useRef<{ id: string; startX: number; startY: number; ox: number; oy: number } | null>(null);
+  const widgetBoxRef = useRef<HTMLDivElement | null>(null);
+  const widgetDragRef = useRef<{
+    id: string;
+    mode: "move" | "resize";
+    startX: number;
+    startY: number;
+    ox: number;
+    oy: number;
+    ow: number;
+    oh: number;
+  } | null>(null);
 
   const projectRef = useRef(project);
   projectRef.current = project;
@@ -200,6 +218,129 @@ export function MahitiMotionStudio() {
 
   const selectedSlide =
     project.slides.find((s) => s.id === selectedSlideId) || project.slides[0];
+
+  const selectedWidget = useMemo(
+    () => (selectedSlide?.widgets || []).find((w) => w.id === selectedWidgetId) || null,
+    [selectedSlide, selectedWidgetId]
+  );
+
+  const addWidget = (type: WidgetType, x = 0.5, y = 0.5) => {
+    if (!selectedSlide) return;
+    const tpl = WIDGET_TEMPLATES.find((t) => t.type === type);
+    if (!tpl) return;
+    const w = tpl.create(x, y, selectedSlide.duration);
+    setProject((p) => ({
+      ...p,
+      slides: p.slides.map((s) =>
+        s.id === selectedSlide.id
+          ? { ...s, widgets: [...(s.widgets || []), w] }
+          : s
+      ),
+    }));
+    setSelectedWidgetId(w.id);
+    setMobileTab("slides");
+  };
+
+  const updateWidget = (id: string, patch: Partial<SlideWidget>) => {
+    if (!selectedSlide) return;
+    setProject((p) => ({
+      ...p,
+      slides: p.slides.map((s) =>
+        s.id === selectedSlide.id
+          ? {
+              ...s,
+              widgets: (s.widgets || []).map((w) =>
+                w.id === id ? { ...w, ...patch } : w
+              ),
+            }
+          : s
+      ),
+    }));
+  };
+
+  const deleteWidget = (id: string) => {
+    if (!selectedSlide) return;
+    setProject((p) => ({
+      ...p,
+      slides: p.slides.map((s) =>
+        s.id === selectedSlide.id
+          ? { ...s, widgets: (s.widgets || []).filter((w) => w.id !== id) }
+          : s
+      ),
+    }));
+    if (selectedWidgetId === id) setSelectedWidgetId(null);
+  };
+
+  const duplicateWidget = (w: SlideWidget) => {
+    if (!selectedSlide) return;
+    const copy: SlideWidget = {
+      ...w,
+      id: `w-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      x: Math.min(0.9, w.x + 0.04),
+      y: Math.min(0.9, w.y + 0.04),
+    };
+    setProject((p) => ({
+      ...p,
+      slides: p.slides.map((s) =>
+        s.id === selectedSlide.id
+          ? { ...s, widgets: [...(s.widgets || []), copy] }
+          : s
+      ),
+    }));
+    setSelectedWidgetId(copy.id);
+  };
+
+  const handleWidgetDragStart = (
+    e: React.PointerEvent,
+    w: SlideWidget,
+    mode: "move" | "resize"
+  ) => {
+    e.stopPropagation();
+    e.preventDefault();
+    setSelectedWidgetId(w.id);
+    widgetDragRef.current = {
+      id: w.id,
+      mode,
+      startX: e.clientX,
+      startY: e.clientY,
+      ox: w.x,
+      oy: w.y,
+      ow: w.width,
+      oh: w.height,
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      const drag = widgetDragRef.current;
+      const box = widgetBoxRef.current;
+      if (!drag || !box) return;
+      const rect = box.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const dx = (ev.clientX - drag.startX) / rect.width;
+      const dy = (ev.clientY - drag.startY) / rect.height;
+      if (drag.mode === "move") {
+        updateWidget(drag.id, {
+          x: Math.max(0.05, Math.min(0.95, drag.ox + dx)),
+          y: Math.max(0.05, Math.min(0.95, drag.oy + dy)),
+        });
+      } else {
+        updateWidget(drag.id, {
+          width: Math.max(0.1, Math.min(0.95, drag.ow + dx * 2)),
+          height: Math.max(0.06, Math.min(0.9, drag.oh + dy * 2)),
+        });
+      }
+    };
+
+    const onUp = () => {
+      widgetDragRef.current = null;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
 
   // Slide timing lookup
   const slideStarts = useMemo(() => {
@@ -493,7 +634,7 @@ export function MahitiMotionStudio() {
     if (!cleaned || project.slides.length === 0) return;
 
     const sentences = cleaned
-      .split(/(?<=[.!?।])\s+|\n+/)
+      .split(/(?<=[.!?à¥¤])\s+|\n+/)
       .map((s) => s.trim())
       .filter((s) => s.length > 2);
     if (sentences.length === 0) return;
@@ -503,7 +644,7 @@ export function MahitiMotionStudio() {
       sent
         .split(/\s+/)
         .map((w, idx, arr) => {
-          const isNum = /[0-9₹%]/.test(w);
+          const isNum = /[0-9â‚¹%]/.test(w);
           const isEngKey = /^[A-Za-z]{3,}/.test(w);
           const isLastPunch = idx === arr.length - 1 && arr.length >= 3;
           return isNum || isEngKey || isLastPunch ? `*${w}*` : w;
@@ -557,7 +698,7 @@ export function MahitiMotionStudio() {
     if (!selectedSlide) return;
     const item: CustomTextItem = {
       id: `ft-${Date.now()}`,
-      text: "ಹೊಸ ಟೆಕ್ಸ್ಟ್ — ಡ್ರ್ಯಾಗ್ ಮಾಡಿ!",
+      text: "à²¹à³Šà²¸ à²Ÿà³†à²•à³à²¸à³à²Ÿà³ â€” à²¡à³à²°à³à²¯à²¾à²—à³ à²®à²¾à²¡à²¿!",
       x: 0.5,
       y: 0.5,
       moveEnabled: false,
@@ -631,9 +772,9 @@ export function MahitiMotionStudio() {
 
   const handleNewProject = () => {
     const freshSlide = createDefaultSlide("photo");
-    freshSlide.kicker = "ಹೊಸ ವಿಡಿಯೋ";
-    freshSlide.headline = "ನಿಮ್ಮ ಶೀರ್ಷಿಕೆ";
-    freshSlide.subtitle = "ಇಲ್ಲಿಂದ ಎಡಿಟ್ ಶುರು ಮಾಡಿ";
+    freshSlide.kicker = "à²¹à³Šà²¸ à²µà²¿à²¡à²¿à²¯à³‹";
+    freshSlide.headline = "à²¨à²¿à²®à³à²® à²¶à³€à²°à³à²·à²¿à²•à³†";
+    freshSlide.subtitle = "à²‡à²²à³à²²à²¿à²‚à²¦ à²Žà²¡à²¿à²Ÿà³ à²¶à³à²°à³ à²®à²¾à²¡à²¿";
     const fresh: MotionProject = {
       ...createInitialMotionProject(),
       id: `mp-${Date.now()}`,
@@ -832,7 +973,7 @@ export function MahitiMotionStudio() {
               Mahiti<span className="text-[#F26513]">Motion</span>
             </div>
             <div className="text-[9px] lg:text-[10px] text-gray-400 hidden sm:block">
-              Kannada Explainer • ElevenLabs Voice Ready
+              Kannada Explainer â€¢ ElevenLabs Voice Ready
             </div>
           </div>
 
@@ -856,12 +997,12 @@ export function MahitiMotionStudio() {
             className="bg-black/50 border border-[#F26513]/60 rounded-lg px-1.5 lg:px-2 py-1 text-[10px] lg:text-[11px] font-bold text-white focus:outline-none cursor-pointer"
             title="Video Frame / Aspect Ratio"
           >
-            <option value="16:9">📺 16:9</option>
-            <option value="9:16">📱 9:16</option>
-            <option value="1:1">⬜ 1:1</option>
-            <option value="4:5">📲 4:5</option>
-            <option value="4:3">🖥️ 4:3</option>
-            <option value="21:9">🎬 21:9</option>
+            <option value="16:9">ðŸ“º 16:9</option>
+            <option value="9:16">ðŸ“± 9:16</option>
+            <option value="1:1">â¬œ 1:1</option>
+            <option value="4:5">ðŸ“² 4:5</option>
+            <option value="4:3">ðŸ–¥ï¸ 4:3</option>
+            <option value="21:9">ðŸŽ¬ 21:9</option>
           </select>
 
           {/* 1080p / 4K */}
@@ -900,7 +1041,7 @@ export function MahitiMotionStudio() {
             className="px-2.5 lg:px-3 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold flex items-center gap-1"
             title="Saved Drafts"
           >
-            📁 <span className="hidden sm:inline">Drafts ({drafts.length})</span>
+            ðŸ“ <span className="hidden sm:inline">Drafts ({drafts.length})</span>
           </button>
 
           <button
@@ -929,7 +1070,7 @@ export function MahitiMotionStudio() {
             className="px-2.5 h-8 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-400/35 text-red-200 text-xs font-bold flex items-center gap-1"
             title="Lock / Logout"
           >
-            🔒
+            ðŸ”’
           </button>
 
           <button
@@ -978,102 +1119,55 @@ export function MahitiMotionStudio() {
           ))}
         </div>
 
-        {/* LEFT: Global Theme + ElevenLabs Voice + Slides Storyboard */}
+        {/* LEFT: KineMaster Widget Inspector OR Global Theme Button + Voice + Slides */}
         <aside
           className={`w-full lg:w-[290px] flex-1 lg:flex-none min-h-0 order-3 lg:order-1 border-t lg:border-t-0 lg:border-r border-white/10 bg-[#13151b] flex flex-col overflow-y-auto lg:overflow-hidden ${
             mobileTab === "slides" || mobileTab === "audio" ? "flex" : "hidden lg:flex"
           }`}
         >
+          {selectedWidget && selectedSlide ? (
+            <WidgetInspector
+              widget={selectedWidget}
+              slideDuration={selectedSlide.duration}
+              onUpdate={(patch) => updateWidget(selectedWidget.id, patch)}
+              onClose={() => setSelectedWidgetId(null)}
+              onDuplicate={() => duplicateWidget(selectedWidget)}
+              onDelete={() => deleteWidget(selectedWidget.id)}
+            />
+          ) : (
+          <>
           <div
             className={`p-3 border-b border-white/10 space-y-2.5 ${
               mobileTab === "audio" ? "block" : "hidden lg:block"
             }`}
           >
-            <div className="text-[11px] font-bold text-gray-300 uppercase tracking-wide">
-              Global Theme Style
-            </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {Object.values(THEME_PALETTES).map((tp) => (
-                <button
-                  key={tp.id}
-                  onClick={() => setProject((p) => ({ ...p, theme: tp.id }))}
-                  className={`p-2 rounded-xl border text-left transition ${
-                    project.theme === tp.id
-                      ? "border-white ring-1 ring-white/40"
-                      : "border-white/10 hover:border-white/30"
-                  }`}
-                  style={{ background: tp.bgBase }}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full"
-                      style={{ backgroundColor: tp.accent }}
-                    />
-                    <span
-                      className="text-[10px] font-bold truncate"
-                      style={{ color: tp.textPrimary }}
-                    >
-                      {tp.label}
-                    </span>
+            {/* Single Global Theme Style Button */}
+            <button
+              onClick={() => setShowThemeModal(true)}
+              className="w-full py-2.5 px-3 rounded-xl border border-white/15 bg-gradient-to-r from-[#1c1f29] to-[#161820] hover:border-[#F26513] flex items-center justify-between gap-2 transition shadow-md"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className="w-5 h-5 rounded-lg border border-white/30 shrink-0"
+                  style={{
+                    background: project.customBgImageUrl
+                      ? `url(${project.customBgImageUrl}) center/cover`
+                      : project.customBgColor || THEME_PALETTES[project.theme].bgBase,
+                  }}
+                />
+                <div className="text-left min-w-0">
+                  <div className="text-[11px] font-extrabold text-white truncate">
+                    ðŸŽ¨ Global Theme Style
                   </div>
-                </button>
-              ))}
-            </div>
-
-            {/* Custom Background Color / Image */}
-            <div className="pt-2 border-t border-white/10 space-y-1.5">
-              <div className="flex items-center justify-between text-[10px]">
-                <span className="text-gray-400 font-semibold">Custom BG Color</span>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="color"
-                    value={project.customBgColor || THEME_PALETTES[project.theme].bgBase}
-                    onChange={(e) => setProject((p) => ({ ...p, customBgColor: e.target.value }))}
-                    className="w-7 h-5 rounded bg-transparent cursor-pointer"
-                  />
-                  {project.customBgColor && (
-                    <button
-                      onClick={() => setProject((p) => ({ ...p, customBgColor: undefined }))}
-                      className="text-gray-400 hover:text-white"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  )}
+                  <div className="text-[9px] text-gray-400 truncate">
+                    {project.customBgFileName
+                      ? `Custom BG: ${project.customBgFileName}`
+                      : THEME_PALETTES[project.theme].label}
+                  </div>
                 </div>
               </div>
-              <input
-                ref={customBgInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) handleCustomBgUpload(f);
-                }}
-              />
-              <div className="flex gap-1">
-                <button
-                  onClick={() => customBgInputRef.current?.click()}
-                  className="flex-1 py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold truncate"
-                >
-                  {project.customBgFileName ? `BG: ${project.customBgFileName}` : "+ Custom BG Image"}
-                </button>
-                {project.customBgImageUrl && (
-                  <button
-                    onClick={() =>
-                      setProject((p) => ({
-                        ...p,
-                        customBgImageUrl: null,
-                        customBgFileName: null,
-                      }))
-                    }
-                    className="px-2 rounded-lg bg-red-500/20 text-red-300"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-            </div>
+              <span className="text-[10px] font-bold text-[#F26513] shrink-0">Change â–¾</span>
+            </button>
 
             {/* Ready Video Presets (10-Min Motivation + 5-Min LIC HFL + Blank) */}
             <div className="pt-2 border-t border-white/10 space-y-1.5">
@@ -1087,7 +1181,7 @@ export function MahitiMotionStudio() {
                 }}
                 className="w-full py-1.5 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-[10px] font-extrabold"
               >
-                🔥 10-Min Motivation Documentary
+                ðŸ”¥ 10-Min Motivation Documentary
               </button>
               <div className="grid grid-cols-2 gap-1.5">
                 <button
@@ -1100,7 +1194,7 @@ export function MahitiMotionStudio() {
                   }}
                   className="py-1.5 px-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 text-[10px] font-bold"
                 >
-                  🎬 LIC HFL 5-Min
+                  ðŸŽ¬ LIC HFL 5-Min
                 </button>
                 <button
                   onClick={() => {
@@ -1112,7 +1206,7 @@ export function MahitiMotionStudio() {
                   }}
                   className="py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-[10px] font-bold"
                 >
-                  ✨ Blank Demo
+                  âœ¨ Blank Demo
                 </button>
               </div>
             </div>
@@ -1203,7 +1297,7 @@ export function MahitiMotionStudio() {
               >
                 <Mic className="w-3.5 h-3.5" />
                 {project.voiceFileName
-                  ? `🎙️ ${project.voiceFileName.slice(0, 18)}${voiceDuration ? ` (${fmtTime(voiceDuration)})` : ""}`
+                  ? `ðŸŽ™ï¸ ${project.voiceFileName.slice(0, 18)}${voiceDuration ? ` (${fmtTime(voiceDuration)})` : ""}`
                   : "Upload ElevenLabs Voice"}
               </button>
 
@@ -1212,7 +1306,7 @@ export function MahitiMotionStudio() {
                   onClick={handleAutoSyncToVoice}
                   className="w-full py-1.5 px-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-[10px] font-extrabold flex items-center justify-center gap-1"
                 >
-                  ⚡ Auto-Sync All Slides to Voice Length
+                  âš¡ Auto-Sync All Slides to Voice Length
                 </button>
               )}
 
@@ -1226,19 +1320,19 @@ export function MahitiMotionStudio() {
                 }
                 className="w-full py-1.5 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 text-[10px] font-bold flex items-center justify-center gap-1"
               >
-                ⏱️ Set Fast Engaging Pace (12s / slide)
+                â±ï¸ Set Fast Engaging Pace (12s / slide)
               </button>
 
               {/* Paste Script -> Auto-Subtitles (100% Free, Zero API!) */}
               <div className="pt-2 border-t border-white/10 space-y-1.5">
                 <div className="text-[10px] font-bold text-amber-300">
-                  📝 Paste Script → Auto-Subtitles
+                  ðŸ“ Paste Script â†’ Auto-Subtitles
                 </div>
                 <textarea
                   rows={3}
                   value={rawScript}
                   onChange={(e) => setRawScript(e.target.value)}
-                  placeholder="ElevenLabs ಕನ್ನಡ ಸ್ಕ್ರಿಪ್ಟ್ ಇಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ..."
+                  placeholder="ElevenLabs à²•à²¨à³à²¨à²¡ à²¸à³à²•à³à²°à²¿à²ªà³à²Ÿà³ à²‡à²²à³à²²à²¿ à²ªà³‡à²¸à³à²Ÿà³ à²®à²¾à²¡à²¿..."
                   className="w-full rounded-lg bg-black/50 border border-white/15 focus:border-amber-400 px-2 py-1.5 text-[11px] text-white focus:outline-none"
                 />
                 <button
@@ -1246,8 +1340,8 @@ export function MahitiMotionStudio() {
                   className="w-full py-1.5 px-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-black text-[10px] font-extrabold"
                 >
                   {scriptDone
-                    ? "✅ Subtitles & Timing Applied!"
-                    : "✨ Auto-Generate Subtitles (All Slides)"}
+                    ? "âœ… Subtitles & Timing Applied!"
+                    : "âœ¨ Auto-Generate Subtitles (All Slides)"}
                 </button>
               </div>
 
@@ -1266,7 +1360,7 @@ export function MahitiMotionStudio() {
                 className="w-full py-1.5 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-[11px] font-medium flex items-center justify-center gap-1.5"
               >
                 <Music className="w-3 h-3" />
-                {project.bgmFileName ? `🎵 ${project.bgmFileName.slice(0, 20)}` : "+ Soft Background Music"}
+                {project.bgmFileName ? `ðŸŽµ ${project.bgmFileName.slice(0, 20)}` : "+ Soft Background Music"}
               </button>
             </div>
           </div>
@@ -1279,7 +1373,7 @@ export function MahitiMotionStudio() {
           >
             <div className="flex items-center justify-between mb-1">
               <span className="text-[11px] font-bold text-gray-300 uppercase">
-                Slides ({project.slides.length}) • {fmtTime(totalDuration)}
+                Slides ({project.slides.length}) â€¢ {fmtTime(totalDuration)}
               </span>
               <button
                 onClick={() => addSlide("photo")}
@@ -1305,10 +1399,10 @@ export function MahitiMotionStudio() {
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="text-[10px] font-bold text-gray-400">
-                      #{idx + 1} • {sl.layout.toUpperCase()}
+                      #{idx + 1} â€¢ {sl.layout.toUpperCase()}
                     </span>
                     <span className="text-[10px] font-mono text-[#B6E62E]">
-                      {fmtTime(meta.start)}–{fmtTime(meta.end)}
+                      {fmtTime(meta.start)}â€“{fmtTime(meta.end)}
                     </span>
                   </div>
                   <div className="text-xs font-bold text-white truncate">
@@ -1355,6 +1449,8 @@ export function MahitiMotionStudio() {
               );
             })}
           </div>
+          </>
+          )}
         </aside>
 
         {/* CENTER: Crisp Live Preview Canvas + Playback (Pinned on mobile!) */}
@@ -1366,6 +1462,22 @@ export function MahitiMotionStudio() {
             }`}
           >
             <div
+              ref={widgetBoxRef}
+              onDragOver={(e) => {
+                if (e.dataTransfer.types.includes("application/mahiti-widget")) {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "copy";
+                }
+              }}
+              onDrop={(e) => {
+                const wType = e.dataTransfer.getData("application/mahiti-widget") as WidgetType;
+                if (!wType) return;
+                e.preventDefault();
+                const rect = e.currentTarget.getBoundingClientRect();
+                const nx = Math.max(0.1, Math.min(0.9, (e.clientX - rect.left) / rect.width));
+                const ny = Math.max(0.1, Math.min(0.9, (e.clientY - rect.top) / rect.height));
+                addWidget(wType, nx, ny);
+              }}
               className={`relative rounded-xl lg:rounded-2xl overflow-hidden shadow-[0_18px_60px_rgba(0,0,0,0.7)] ring-1 ring-white/15 bg-black ${
                 isFullscreen
                   ? project.aspect === "16:9" || project.aspect === "21:9"
@@ -1386,12 +1498,49 @@ export function MahitiMotionStudio() {
             >
               <canvas
                 ref={canvasRef}
-                onPointerDown={handleCanvasPointerDown}
+                onPointerDown={(e) => {
+                  setSelectedWidgetId(null);
+                  handleCanvasPointerDown(e);
+                }}
                 onPointerMove={handleCanvasPointerMove}
                 onPointerUp={handleCanvasPointerUp}
                 onPointerCancel={handleCanvasPointerUp}
                 className="w-full h-full block cursor-grab active:cursor-grabbing touch-none"
               />
+              {/* Interactive On-Canvas Widget Move & Resize Handles */}
+              {(selectedSlide?.widgets || []).map((w) => {
+                const isSel = w.id === selectedWidgetId;
+                return (
+                  <div
+                    key={w.id}
+                    onPointerDown={(e) => handleWidgetDragStart(e, w, "move")}
+                    style={{
+                      left: `${(w.x - w.width / 2) * 100}%`,
+                      top: `${(w.y - w.height / 2) * 100}%`,
+                      width: `${w.width * 100}%`,
+                      height: `${w.height * 100}%`,
+                    }}
+                    className={`absolute rounded-lg cursor-move touch-none z-10 transition-colors ${
+                      isSel
+                        ? "border-2 border-[#F5C518] bg-[#F5C518]/5 shadow-[0_0_0_2px_rgba(0,0,0,0.5)]"
+                        : "border border-dashed border-transparent hover:border-white/50"
+                    }`}
+                  >
+                    {isSel && (
+                      <>
+                        <div className="absolute -top-5 left-0 px-1.5 py-0.5 rounded bg-[#F5C518] text-black text-[9px] font-extrabold whitespace-nowrap">
+                          {w.title || w.type} â€¢ {w.startTime.toFixed(1)}sâ€“{w.endTime.toFixed(1)}s
+                        </div>
+                        <button
+                          onPointerDown={(e) => handleWidgetDragStart(e, w, "resize")}
+                          title="Drag to resize"
+                          className="absolute -right-2 -bottom-2 w-4 h-4 rounded-full bg-[#F5C518] border-2 border-black cursor-nwse-resize shadow-lg"
+                        />
+                      </>
+                    )}
+                  </div>
+                );
+              })}
               <button
                 onClick={toggleFullscreen}
                 title={isFullscreen ? "Exit Fullscreen" : "Full Screen Preview"}
@@ -1459,1028 +1608,137 @@ export function MahitiMotionStudio() {
           </div>
         </main>
 
-        {/* RIGHT: Focused Slide Editor (Scrolls independently on mobile!) */}
-        {selectedSlide && (
-          <aside
-            className={`w-full lg:w-[330px] flex-1 lg:flex-none min-h-0 order-4 lg:order-3 border-t lg:border-t-0 lg:border-l border-white/10 bg-[#13151b] overflow-y-auto p-4 space-y-4 ${
-              mobileTab === "edit" ? "block" : "hidden lg:block"
-            }`}
-          >
-            <div>
-              <h2 className="text-sm font-extrabold text-white mb-2">Edit Slide</h2>
-              <div className="grid grid-cols-3 gap-1.5">
-                {LAYOUT_OPTIONS.map((opt) => {
-                  const Icon = opt.icon;
-                  return (
-                    <button
-                      key={opt.id}
-                      onClick={() => updateSlide(selectedSlide.id, { layout: opt.id })}
-                      className={`p-2 rounded-xl border text-center flex flex-col items-center gap-1 transition ${
-                        selectedSlide.layout === opt.id
-                          ? "bg-[#F26513]/20 border-[#F26513] text-white"
-                          : "bg-black/30 border-white/10 text-gray-400 hover:text-white"
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                      <span className="text-[10px] font-semibold leading-tight">{opt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+        {/* RIGHT: Draggable Widgets Library Box */}
+        <aside
+          className={`w-full lg:w-[300px] flex-1 lg:flex-none min-h-0 order-4 lg:order-3 border-t lg:border-t-0 lg:border-l border-white/10 bg-[#13151b] overflow-hidden ${
+            mobileTab === "edit" ? "block" : "hidden lg:block"
+          }`}
+        >
+          <WidgetsPanel
+            activeWidgets={selectedSlide?.widgets || []}
+            selectedWidgetId={selectedWidgetId}
+            onAddWidget={(type) => addWidget(type, 0.5, 0.5)}
+            onSelectWidget={(id) => {
+              setSelectedWidgetId(id);
+              setMobileTab("slides");
+            }}
+            onDeleteWidget={deleteWidget}
+          />
+        </aside>
+      </div>
+
+      {/* Global Theme Style Modal */}
+      {showThemeModal && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-[#13151b] border border-white/15 p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-white">ðŸŽ¨ Global Theme Style</h3>
+              <button
+                onClick={() => setShowThemeModal(false)}
+                className="text-gray-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            {/* Duration & Transition */}
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="text-[10px] text-gray-400 block mb-1">Slide Duration (sec)</label>
-                <input
-                  type="number"
-                  min={2}
-                  max={60}
-                  step={0.5}
-                  value={selectedSlide.duration}
-                  onChange={(e) =>
-                    updateSlide(selectedSlide.id, {
-                      duration: Math.max(2, parseFloat(e.target.value) || 5),
-                    })
-                  }
-                  className="w-full rounded-lg bg-black/40 border border-white/15 px-2.5 py-1.5 text-xs"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] text-gray-400 block mb-1">Text Animation</label>
-                <select
-                  value={selectedSlide.transition}
-                  onChange={(e) =>
-                    updateSlide(selectedSlide.id, {
-                      transition: e.target.value as TransitionStyle,
-                    })
-                  }
-                  className="w-full rounded-lg bg-black/40 border border-white/15 px-2 py-1.5 text-xs"
-                >
-                  <option value="blurFade">Soft Blur Fade</option>
-                  <option value="elasticPop">Elastic Pop Spring</option>
-                  <option value="flipUp">Flip Up Reveal</option>
-                  <option value="blurSlide">Blur Slide In</option>
-                  <option value="glowPulse">Glow Pulse Alive</option>
-                  <option value="slideSoft">Smooth Slide Up</option>
-                  <option value="slideLeft">Slide In Left</option>
-                  <option value="zoomSoft">Soft Cinema Zoom</option>
-                  <option value="typeReveal">Type Reveal</option>
-                  <option value="typewriter">Text Writing (Typewriter)</option>
-                  <option value="fade">Classic Fade</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Built-in Motion Sound Effect (SFX) per Slide */}
-            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/30 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold text-amber-300 flex items-center gap-1">
-                  <Volume2 className="w-3.5 h-3.5" /> Slide Motion SFX
-                </span>
+            <div className="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1">
+              {Object.values(THEME_PALETTES).map((tp) => (
                 <button
-                  onClick={() =>
-                    playSFX(selectedSlide.sfx || "whoosh", project.sfxVolume ?? 0.65)
-                  }
-                  className="text-[9px] px-2 py-0.5 rounded bg-amber-400 text-black font-extrabold"
-                >
-                  ▶ Test Sound
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                <select
-                  value={selectedSlide.sfx || "none"}
-                  onChange={(e) => {
-                    const sfx = e.target.value as SFXType;
-                    updateSlide(selectedSlide.id, { sfx });
-                    if (sfx !== "none") playSFX(sfx, project.sfxVolume ?? 0.65);
+                  key={tp.id}
+                  onClick={() => {
+                    setProject((p) => ({ ...p, theme: tp.id }));
+                    setShowThemeModal(false);
                   }}
-                  className="rounded bg-black/50 border border-white/15 px-2 py-1 text-[10px]"
+                  className={`p-2.5 rounded-xl border text-left transition ${
+                    project.theme === tp.id
+                      ? "border-white ring-2 ring-[#F26513]"
+                      : "border-white/10 hover:border-white/30"
+                  }`}
+                  style={{ background: tp.bgBase }}
                 >
-                  {SFX_OPTIONS.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.emoji} {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <div className="flex items-center gap-1 px-1">
-                  <span className="text-[9px] text-gray-400">Vol</span>
-                  <input
-                    type="range"
-                    min={0.1}
-                    max={1}
-                    step={0.05}
-                    value={project.sfxVolume ?? 0.65}
-                    onChange={(e) =>
-                      setProject((p) => ({ ...p, sfxVolume: parseFloat(e.target.value) }))
-                    }
-                  />
-                </div>
-              </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="w-3 h-3 rounded-full shrink-0"
+                      style={{ backgroundColor: tp.accent }}
+                    />
+                    <span
+                      className="text-[11px] font-bold truncate"
+                      style={{ color: tp.textPrimary }}
+                    >
+                      {tp.label}
+                    </span>
+                  </div>
+                </button>
+              ))}
             </div>
 
-            {/* Documentary Global Toggles */}
-            <div className="grid grid-cols-4 gap-1 text-[9px]">
-              <button
-                onClick={() =>
-                  setProject((p) => ({ ...p, showStepper: !p.showStepper }))
-                }
-                className={`py-1.5 rounded-lg border font-bold ${
-                  project.showStepper
-                    ? "bg-amber-400/25 border-amber-300 text-amber-200"
-                    : "bg-black/30 border-white/10 text-gray-500"
-                }`}
-              >
-                Stepper
-              </button>
-              <button
-                onClick={() =>
-                  setProject((p) => ({ ...p, showProgressBar: p.showProgressBar === false }))
-                }
-                className={`py-1.5 rounded-lg border font-semibold ${
-                  project.showProgressBar !== false
-                    ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-200"
-                    : "bg-black/30 border-white/10 text-gray-500"
-                }`}
-              >
-                Progress
-              </button>
-              <button
-                onClick={() =>
-                  setProject((p) => ({ ...p, showVignette: p.showVignette === false }))
-                }
-                className={`py-1.5 rounded-lg border font-semibold ${
-                  project.showVignette !== false
-                    ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-200"
-                    : "bg-black/30 border-white/10 text-gray-500"
-                }`}
-              >
-                Vignette
-              </button>
-              <button
-                onClick={() =>
-                  setProject((p) => ({ ...p, showChapterTag: p.showChapterTag === false }))
-                }
-                className={`py-1.5 rounded-lg border font-semibold ${
-                  project.showChapterTag !== false
-                    ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-200"
-                    : "bg-black/30 border-white/10 text-gray-500"
-                }`}
-              >
-                Chapter
-              </button>
-            </div>
-
-            {/* Extra Visual Graphics & VFX Toggles */}
-            <div className="grid grid-cols-2 gap-1 text-[9px]">
-              <button
-                onClick={() =>
-                  setProject((p) => ({ ...p, showHudFrame: !p.showHudFrame }))
-                }
-                className={`py-1.5 rounded-lg border font-bold ${
-                  project.showHudFrame
-                    ? "bg-cyan-500/20 border-cyan-400 text-cyan-200"
-                    : "bg-black/30 border-white/10 text-gray-500"
-                }`}
-              >
-                ⬚ Cinema HUD Frame
-              </button>
-              <button
-                onClick={() =>
-                  setProject((p) => ({ ...p, showFilmGrain: !p.showFilmGrain }))
-                }
-                className={`py-1.5 rounded-lg border font-bold ${
-                  project.showFilmGrain
-                    ? "bg-amber-500/20 border-amber-400 text-amber-200"
-                    : "bg-black/30 border-white/10 text-gray-500"
-                }`}
-              >
-                📽️ 35mm Film Grain
-              </button>
-            </div>
-
-            {/* Custom Headline/Body Size, Accent Color & Alignment */}
-            <div className="p-2.5 rounded-xl bg-black/30 border border-white/10 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold text-gray-300 uppercase">Custom Style</span>
-                <div className="flex items-center gap-1">
-                  {(
-                    [
-                      { id: "left", icon: AlignLeft },
-                      { id: "center", icon: AlignCenter },
-                      { id: "right", icon: AlignRight },
-                    ] as const
-                  ).map((al) => {
-                    const AIcon = al.icon;
-                    return (
-                      <button
-                        key={al.id}
-                        onClick={() => updateSlide(selectedSlide.id, { textAlign: al.id })}
-                        className={`p-1 rounded ${
-                          (selectedSlide.textAlign || "left") === al.id
-                            ? "bg-[#F26513] text-white"
-                            : "text-gray-400 hover:text-white"
-                        }`}
-                      >
-                        <AIcon className="w-3 h-3" />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <span className="text-[10px] text-gray-400">
-                    Headline ({Math.round((selectedSlide.headlineScale ?? 1) * 100)}%)
-                  </span>
-                  <input
-                    type="range"
-                    min={0.6}
-                    max={1.55}
-                    step={0.05}
-                    value={selectedSlide.headlineScale ?? 1}
-                    onChange={(e) =>
-                      updateSlide(selectedSlide.id, { headlineScale: parseFloat(e.target.value) })
-                    }
-                  />
-                </div>
-                <div>
-                  <span className="text-[10px] text-gray-400">
-                    Body ({Math.round((selectedSlide.bodyScale ?? 1) * 100)}%)
-                  </span>
-                  <input
-                    type="range"
-                    min={0.7}
-                    max={1.45}
-                    step={0.05}
-                    value={selectedSlide.bodyScale ?? 1}
-                    onChange={(e) =>
-                      updateSlide(selectedSlide.id, { bodyScale: parseFloat(e.target.value) })
-                    }
-                  />
-                </div>
-              </div>
-              <div className="flex items-center justify-between text-[10px]">
-                <span className="text-gray-400">Custom Accent Color</span>
-                <div className="flex items-center gap-1.5">
+            {/* Custom Background Color & Image Upload */}
+            <div className="pt-3 border-t border-white/10 space-y-2.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-gray-300 font-semibold">Custom BG Color</span>
+                <div className="flex items-center gap-2">
                   <input
                     type="color"
-                    value={
-                      selectedSlide.customAccent ||
-                      THEME_PALETTES[selectedSlide.themeOverride || project.theme].accent
-                    }
-                    onChange={(e) =>
-                      updateSlide(selectedSlide.id, { customAccent: e.target.value })
-                    }
-                    className="w-7 h-5 rounded bg-transparent cursor-pointer"
+                    value={project.customBgColor || THEME_PALETTES[project.theme].bgBase}
+                    onChange={(e) => setProject((p) => ({ ...p, customBgColor: e.target.value }))}
+                    className="w-8 h-6 rounded bg-transparent cursor-pointer"
                   />
-                  {selectedSlide.customAccent && (
+                  {project.customBgColor && (
                     <button
-                      onClick={() => updateSlide(selectedSlide.id, { customAccent: undefined })}
-                      className="text-gray-400 hover:text-white underline"
+                      onClick={() => setProject((p) => ({ ...p, customBgColor: undefined }))}
+                      className="text-gray-400 hover:text-white"
                     >
-                      reset
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
               </div>
-            </div>
 
-            {/* Global Animation Speed & Font */}
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <span className="text-[10px] text-gray-400">
-                  Anim Speed ({project.transitionSpeed.toFixed(1)}x)
-                </span>
-                <input
-                  type="range"
-                  min={0.5}
-                  max={2}
-                  step={0.1}
-                  value={project.transitionSpeed}
-                  onChange={(e) =>
-                    setProject((p) => ({ ...p, transitionSpeed: parseFloat(e.target.value) }))
-                  }
-                />
-              </div>
-              <div>
-                <span className="text-[10px] text-gray-400">
-                  Card Delay ({project.staggerDelay.toFixed(2)}s)
-                </span>
-                <input
-                  type="range"
-                  min={0.15}
-                  max={1.0}
-                  step={0.05}
-                  value={project.staggerDelay}
-                  onChange={(e) =>
-                    setProject((p) => ({ ...p, staggerDelay: parseFloat(e.target.value) }))
-                  }
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="text-[10px] text-gray-400 block mb-1">Slide Theme Override</label>
-              <select
-                value={selectedSlide.themeOverride || ""}
-                onChange={(e) =>
-                  updateSlide(selectedSlide.id, {
-                    themeOverride: (e.target.value || undefined) as MotionTheme | undefined,
-                  })
-                }
-                className="w-full rounded-lg bg-black/40 border border-white/15 px-2.5 py-1.5 text-xs"
-              >
-                <option value="">Use Global Theme</option>
-                {Object.values(THEME_PALETTES).map((tp) => (
-                  <option key={tp.id} value={tp.id}>
-                    {tp.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="text-[10px] text-gray-400 block mb-1">Font Style</label>
-              <select
-                value={project.fontFamily}
-                onChange={(e) => setProject((p) => ({ ...p, fontFamily: e.target.value }))}
-                className="w-full rounded-lg bg-black/40 border border-white/15 px-2.5 py-1.5 text-xs"
-              >
-                {FONT_CHOICES.map((fc) => (
-                  <option key={fc.value} value={fc.value}>
-                    {fc.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Text Fields */}
-            <div className="space-y-2.5 pt-2 border-t border-white/10">
-              <div>
-                <label className="text-[10px] text-gray-400 block mb-1">Small Top Line (Kicker)</label>
-                <input
-                  type="text"
-                  value={selectedSlide.kicker}
-                  onChange={(e) => updateSlide(selectedSlide.id, { kicker: e.target.value })}
-                  className="w-full rounded-lg bg-black/40 border border-white/15 px-2.5 py-1.5 text-xs"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] text-gray-400 block mb-1">Big Highlight Headline</label>
-                <input
-                  type="text"
-                  value={selectedSlide.headline}
-                  onChange={(e) => updateSlide(selectedSlide.id, { headline: e.target.value })}
-                  className="w-full rounded-lg bg-black/40 border border-[#F26513]/50 px-2.5 py-1.5 text-xs font-bold"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] text-gray-400 block mb-1">Subtitle Line</label>
-                <input
-                  type="text"
-                  value={selectedSlide.subtitle}
-                  onChange={(e) => updateSlide(selectedSlide.id, { subtitle: e.target.value })}
-                  className="w-full rounded-lg bg-black/40 border border-white/15 px-2.5 py-1.5 text-xs"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] text-amber-300 block mb-1 font-semibold">
-                  Bottom Subtitle (|| = next beat, *word* = Gold!)
-                </label>
-                <input
-                  type="text"
-                  value={selectedSlide.captionText || ""}
-                  onChange={(e) => updateSlide(selectedSlide.id, { captionText: e.target.value })}
-                  placeholder="ನಿಮ್ಮ *YouTube* ಚಾನೆಲ್‌ನಿಂದ *ಹಣ* ಗಳಿಸಿ"
-                  className="w-full rounded-lg bg-black/40 border border-amber-400/40 px-2.5 py-1.5 text-xs"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-[10px] text-gray-400 block mb-1">Stepper Label</label>
-                  <input
-                    type="text"
-                    value={selectedSlide.stepLabel || ""}
-                    onChange={(e) => updateSlide(selectedSlide.id, { stepLabel: e.target.value })}
-                    placeholder="e.g. 1 Setup"
-                    className="w-full rounded-lg bg-black/40 border border-white/15 px-2.5 py-1.5 text-xs"
-                  />
-                </div>
-                <label className="flex items-end pb-1.5 gap-2 text-[11px] text-gray-300">
-                  <input
-                    type="checkbox"
-                    checked={selectedSlide.showHost !== false}
-                    onChange={(e) => updateSlide(selectedSlide.id, { showHost: e.target.checked })}
-                    className="accent-amber-400"
-                  />
-                  Show Host PNG
-                </label>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-[10px] text-gray-400 block mb-1">Pill Style</label>
-                  <select
-                    value={selectedSlide.pillStyle}
-                    onChange={(e) =>
-                      updateSlide(selectedSlide.id, { pillStyle: e.target.value as PillStyle })
-                    }
-                    className="w-full rounded-lg bg-black/40 border border-white/15 px-2 py-1.5 text-xs"
-                  >
-                    <option value="none">None</option>
-                    <option value="whiteQuestion">White ? Pill</option>
-                    <option value="darkBullet">Dark • Pill</option>
-                    <option value="accentSolid">Solid Accent</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[10px] text-gray-400 block mb-1">Pill Text</label>
-                  <input
-                    type="text"
-                    value={selectedSlide.pillText}
-                    onChange={(e) => updateSlide(selectedSlide.id, { pillText: e.target.value })}
-                    className="w-full rounded-lg bg-black/40 border border-white/15 px-2 py-1.5 text-xs"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Slide Photo / Video Upload + 8 Pro Frame Styles + Ken Burns Motion */}
-            {(selectedSlide.layout === "photo" ||
-              selectedSlide.layout === "fullPhoto" ||
-              selectedSlide.layout === "mobileScreen" ||
-              selectedSlide.layout === "laptopScreen") && (
-              <div className="pt-2 border-t border-white/10 space-y-2">
-                <input
-                  ref={mediaInputRef}
-                  type="file"
-                  accept="image/*,video/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) handleSlideMediaUpload(f);
-                  }}
-                />
+              <input
+                ref={customBgInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleCustomBgUpload(f);
+                }}
+              />
+              <div className="flex gap-2">
                 <button
-                  onClick={() => mediaInputRef.current?.click()}
-                  className="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-dashed border-white/30 text-xs font-bold flex items-center justify-center gap-1.5"
+                  onClick={() => customBgInputRef.current?.click()}
+                  className="flex-1 py-2.5 px-3 rounded-xl bg-[#F26513] hover:bg-[#d9580e] text-white text-xs font-extrabold truncate"
                 >
-                  <ImageIcon className="w-4 h-4 text-[#F26513]" />
-                  {selectedSlide.mediaFileName || "Upload Screen Record / Photo"}
+                  {project.customBgFileName
+                    ? `BG: ${project.customBgFileName}`
+                    : "ðŸ“¤ Upload Custom BG Image"}
                 </button>
-                {selectedSlide.layout === "photo" && (
-                  <div>
-                    <label className="text-[10px] text-gray-400 block mb-1">
-                      3D / Editorial Frame Style
-                    </label>
-                    <select
-                      value={selectedSlide.mediaFrame || "whiteCard"}
-                      onChange={(e) =>
-                        updateSlide(selectedSlide.id, {
-                          mediaFrame: e.target.value as MediaFrameStyle,
-                        })
-                      }
-                      className="w-full rounded-lg bg-black/40 border border-white/15 px-2.5 py-1.5 text-xs"
-                    >
-                      {FRAME_STYLES.map((fs) => (
-                        <option key={fs.id} value={fs.id}>
-                          {fs.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-                {/* Mobile / Laptop / Photo Frame Size & Position Adjust */}
-                <div className="p-2.5 rounded-xl bg-black/35 border border-white/10 space-y-2">
-                  <div>
-                    <div className="flex justify-between text-[10px] mb-1">
-                      <span className="text-gray-300 font-semibold">Frame / Device Size</span>
-                      <span className="text-[#F26513] font-bold">
-                        {Math.round((selectedSlide.mediaScale ?? 1) * 100)}%
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0.45}
-                      max={1.75}
-                      step={0.05}
-                      value={selectedSlide.mediaScale ?? 1}
-                      onChange={(e) =>
-                        updateSlide(selectedSlide.id, {
-                          mediaScale: parseFloat(e.target.value),
-                        })
-                      }
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <span className="text-[10px] text-gray-400">Move X</span>
-                      <input
-                        type="range"
-                        min={-0.6}
-                        max={0.6}
-                        step={0.02}
-                        value={selectedSlide.mediaOffsetX ?? 0}
-                        onChange={(e) =>
-                          updateSlide(selectedSlide.id, {
-                            mediaOffsetX: parseFloat(e.target.value),
-                          })
-                        }
-                      />
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-gray-400">Move Y</span>
-                      <input
-                        type="range"
-                        min={-0.5}
-                        max={0.5}
-                        step={0.02}
-                        value={selectedSlide.mediaOffsetY ?? 0}
-                        onChange={(e) =>
-                          updateSlide(selectedSlide.id, {
-                            mediaOffsetY: parseFloat(e.target.value),
-                          })
-                        }
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <label className="text-[10px] text-gray-400 block mb-1">
-                    Ken Burns Camera Motion
-                  </label>
-                  <select
-                    value={selectedSlide.photoMotion || "zoomIn"}
-                    onChange={(e) =>
-                      updateSlide(selectedSlide.id, {
-                        photoMotion: e.target.value as PhotoMotion,
-                      })
-                    }
-                    className="w-full rounded-lg bg-black/40 border border-white/15 px-2.5 py-1.5 text-xs"
-                  >
-                    <option value="none">Static</option>
-                    <option value="zoomIn">Slow Zoom In</option>
-                    <option value="zoomOut">Slow Zoom Out</option>
-                    <option value="panLeft">Cinema Pan Left</option>
-                    <option value="panRight">Cinema Pan Right</option>
-                    <option value="float3d">3D Floating Parallax</option>
-                    <option value="rotateZoom">Rotate + Zoom Cinema</option>
-                  </select>
-                </div>
-              </div>
-            )}
-
-            {/* Free Draggable Custom Text Layers (Add / Drag / Move Path / Timing!) */}
-            <div className="pt-2 border-t border-white/10 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-cyan-300 flex items-center gap-1">
-                  <Type className="w-3.5 h-3.5" /> Free Text Layers
-                </span>
-                <button
-                  onClick={addFreeText}
-                  className="text-[10px] px-2 py-0.5 rounded bg-cyan-500 text-black font-extrabold"
-                >
-                  + Add Text
-                </button>
-              </div>
-              {(selectedSlide.customTexts || []).map((ft) => {
-                const isSel = selectedFreeTextId === ft.id;
-                return (
-                  <div
-                    key={ft.id}
-                    onClick={() => setSelectedFreeTextId(ft.id)}
-                    className={`p-2 rounded-xl border space-y-1.5 cursor-pointer ${
-                      isSel
-                        ? "bg-cyan-500/15 border-cyan-400"
-                        : "bg-black/30 border-white/10"
-                    }`}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="text"
-                        value={ft.text}
-                        onChange={(e) => updateFreeText(ft.id, { text: e.target.value })}
-                        className="flex-1 rounded bg-black/50 border border-white/15 px-2 py-1 text-xs"
-                      />
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removeFreeText(ft.id);
-                        }}
-                        className="p-1 text-gray-400 hover:text-red-400"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                    {isSel && (
-                      <div className="space-y-1.5 pt-1 text-[10px]">
-                        <div className="grid grid-cols-2 gap-1.5">
-                          <select
-                            value={ft.anim}
-                            onChange={(e) =>
-                              updateFreeText(ft.id, { anim: e.target.value as FreeTextAnim })
-                            }
-                            className="rounded bg-black/50 border border-white/15 px-1.5 py-1"
-                          >
-                            {FREE_TEXT_ANIMS.map((an) => (
-                              <option key={an.id} value={an.id}>
-                                {an.label}
-                              </option>
-                            ))}
-                          </select>
-                          <div className="flex items-center gap-1">
-                            <input
-                              type="color"
-                              value={ft.color}
-                              onChange={(e) => updateFreeText(ft.id, { color: e.target.value })}
-                              className="w-6 h-5 bg-transparent cursor-pointer"
-                              title="Text Color"
-                            />
-                            <input
-                              type="color"
-                              value={ft.bgColor}
-                              onChange={(e) => updateFreeText(ft.id, { bgColor: e.target.value })}
-                              className="w-6 h-5 bg-transparent cursor-pointer"
-                              title="Box Color"
-                            />
-                            <label className="flex items-center gap-0.5">
-                              <input
-                                type="checkbox"
-                                checked={ft.useBox}
-                                onChange={(e) => updateFreeText(ft.id, { useBox: e.target.checked })}
-                              />
-                              Box
-                            </label>
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          <div>
-                            <span className="text-gray-400">Size {ft.fontSize}px</span>
-                            <input
-                              type="range"
-                              min={22}
-                              max={120}
-                              value={ft.fontSize}
-                              onChange={(e) =>
-                                updateFreeText(ft.id, { fontSize: parseInt(e.target.value, 10) })
-                              }
-                            />
-                          </div>
-                          <div>
-                            <span className="text-gray-400">Rotate {ft.rotation}°</span>
-                            <input
-                              type="range"
-                              min={-45}
-                              max={45}
-                              value={ft.rotation}
-                              onChange={(e) =>
-                                updateFreeText(ft.id, { rotation: parseInt(e.target.value, 10) })
-                              }
-                            />
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          <label className="flex flex-col">
-                            <span className="text-gray-400">Start (s)</span>
-                            <input
-                              type="number"
-                              min={0}
-                              max={selectedSlide.duration}
-                              step={0.1}
-                              value={ft.startTime}
-                              onChange={(e) =>
-                                updateFreeText(ft.id, {
-                                  startTime: Math.max(0, parseFloat(e.target.value) || 0),
-                                })
-                              }
-                              className="rounded bg-black/50 border border-white/15 px-1.5 py-0.5"
-                            />
-                          </label>
-                          <label className="flex flex-col">
-                            <span className="text-gray-400">End (s)</span>
-                            <input
-                              type="number"
-                              min={0.5}
-                              max={selectedSlide.duration}
-                              step={0.1}
-                              value={ft.endTime}
-                              onChange={(e) =>
-                                updateFreeText(ft.id, {
-                                  endTime: Math.min(
-                                    selectedSlide.duration,
-                                    parseFloat(e.target.value) || selectedSlide.duration
-                                  ),
-                                })
-                              }
-                              className="rounded bg-black/50 border border-white/15 px-1.5 py-0.5"
-                            />
-                          </label>
-                        </div>
-                        <label className="flex items-center justify-between text-cyan-200 font-semibold">
-                          <span>Move Path (Start → End)</span>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(ft.moveEnabled)}
-                            onChange={(e) =>
-                              updateFreeText(ft.id, {
-                                moveEnabled: e.target.checked,
-                                endX: ft.endX ?? Math.min(0.85, ft.x + 0.2),
-                                endY: ft.endY ?? ft.y,
-                              })
-                            }
-                          />
-                        </label>
-                        {ft.moveEnabled && (
-                          <div className="grid grid-cols-2 gap-1.5">
-                            <div>
-                              <span className="text-gray-400">End X</span>
-                              <input
-                                type="range"
-                                min={0.05}
-                                max={0.95}
-                                step={0.02}
-                                value={ft.endX ?? 0.5}
-                                onChange={(e) =>
-                                  updateFreeText(ft.id, { endX: parseFloat(e.target.value) })
-                                }
-                              />
-                            </div>
-                            <div>
-                              <span className="text-gray-400">End Y</span>
-                              <input
-                                type="range"
-                                min={0.05}
-                                max={0.95}
-                                step={0.02}
-                                value={ft.endY ?? 0.5}
-                                onChange={(e) =>
-                                  updateFreeText(ft.id, { endY: parseFloat(e.target.value) })
-                                }
-                              />
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Points Editor (Checklist / Numbered / Timeline / StatGrid / Graph / Alert / % Rings / Document) */}
-            {(selectedSlide.layout === "checklist" ||
-              selectedSlide.layout === "numbered" ||
-              selectedSlide.layout === "timeline" ||
-              selectedSlide.layout === "statGrid" ||
-              selectedSlide.layout === "graph" ||
-              selectedSlide.layout === "highlightBox" ||
-              selectedSlide.layout === "progressRings" ||
-              selectedSlide.layout === "mistakeCard" ||
-              selectedSlide.layout === "analyticsDash" ||
-              selectedSlide.layout === "blueprintFlow" ||
-              selectedSlide.layout === "subscribeCta" ||
-              selectedSlide.layout === "document") && (
-              <div className="pt-2 border-t border-white/10 space-y-2">
-                {selectedSlide.layout === "graph" && (
-                  <div className="grid grid-cols-3 gap-1">
-                    {(["bar", "line", "donut"] as GraphType[]).map((gt) => (
-                      <button
-                        key={gt}
-                        onClick={() => updateSlide(selectedSlide.id, { graphType: gt })}
-                        className={`py-1.5 rounded-lg text-[10px] font-bold uppercase border ${
-                          (selectedSlide.graphType || "bar") === gt
-                            ? "bg-[#F26513] border-[#F26513] text-white"
-                            : "bg-black/40 border-white/15 text-gray-300"
-                        }`}
-                      >
-                        {gt}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {(selectedSlide.layout === "document" ||
-                  selectedSlide.layout === "highlightBox" ||
-                  selectedSlide.layout === "subscribeCta") && (
-                  <input
-                    type="text"
-                    value={selectedSlide.docHeader}
-                    onChange={(e) => updateSlide(selectedSlide.id, { docHeader: e.target.value })}
-                    placeholder="Card Header / Subtext"
-                    className="w-full rounded-lg bg-black/40 border border-white/15 px-2.5 py-1.5 text-xs font-bold"
-                  />
-                )}
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-gray-300">
-                    {selectedSlide.layout === "timeline"
-                      ? "Timeline Steps"
-                      : selectedSlide.layout === "statGrid"
-                      ? "2×2 Stat Cards"
-                      : "Point Cards"}
-                  </span>
+                {project.customBgImageUrl && (
                   <button
                     onClick={() =>
-                      updateSlide(selectedSlide.id, {
-                        points: [
-                          ...selectedSlide.points,
-                          {
-                            id: `pt-${Date.now()}`,
-                            meta: selectedSlide.layout === "timeline" ? `ಹಂತ ${selectedSlide.points.length + 1}` : "100%",
-                            text: "ಹೊಸ ಪಾಯಿಂಟ್",
-                          },
-                        ],
-                      })
+                      setProject((p) => ({
+                        ...p,
+                        customBgImageUrl: null,
+                        customBgFileName: null,
+                      }))
                     }
-                    className="text-[10px] px-2 py-0.5 rounded bg-[#F26513] text-white font-bold"
+                    className="px-3 rounded-xl bg-red-500/20 hover:bg-red-500/35 text-red-200 text-xs font-bold"
                   >
-                    + Add Point
+                    Clear
                   </button>
-                </div>
-                {selectedSlide.points.map((pt, i) => (
-                  <div key={pt.id} className="flex items-center gap-1.5">
-                    {(selectedSlide.layout === "timeline" ||
-                      selectedSlide.layout === "statGrid" ||
-                      selectedSlide.layout === "progressRings" ||
-                      selectedSlide.layout === "analyticsDash" ||
-                      selectedSlide.layout === "blueprintFlow" ||
-                      selectedSlide.layout === "graph") && (
-                      <input
-                        type="text"
-                        placeholder={
-                          selectedSlide.layout === "progressRings"
-                            ? "%"
-                            : selectedSlide.layout === "graph"
-                            ? "Val"
-                            : "Tag/#"
-                        }
-                        value={pt.meta || ""}
-                        onChange={(e) => {
-                          const next = selectedSlide.points.map((x) =>
-                            x.id === pt.id ? { ...x, meta: e.target.value } : x
-                          );
-                          updateSlide(selectedSlide.id, { points: next });
-                        }}
-                        className="w-20 rounded-lg bg-black/40 border border-[#F26513]/40 px-2 py-1.5 text-xs font-bold"
-                      />
-                    )}
-                    <input
-                      type="text"
-                      value={pt.text}
-                      onChange={(e) => {
-                        const next = selectedSlide.points.map((x) =>
-                          x.id === pt.id ? { ...x, text: e.target.value } : x
-                        );
-                        updateSlide(selectedSlide.id, { points: next });
-                      }}
-                      className="flex-1 rounded-lg bg-black/40 border border-white/15 px-2 py-1.5 text-xs"
-                    />
-                    <button
-                      onClick={() =>
-                        updateSlide(selectedSlide.id, {
-                          points: selectedSlide.points.filter((_, idx) => idx !== i),
-                        })
-                      }
-                      className="p-1.5 text-gray-400 hover:text-red-400"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Odometer, VS Compare & Split Comparison Controls */}
-            {(selectedSlide.layout === "odometer" ||
-              selectedSlide.layout === "vsCompare" ||
-              selectedSlide.layout === "comparison") && (
-              <div className="pt-2 border-t border-white/10 space-y-2">
-                {selectedSlide.layout === "odometer" && (
-                  <div className="space-y-1.5">
-                    <div className="grid grid-cols-2 gap-1.5">
-                      <div>
-                        <span className="text-[10px] text-gray-400">Count From</span>
-                        <input
-                          type="number"
-                          value={selectedSlide.numberFrom ?? 0}
-                          onChange={(e) =>
-                            updateSlide(selectedSlide.id, {
-                              numberFrom: parseInt(e.target.value, 10) || 0,
-                            })
-                          }
-                          className="w-full rounded-lg bg-black/40 border border-white/15 px-2 py-1 text-xs"
-                        />
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-gray-400">Count To</span>
-                        <input
-                          type="number"
-                          value={selectedSlide.numberValue}
-                          onChange={(e) =>
-                            updateSlide(selectedSlide.id, {
-                              numberValue: parseInt(e.target.value, 10) || 0,
-                            })
-                          }
-                          className="w-full rounded-lg bg-black/40 border border-[#B6E62E]/50 px-2 py-1 text-xs font-bold"
-                        />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      <div>
-                        <span className="text-[10px] text-gray-400">Prefix</span>
-                        <input
-                          type="text"
-                          value={selectedSlide.numberPrefix}
-                          onChange={(e) =>
-                            updateSlide(selectedSlide.id, { numberPrefix: e.target.value })
-                          }
-                          className="w-full rounded-lg bg-black/40 border border-white/15 px-2 py-1 text-xs"
-                        />
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-gray-400">Suffix</span>
-                        <input
-                          type="text"
-                          value={selectedSlide.numberSuffix}
-                          onChange={(e) =>
-                            updateSlide(selectedSlide.id, { numberSuffix: e.target.value })
-                          }
-                          className="w-full rounded-lg bg-black/40 border border-white/15 px-2 py-1 text-xs"
-                        />
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-gray-400">Speed (s)</span>
-                        <input
-                          type="number"
-                          min={0.4}
-                          max={8}
-                          step={0.2}
-                          value={selectedSlide.numberDuration ?? 1.6}
-                          onChange={(e) =>
-                            updateSlide(selectedSlide.id, {
-                              numberDuration: Math.max(0.4, parseFloat(e.target.value) || 1.6),
-                            })
-                          }
-                          className="w-full rounded-lg bg-black/40 border border-white/15 px-2 py-1 text-xs"
-                        />
-                      </div>
-                    </div>
-                  </div>
                 )}
-
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    placeholder="Left Label"
-                    value={selectedSlide.compLeftLabel}
-                    onChange={(e) =>
-                      updateSlide(selectedSlide.id, { compLeftLabel: e.target.value })
-                    }
-                    className="rounded-lg bg-black/40 border border-white/15 px-2 py-1 text-xs"
-                  />
-                  <input
-                    type="number"
-                    placeholder="Left Val"
-                    value={selectedSlide.compLeftValue}
-                    onChange={(e) =>
-                      updateSlide(selectedSlide.id, {
-                        compLeftValue: parseInt(e.target.value, 10) || 0,
-                      })
-                    }
-                    className="rounded-lg bg-black/40 border border-white/15 px-2 py-1 text-xs"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Right Label"
-                    value={selectedSlide.compRightLabel}
-                    onChange={(e) =>
-                      updateSlide(selectedSlide.id, { compRightLabel: e.target.value })
-                    }
-                    className="rounded-lg bg-black/40 border border-white/15 px-2 py-1 text-xs"
-                  />
-                  <input
-                    type="number"
-                    placeholder="Right Val"
-                    value={selectedSlide.compRightValue}
-                    onChange={(e) =>
-                      updateSlide(selectedSlide.id, {
-                        compRightValue: parseInt(e.target.value, 10) || 0,
-                      })
-                    }
-                    className="rounded-lg bg-black/40 border border-white/15 px-2 py-1 text-xs"
-                  />
-                </div>
               </div>
-            )}
-          </aside>
-        )}
-      </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Saved Drafts Library Modal */}
       {showDrafts && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-2xl bg-[#13151b] border border-white/15 p-5 shadow-2xl">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-extrabold text-white">📁 Saved Video Drafts</h3>
+              <h3 className="text-sm font-extrabold text-white">ðŸ“ Saved Video Drafts</h3>
               <button
                 onClick={() => setShowDrafts(false)}
                 className="text-gray-400 hover:text-white"
@@ -2525,7 +1783,7 @@ export function MahitiMotionStudio() {
                     >
                       <div className="text-xs font-bold text-white truncate">{d.name}</div>
                       <div className="text-[10px] text-gray-400">
-                        {d.slides.length} slides • {new Date(d.updatedAt).toLocaleString()}
+                        {d.slides.length} slides â€¢ {new Date(d.updatedAt).toLocaleString()}
                       </div>
                     </button>
                     <button

@@ -7,6 +7,7 @@ import {
   THEME_PALETTES,
   ThemePalette,
 } from "@/types/motion";
+import { drawSlideWidgets } from "@/lib/widgetRenderer";
 
 const imgCache = new Map<string, HTMLImageElement>();
 
@@ -2209,6 +2210,9 @@ export function renderMotionFrame(
     font,
     selectedCustomTextId
   );
+
+  // Draw Drag-and-Drop Widgets on top of ANY slide!
+  drawSlideWidgets(ctx, slide.widgets, localTime, width, height, s, font);
 
   // Dynamic Word-Highlight Multi-Beat Bottom Subtitles (*word* -> Gold, || -> Next Beat!)
   if (slide.captionText) {

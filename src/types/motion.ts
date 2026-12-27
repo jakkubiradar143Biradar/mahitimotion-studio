@@ -147,6 +147,7 @@ export interface MotionSlide {
   mediaOffsetY?: number; // -0.5 to 0.5
   photoMotion?: PhotoMotion;
   customTexts?: CustomTextItem[];
+  widgets?: SlideWidget[];
   captionText?: string; // Bottom keyword-highlighted subtitle (wrap words in *stars* for gold!)
   stepLabel?: string; // Label shown in top horizontal stepper
   showHost?: boolean; // Show floating host/avatar cutout on this slide
@@ -688,3 +689,415 @@ export function createInitialMotionProject(): MotionProject {
     ],
   };
 }
+
+/* =====================================================================
+ * DRAG-AND-DROP WIDGETS SYSTEM (KineMaster-style on-canvas overlays)
+ * ===================================================================== */
+export type WidgetType =
+  | "counting"
+  | "graph"
+  | "analytics"
+  | "alert"
+  | "textBox"
+  | "statCard"
+  | "progressBar"
+  | "checklist"
+  | "badge"
+  | "quote"
+  | "vsCompare"
+  | "timer";
+
+export interface WidgetDataItem {
+  label: string;
+  value: number;
+}
+
+export interface SlideWidget {
+  id: string;
+  type: WidgetType;
+  title: string;
+  subtitle: string;
+  x: number; // center X normalized 0..1
+  y: number; // center Y normalized 0..1
+  width: number; // normalized 0.1..0.95
+  height: number; // normalized 0.06..0.9
+  startTime: number; // seconds inside slide
+  endTime: number; // seconds inside slide
+  accentColor: string;
+  bgColor: string;
+  textColor: string;
+  anim: FreeTextAnim;
+  opacity?: number; // 0.2..1
+  fontSize?: number; // multiplier 0.6..2
+  // Type-specific fields
+  numberFrom?: number;
+  numberTo?: number;
+  prefix?: string;
+  suffix?: string;
+  graphType?: GraphType;
+  items?: WidgetDataItem[];
+  points?: string[];
+  percent?: number;
+  leftLabel?: string;
+  leftValue?: string;
+  rightLabel?: string;
+  rightValue?: string;
+  badgeText?: string;
+}
+
+export interface WidgetTemplate {
+  type: WidgetType;
+  label: string;
+  desc: string;
+  emoji: string;
+  color: string;
+  defaultW: number;
+  defaultH: number;
+  create: (x?: number, y?: number, slideDur?: number) => SlideWidget;
+}
+
+function makeWidgetId() {
+  return `w-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export const WIDGET_TEMPLATES: WidgetTemplate[] = [
+  {
+    type: "counting",
+    label: "Counting #",
+    desc: "Odometer counter",
+    emoji: "🔢",
+    color: "#F5C518",
+    defaultW: 0.34,
+    defaultH: 0.22,
+    create: (x = 0.5, y = 0.5, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "counting",
+      title: "ಒಟ್ಟು ಹುದ್ದೆಗಳು",
+      subtitle: "Live Counter",
+      x,
+      y,
+      width: 0.34,
+      height: 0.22,
+      startTime: 0,
+      endTime: slideDur,
+      accentColor: "#F5C518",
+      bgColor: "#0B1220",
+      textColor: "#FFFFFF",
+      anim: "pop",
+      numberFrom: 0,
+      numberTo: 1386,
+      prefix: "",
+      suffix: "+",
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "graph",
+    label: "Graph / Chart",
+    desc: "Bar, Line, Donut",
+    emoji: "📊",
+    color: "#3B82F6",
+    defaultW: 0.42,
+    defaultH: 0.36,
+    create: (x = 0.5, y = 0.5, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "graph",
+      title: "ವೃದ್ಧಿ ಗ್ರಾಫ್",
+      subtitle: "Growth Chart",
+      x,
+      y,
+      width: 0.42,
+      height: 0.36,
+      startTime: 0,
+      endTime: slideDur,
+      accentColor: "#3B82F6",
+      bgColor: "#0D1526",
+      textColor: "#FFFFFF",
+      anim: "slideUp",
+      graphType: "bar",
+      items: [
+        { label: "2023", value: 42 },
+        { label: "2024", value: 68 },
+        { label: "2025", value: 85 },
+        { label: "2026", value: 100 },
+      ],
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "analytics",
+    label: "Analytics",
+    desc: "KPI dashboard",
+    emoji: "📈",
+    color: "#10B981",
+    defaultW: 0.42,
+    defaultH: 0.32,
+    create: (x = 0.5, y = 0.5, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "analytics",
+      title: "Studio Analytics",
+      subtitle: "↑ +48.5% ಈ ತಿಂಗಳು",
+      x,
+      y,
+      width: 0.42,
+      height: 0.32,
+      startTime: 0,
+      endTime: slideDur,
+      accentColor: "#10B981",
+      bgColor: "#0A1412",
+      textColor: "#FFFFFF",
+      anim: "blurFade",
+      items: [
+        { label: "Views", value: 124500 },
+        { label: "Subscribers", value: 8420 },
+        { label: "Watch %", value: 78 },
+      ],
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "alert",
+    label: "Alert Box",
+    desc: "Warning / Note",
+    emoji: "🚨",
+    color: "#EF4444",
+    defaultW: 0.42,
+    defaultH: 0.2,
+    create: (x = 0.5, y = 0.5, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "alert",
+      title: "ಮುಖ್ಯ ಎಚ್ಚರಿಕೆ!",
+      subtitle: "ಕೊನೆಯ ದಿನಾಂಕಕ್ಕೂ ಮುನ್ನ ಅರ್ಜಿ ಸಲ್ಲಿಸಿ.",
+      x,
+      y,
+      width: 0.42,
+      height: 0.2,
+      startTime: 0,
+      endTime: slideDur,
+      accentColor: "#EF4444",
+      bgColor: "#240C0C",
+      textColor: "#FFFFFF",
+      anim: "bounce",
+      badgeText: "IMPORTANT",
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "textBox",
+    label: "Text Box",
+    desc: "Custom callout",
+    emoji: "📝",
+    color: "#F26513",
+    defaultW: 0.4,
+    defaultH: 0.16,
+    create: (x = 0.5, y = 0.5, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "textBox",
+      title: "ನಿಮ್ಮ ಶೀರ್ಷಿಕೆ ಇಲ್ಲಿ",
+      subtitle: "ವಿವರವಾದ ಮಾಹಿತಿಯನ್ನು ಇಲ್ಲಿ ಬರೆಯಿರಿ",
+      x,
+      y,
+      width: 0.4,
+      height: 0.16,
+      startTime: 0,
+      endTime: slideDur,
+      accentColor: "#F26513",
+      bgColor: "#16181F",
+      textColor: "#FFFFFF",
+      anim: "slideUp",
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "statCard",
+    label: "Stat Card",
+    desc: "Big highlight KPI",
+    emoji: "💎",
+    color: "#8B5CF6",
+    defaultW: 0.28,
+    defaultH: 0.22,
+    create: (x = 0.5, y = 0.5, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "statCard",
+      title: "₹45,000",
+      subtitle: "ಮಾಸಿಕ ವೇತನ",
+      x,
+      y,
+      width: 0.28,
+      height: 0.22,
+      startTime: 0,
+      endTime: slideDur,
+      accentColor: "#8B5CF6",
+      bgColor: "#140F24",
+      textColor: "#FFFFFF",
+      anim: "zoomIn",
+      badgeText: "SALARY",
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "progressBar",
+    label: "Progress %",
+    desc: "Animated meter",
+    emoji: "⏳",
+    color: "#06B6D4",
+    defaultW: 0.38,
+    defaultH: 0.15,
+    create: (x = 0.5, y = 0.5, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "progressBar",
+      title: "ಪೂರ್ಣಗೊಂಡಿದೆ",
+      subtitle: "Success Rate",
+      x,
+      y,
+      width: 0.38,
+      height: 0.15,
+      startTime: 0,
+      endTime: slideDur,
+      accentColor: "#06B6D4",
+      bgColor: "#091820",
+      textColor: "#FFFFFF",
+      anim: "slideLeft",
+      percent: 78,
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "checklist",
+    label: "Checklist",
+    desc: "Tick mark points",
+    emoji: "✅",
+    color: "#22C55E",
+    defaultW: 0.38,
+    defaultH: 0.3,
+    create: (x = 0.5, y = 0.5, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "checklist",
+      title: "ಬೇಕಾಗುವ ದಾಖಲೆಗಳು",
+      subtitle: "",
+      x,
+      y,
+      width: 0.38,
+      height: 0.3,
+      startTime: 0,
+      endTime: slideDur,
+      accentColor: "#22C55E",
+      bgColor: "#0C1912",
+      textColor: "#FFFFFF",
+      anim: "slideRight",
+      points: ["ಆಧಾರ್ ಕಾರ್ಡ್", "ಪದವಿ ಪ್ರಮಾಣಪತ್ರ", "ಪಾಸ್‌ಪೋರ್ಟ್ ಫೋಟೋ"],
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "badge",
+    label: "Live Badge",
+    desc: "Pill / Tag",
+    emoji: "🏷️",
+    color: "#F97316",
+    defaultW: 0.24,
+    defaultH: 0.09,
+    create: (x = 0.5, y = 0.2, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "badge",
+      title: "BREAKING NEWS",
+      subtitle: "",
+      x,
+      y,
+      width: 0.24,
+      height: 0.09,
+      startTime: 0,
+      endTime: slideDur,
+      accentColor: "#F97316",
+      bgColor: "#F97316",
+      textColor: "#FFFFFF",
+      anim: "pop",
+      badgeText: "● LIVE",
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "quote",
+    label: "Quote Card",
+    desc: "Inspirational box",
+    emoji: "💬",
+    color: "#EAB308",
+    defaultW: 0.44,
+    defaultH: 0.24,
+    create: (x = 0.5, y = 0.5, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "quote",
+      title: "“ಮೌನವಾಗಿ ಕೆಲಸ ಮಾಡಿ, ಯಶಸ್ಸು ಸದ್ದು ಮಾಡಲಿ.”",
+      subtitle: "— RAAYA Explore",
+      x,
+      y,
+      width: 0.44,
+      height: 0.24,
+      startTime: 0,
+      endTime: slideDur,
+      accentColor: "#EAB308",
+      bgColor: "#14120B",
+      textColor: "#FFFFFF",
+      anim: "blurFade",
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "vsCompare",
+    label: "VS Compare",
+    desc: "A vs B card",
+    emoji: "⚔️",
+    color: "#EC4899",
+    defaultW: 0.44,
+    defaultH: 0.24,
+    create: (x = 0.5, y = 0.5, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "vsCompare",
+      title: "ಹೋಲಿಕೆ",
+      subtitle: "",
+      x,
+      y,
+      width: 0.44,
+      height: 0.24,
+      startTime: 0,
+      endTime: slideDur,
+      accentColor: "#EC4899",
+      bgColor: "#160D18",
+      textColor: "#FFFFFF",
+      anim: "zoomIn",
+      leftLabel: "ಮೊದಲು",
+      leftValue: "30%",
+      rightLabel: "ಈಗ",
+      rightValue: "95%",
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "timer",
+    label: "Countdown",
+    desc: "Timer clock",
+    emoji: "⏱️",
+    color: "#14B8A6",
+    defaultW: 0.26,
+    defaultH: 0.16,
+    create: (x = 0.5, y = 0.5, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "timer",
+      title: "ಕೌಂಟ್‌ಡೌನ್",
+      subtitle: "SEC LEFT",
+      x,
+      y,
+      width: 0.26,
+      height: 0.16,
+      startTime: 0,
+      endTime: slideDur,
+      accentColor: "#14B8A6",
+      bgColor: "#0A1918",
+      textColor: "#FFFFFF",
+      anim: "pop",
+      numberFrom: 10,
+      numberTo: 0,
+      fontSize: 1,
+    }),
+  },
+];
