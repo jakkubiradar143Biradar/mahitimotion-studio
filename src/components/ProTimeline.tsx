@@ -332,11 +332,16 @@ export default function ProTimeline({
                   {onResizeSlideDuration && (
                     <div
                       onPointerDown={(e) => {
+                        if (e.button !== 0) return;
                         e.stopPropagation();
                         e.preventDefault();
                         const startX = e.clientX;
                         const origDur = dur;
                         const onMove = (ev: PointerEvent) => {
+                          if ((ev.buttons & 1) === 0) {
+                            onUp();
+                            return;
+                          }
                           const deltaSec = (ev.clientX - startX) / pxPerSec;
                           const nextDur = Math.max(1, Math.min(300, Number((origDur + deltaSec).toFixed(1))));
                           onResizeSlideDuration(slide.id, nextDur);
@@ -415,7 +420,7 @@ export default function ProTimeline({
                         onSelectWidget(widget.id);
                       }}
                       onPointerDown={(e) => {
-                        if (!onUpdateWidgetTiming) return;
+                        if (e.button !== 0 || !onUpdateWidgetTiming) return;
                         const r = slideRanges.find((sr) => sr.slide.id === slideId);
                         if (!r) return;
                         onSelectSlide(slideId);
@@ -425,6 +430,10 @@ export default function ProTimeline({
                         const origE = widget.endTime;
                         const span = origE - origS;
                         const onMove = (ev: PointerEvent) => {
+                          if ((ev.buttons & 1) === 0) {
+                            onUp();
+                            return;
+                          }
                           const dSec = (ev.clientX - startX) / pxPerSec;
                           const ns = Math.max(0, Math.min(r.dur - span, Number((origS + dSec).toFixed(1))));
                           onUpdateWidgetTiming(slideId, widget.id, ns, Number((ns + span).toFixed(1)));
