@@ -73,6 +73,7 @@ import {
 } from "@/types/motion";
 import WidgetsPanel from "@/components/WidgetsPanel";
 import WidgetInspector from "@/components/WidgetInspector";
+import BackgroundSidebar from "@/components/BackgroundSidebar";
 import { renderMotionFrame } from "@/lib/motionRenderer";
 import { playSFX, SFX_OPTIONS, SFXType } from "@/lib/sfxEngine";
 import { createLicHfl5MinProject } from "@/lib/licHflPreset";
@@ -1119,9 +1120,9 @@ export function MahitiMotionStudio() {
           ))}
         </div>
 
-        {/* LEFT: KineMaster Widget Inspector OR Global Theme Button + Voice + Slides */}
+        {/* LEFT: Clean Inline Background Sidebar OR KineMaster Widget Inspector */}
         <aside
-          className={`w-full lg:w-[290px] flex-1 lg:flex-none min-h-0 order-3 lg:order-1 border-t lg:border-t-0 lg:border-r border-white/10 bg-[#13151b] flex flex-col overflow-y-auto lg:overflow-hidden ${
+          className={`w-full lg:w-[290px] flex-1 lg:flex-none min-h-0 order-3 lg:order-1 border-t lg:border-t-0 lg:border-r border-white/10 bg-[#13151b] flex flex-col overflow-hidden ${
             mobileTab === "slides" || mobileTab === "audio" ? "flex" : "hidden lg:flex"
           }`}
         >
@@ -1135,319 +1136,16 @@ export function MahitiMotionStudio() {
               onDelete={() => deleteWidget(selectedWidget.id)}
             />
           ) : (
-          <>
-          <div
-            className={`p-3 border-b border-white/10 space-y-2.5 ${
-              mobileTab === "audio" ? "block" : "hidden lg:block"
-            }`}
-          >
-            {/* Single Background Button (renamed from Global Theme Style) */}
-            <button
-              onClick={() => setShowThemeModal(true)}
-              className="w-full py-2.5 px-3 rounded-xl border border-white/15 bg-gradient-to-r from-[#1c1f29] to-[#161820] hover:border-[#F26513] flex items-center justify-between gap-2 transition shadow-md"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className="w-5 h-5 rounded-lg border border-white/30 shrink-0"
-                  style={{
-                    background: project.customBgImageUrl
-                      ? `url(${project.customBgImageUrl}) center/cover`
-                      : project.customBgColor || THEME_PALETTES[project.theme].bgBase,
-                  }}
-                />
-                <div className="text-left min-w-0">
-                  <div className="text-[11px] font-extrabold text-white truncate">
-                    🎨 Background
-                  </div>
-                  <div className="text-[9px] text-gray-400 truncate">
-                    {project.slides.length} BG • {fmtTime(totalDuration)} Total
-                  </div>
-                </div>
-              </div>
-              <span className="text-[10px] font-bold text-[#F26513] shrink-0">Open ▾</span>
-            </button>
-
-            {/* Ready Video Presets (10-Min Motivation + 5-Min LIC HFL + Blank) */}
-            <div className="pt-2 border-t border-white/10 space-y-1.5">
-              <button
-                onClick={() => {
-                  const p = createMotivation10MinProject();
-                  setProject(p);
-                  setSelectedSlideId(p.slides[0].id);
-                  timeRef.current = 0;
-                  setCurrentTime(0);
-                }}
-                className="w-full py-1.5 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-[10px] font-extrabold"
-              >
-                🔥 10-Min Motivation Documentary
-              </button>
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  onClick={() => {
-                    const p = createLicHfl5MinProject();
-                    setProject(p);
-                    setSelectedSlideId(p.slides[0].id);
-                    timeRef.current = 0;
-                    setCurrentTime(0);
-                  }}
-                  className="py-1.5 px-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 text-[10px] font-bold"
-                >
-                  🎬 LIC HFL 5-Min
-                </button>
-                <button
-                  onClick={() => {
-                    const p = createInitialMotionProject();
-                    setProject(p);
-                    setSelectedSlideId(p.slides[0].id);
-                    timeRef.current = 0;
-                    setCurrentTime(0);
-                  }}
-                  className="py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-[10px] font-bold"
-                >
-                  ✨ Blank Demo
-                </button>
-              </div>
-            </div>
-
-            {/* Host / Avatar Cutout PNG (Growthesh Statue Host style!) */}
-            <div className="pt-2 border-t border-white/10 space-y-1.5">
-              <div className="flex items-center justify-between text-[10px]">
-                <span className="text-amber-300 font-bold flex items-center gap-1">
-                  <UserCircle2 className="w-3.5 h-3.5" /> Host Avatar PNG
-                </span>
-                {project.hostImageUrl && (
-                  <button
-                    onClick={() =>
-                      setProject((p) => ({
-                        ...p,
-                        hostImageUrl: null,
-                        hostFileName: null,
-                      }))
-                    }
-                    className="text-red-400 hover:underline"
-                  >
-                    remove
-                  </button>
-                )}
-              </div>
-              <input
-                ref={hostInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (!f) return;
-                  const url = URL.createObjectURL(f);
-                  setProject((p) => ({ ...p, hostImageUrl: url, hostFileName: f.name }));
-                }}
-              />
-              <button
-                onClick={() => hostInputRef.current?.click()}
-                className="w-full py-1.5 px-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-200 text-[10px] font-bold truncate"
-              >
-                {project.hostFileName ? `Host: ${project.hostFileName}` : "+ Upload Host Cutout (PNG)"}
-              </button>
-              {project.hostImageUrl && (
-                <div className="grid grid-cols-2 gap-1.5 items-center text-[10px]">
-                  <select
-                    value={project.hostSide || "right"}
-                    onChange={(e) =>
-                      setProject((p) => ({
-                        ...p,
-                        hostSide: e.target.value as "left" | "right",
-                      }))
-                    }
-                    className="rounded bg-black/50 border border-white/15 px-1.5 py-1"
-                  >
-                    <option value="right">Right Side</option>
-                    <option value="left">Left Side</option>
-                  </select>
-                  <input
-                    type="range"
-                    min={0.5}
-                    max={1.3}
-                    step={0.05}
-                    value={project.hostScale ?? 1}
-                    onChange={(e) =>
-                      setProject((p) => ({ ...p, hostScale: parseFloat(e.target.value) }))
-                    }
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* ElevenLabs Voiceover Upload */}
-            <div className="pt-2 border-t border-white/10 space-y-1.5">
-              <input
-                ref={voiceInputRef}
-                type="file"
-                accept="audio/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) handleVoiceUpload(f);
-                }}
-              />
-              <button
-                onClick={() => voiceInputRef.current?.click()}
-                className="w-full py-2 px-2.5 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 border border-orange-400/40 text-orange-200 text-xs font-bold flex items-center justify-center gap-1.5"
-              >
-                <Mic className="w-3.5 h-3.5" />
-                {project.voiceFileName
-                  ? `ðŸŽ™ï¸ ${project.voiceFileName.slice(0, 18)}${voiceDuration ? ` (${fmtTime(voiceDuration)})` : ""}`
-                  : "Upload ElevenLabs Voice"}
-              </button>
-
-              {project.voiceUrl && (
-                <button
-                  onClick={handleAutoSyncToVoice}
-                  className="w-full py-1.5 px-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-[10px] font-extrabold flex items-center justify-center gap-1"
-                >
-                  ⚡ Auto-Sync All Slides to Voice Length
-                </button>
-              )}
-
-              {/* Quick Snappy Pacing Button */}
-              <button
-                onClick={() =>
-                  setProject((prev) => ({
-                    ...prev,
-                    slides: prev.slides.map((sl) => ({ ...sl, duration: 12 })),
-                  }))
-                }
-                className="w-full py-1.5 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 text-[10px] font-bold flex items-center justify-center gap-1"
-              >
-                â±ï¸ Set Fast Engaging Pace (12s / slide)
-              </button>
-
-              {/* Paste Script -> Auto-Subtitles (100% Free, Zero API!) */}
-              <div className="pt-2 border-t border-white/10 space-y-1.5">
-                <div className="text-[10px] font-bold text-amber-300">
-                  ðŸ“ Paste Script â†’ Auto-Subtitles
-                </div>
-                <textarea
-                  rows={3}
-                  value={rawScript}
-                  onChange={(e) => setRawScript(e.target.value)}
-                  placeholder="ElevenLabs à²•à²¨à³à²¨à²¡ à²¸à³à²•à³à²°à²¿à²ªà³à²Ÿà³ à²‡à²²à³à²²à²¿ à²ªà³‡à²¸à³à²Ÿà³ à²®à²¾à²¡à²¿..."
-                  className="w-full rounded-lg bg-black/50 border border-white/15 focus:border-amber-400 px-2 py-1.5 text-[11px] text-white focus:outline-none"
-                />
-                <button
-                  onClick={handleGenerateSubtitlesFromScript}
-                  className="w-full py-1.5 px-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-black text-[10px] font-extrabold"
-                >
-                  {scriptDone
-                    ? "✅ Subtitles & Timing Applied!"
-                    : "✨ Auto-Generate Subtitles (All Slides)"}
-                </button>
-              </div>
-
-              <input
-                ref={bgmInputRef}
-                type="file"
-                accept="audio/*"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) handleBgmUpload(f);
-                }}
-              />
-              <button
-                onClick={() => bgmInputRef.current?.click()}
-                className="w-full py-1.5 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-[11px] font-medium flex items-center justify-center gap-1.5"
-              >
-                <Music className="w-3 h-3" />
-                {project.bgmFileName ? `🎵 ${project.bgmFileName.slice(0, 20)}` : "+ Soft Background Music"}
-              </button>
-            </div>
-          </div>
-
-          {/* Slides List */}
-          <div
-            className={`lg:flex-1 lg:overflow-y-auto p-3 space-y-2 ${
-              mobileTab === "slides" ? "block" : "hidden lg:block"
-            }`}
-          >
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[11px] font-bold text-gray-300 uppercase">
-                Slides ({project.slides.length}) • {fmtTime(totalDuration)}
-              </span>
-              <button
-                onClick={() => addSlide("photo")}
-                className="px-2 py-1 rounded-lg bg-[#F26513] hover:bg-[#d9580e] text-white text-[10px] font-bold flex items-center gap-1"
-              >
-                <Plus className="w-3 h-3" /> Add
-              </button>
-            </div>
-
-            {project.slides.map((sl, idx) => {
-              const meta = slideStarts[idx];
-              const pal = THEME_PALETTES[sl.themeOverride || project.theme];
-              const active = sl.id === selectedSlide?.id;
-              return (
-                <div
-                  key={sl.id}
-                  onClick={() => jumpToSlide(sl.id)}
-                  className={`cursor-pointer p-2.5 rounded-xl border transition ${
-                    active
-                      ? "bg-white/10 border-[#F26513] ring-1 ring-[#F26513]/40"
-                      : "bg-black/30 border-white/10 hover:border-white/25"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-[10px] font-bold text-gray-400">
-                      #{idx + 1} • {sl.layout.toUpperCase()}
-                    </span>
-                    <span className="text-[10px] font-mono text-[#B6E62E]">
-                      {fmtTime(meta.start)}–{fmtTime(meta.end)}
-                    </span>
-                  </div>
-                  <div className="text-xs font-bold text-white truncate">
-                    {sl.headline || sl.kicker || "Untitled Slide"}
-                  </div>
-                  <div className="flex items-center justify-between mt-1.5">
-                    <span
-                      className="text-[9px] font-bold px-1.5 py-0.5 rounded"
-                      style={{ background: pal.bgBase, color: pal.accent }}
-                    >
-                      {pal.label}
-                    </span>
-                    <div
-                      className="flex items-center gap-1"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <button
-                        onClick={() => moveSlide(sl.id, -1)}
-                        className="p-1 text-gray-400 hover:text-white"
-                      >
-                        <ArrowUp className="w-3 h-3" />
-                      </button>
-                      <button
-                        onClick={() => moveSlide(sl.id, 1)}
-                        className="p-1 text-gray-400 hover:text-white"
-                      >
-                        <ArrowDown className="w-3 h-3" />
-                      </button>
-                      <button
-                        onClick={() => duplicateSlide(sl)}
-                        className="p-1 text-gray-400 hover:text-white"
-                      >
-                        <Copy className="w-3 h-3" />
-                      </button>
-                      <button
-                        onClick={() => deleteSlide(sl.id)}
-                        className="p-1 text-gray-400 hover:text-red-400"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          </>
+            <BackgroundSidebar
+              project={project}
+              selectedSlideId={selectedSlideId}
+              totalDuration={totalDuration}
+              onSelectSlide={setSelectedSlideId}
+              onUpdateProject={setProject}
+              onUpdateSlide={updateSlide}
+              onMoveSlide={moveSlide}
+              onDeleteSlide={deleteSlide}
+            />
           )}
         </aside>
 
