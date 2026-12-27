@@ -390,11 +390,6 @@ export default function ProTimeline({
                 return (
                   <div
                     key={widget.id}
-                    draggable
-                    onDragStart={(e) => {
-                      setDragLayerId(widget.id);
-                      e.dataTransfer.effectAllowed = "move";
-                    }}
                     onDragOver={(e) => {
                       if (dragLayerId && dragLayerId !== widget.id) {
                         e.preventDefault();
@@ -408,11 +403,23 @@ export default function ProTimeline({
                       }
                       setDragLayerId(null);
                     }}
-                    onDragEnd={() => setDragLayerId(null)}
-                    className={`h-[38px] relative flex items-center border-b border-white/5 cursor-grab active:cursor-grabbing ${
+                    className={`h-[38px] relative flex items-center border-b border-white/5 ${
                       dragLayerId === widget.id ? "opacity-40" : ""
                     }`}
                   >
+                    {/* Left grip handle strictly for UP/DOWN row reordering */}
+                    <div
+                      draggable
+                      onDragStart={(e) => {
+                        setDragLayerId(widget.id);
+                        e.dataTransfer.effectAllowed = "move";
+                      }}
+                      onDragEnd={() => setDragLayerId(null)}
+                      title="Drag UP / DOWN to reorder layer"
+                      className="sticky left-0 z-30 w-6 h-full bg-[#101218]/95 border-r border-white/10 flex items-center justify-center text-gray-500 hover:text-[#F5C518] cursor-ns-resize select-none text-[11px]"
+                    >
+                      ⋮⋮
+                    </div>
                     {void onMoveWidgetLayer}
                     <div
                       onClick={() => {
