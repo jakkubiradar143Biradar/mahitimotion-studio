@@ -1,5 +1,5 @@
-import { MahitiMotionStudio } from "@/components/MahitiMotionStudio";
+import VoiceToVideoStudio from "@/components/VoiceToVideoStudio";
 
 export default function HomePage() {
-  return <MahitiMotionStudio />;
+  return <VoiceToVideoStudio />;
 }
