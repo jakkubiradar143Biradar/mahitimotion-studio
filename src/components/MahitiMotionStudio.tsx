@@ -160,7 +160,30 @@ function fmtTime(sec: number): string {
 }
 
 export function MahitiMotionStudio() {
-  const [project, setProject] = useState<MotionProject>(() => createMotivation10MinProject());
+  const [project, setProject] = useState<MotionProject>(() => {
+    const cleanSlide = createDefaultSlide("photo");
+    cleanSlide.id = "bg-clean-1";
+    cleanSlide.duration = 5;
+    cleanSlide.kicker = "";
+    cleanSlide.headline = "";
+    cleanSlide.subtitle = "";
+    cleanSlide.pillText = "";
+    cleanSlide.captionText = "";
+    cleanSlide.points = [];
+    cleanSlide.widgets = [];
+    return {
+      ...createInitialMotionProject(),
+      id: "mp-clean",
+      name: "New Project",
+      watermark: "",
+      voiceUrl: null,
+      voiceFileName: null,
+      bgmUrl: null,
+      bgmFileName: null,
+      slides: [cleanSlide],
+      updatedAt: Date.now(),
+    };
+  });
   const [selectedSlideId, setSelectedSlideId] = useState<string>("mot-1");
   const [voiceDuration, setVoiceDuration] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
