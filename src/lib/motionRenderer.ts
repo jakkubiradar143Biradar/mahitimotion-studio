@@ -1097,7 +1097,8 @@ function drawHostAvatar(
   ctx.restore();
 }
 
-// Dynamic Keyword-Highlighted Bottom Subtitles with Auto 2-Line Wrap!
+// Dynamic Word-Highlight Multi-Beat Motion Subtitles!
+// Separate spoken sentences with "||" so every new sentence animates in smoothly synced to voice!
 function drawKeywordCaption(
   ctx: CanvasRenderingContext2D,
   text: string | undefined,
@@ -1105,18 +1106,36 @@ function drawKeywordCaption(
   h: number,
   s: number,
   font: string,
-  localTime: number
+  localTime: number,
+  slideDuration = 10
 ) {
   if (!text || !text.trim()) return;
-  const tokens = text.split(/\s+/).map((raw) => {
+  const beats = text
+    .split("||")
+    .map((b) => b.trim())
+    .filter(Boolean);
+  if (beats.length === 0) return;
+
+  const beatDur = Math.max(1.2, slideDuration / beats.length);
+  const beatIdx = Math.min(beats.length - 1, Math.floor(localTime / beatDur));
+  const beatLocalT = localTime - beatIdx * beatDur;
+  const beatText = beats[beatIdx];
+
+  const tIn = Math.min(1, beatLocalT / 0.32);
+  const tOut = beatLocalT > beatDur - 0.25 ? Math.max(0, (beatDur - beatLocalT) / 0.25) : 1;
+  const eIn = easeOutCubic(tIn);
+  const alpha = Math.max(0, Math.min(1, eIn * tOut));
+  const slideY = (1 - eIn) * 20 * s;
+  const scale = 0.95 + 0.05 * eIn;
+
+  const tokens = beatText.split(/\s+/).map((raw) => {
     const isHighlight = /^\*.*\*$/.test(raw) || (raw.startsWith("*") && raw.includes("*"));
     return { word: raw.replace(/\*/g, ""), highlight: isHighlight };
   });
 
-  const fade = easeOutCubic(Math.min(1, localTime / 0.45));
-  const fSize = Math.max(18, 32 * s);
+  const fSize = Math.max(19, 34 * s);
   ctx.save();
-  ctx.globalAlpha = fade;
+  ctx.globalAlpha = alpha;
   ctx.font = `800 ${fSize}px ${font}`;
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
@@ -1124,7 +1143,6 @@ function drawKeywordCaption(
   const spaceW = ctx.measureText(" ").width;
   const maxLineW = w * 0.84;
 
-  // Wrap tokens cleanly into 1 or 2 lines
   const lines: { word: string; highlight: boolean }[][] = [];
   let current: { word: string; highlight: boolean }[] = [];
   let curW = 0;
@@ -1145,19 +1163,25 @@ function drawKeywordCaption(
   const lineWidths = lines.map(
     (ln) => ln.reduce((sum, tk) => sum + ctx.measureText(tk.word).width + spaceW, 0) - spaceW
   );
-  const boxW = Math.min(w * 0.92, Math.max(...lineWidths) + 56 * s);
-  const boxH = lines.length * lineH + 22 * s;
-  const boxY = h - 46 * s - boxH;
+  const boxW = Math.min(w * 0.92, Math.max(...lineWidths) + 58 * s);
+  const boxH = lines.length * lineH + 24 * s;
+  const boxCenterY = h - 46 * s - boxH / 2 + slideY;
 
-  roundRect(ctx, (w - boxW) / 2, boxY, boxW, boxH, 16 * s);
-  ctx.fillStyle = "rgba(2, 6, 20, 0.78)";
+  ctx.translate(w / 2, boxCenterY);
+  ctx.scale(scale, scale);
+
+  roundRect(ctx, -boxW / 2, -boxH / 2, boxW, boxH, 18 * s);
+  ctx.fillStyle = "rgba(2, 6, 20, 0.84)";
   ctx.fill();
+  ctx.lineWidth = 2 * s;
+  ctx.strokeStyle = "rgba(245, 197, 24, 0.35)";
+  ctx.stroke();
 
   lines.forEach((ln, li) => {
-    let cx = (w - lineWidths[li]) / 2;
-    const cy = boxY + 11 * s + lineH * li + lineH / 2;
+    let cx = -lineWidths[li] / 2;
+    const cy = -boxH / 2 + 12 * s + lineH * li + lineH / 2;
     for (const tk of ln) {
-      ctx.shadowColor = tk.highlight ? "rgba(245,197,24,0.45)" : "rgba(0,0,0,0.85)";
+      ctx.shadowColor = tk.highlight ? "rgba(245,197,24,0.5)" : "rgba(0,0,0,0.85)";
       ctx.shadowBlur = 10 * s;
       ctx.fillStyle = tk.highlight ? "#F5C518" : "#FFFFFF";
       ctx.fillText(tk.word, cx, cy);
@@ -1288,7 +1312,7 @@ export function renderMotionFrame(
     });
 
     if (slide.captionText) {
-      drawKeywordCaption(ctx, slide.captionText, width, height, s, font, localTime);
+      drawKeywordCaption(ctx, slide.captionText, width, height, s, font, localTime, slide.duration);
     }
 
     if (project.showProgressBar !== false) {
@@ -2162,9 +2186,9 @@ export function renderMotionFrame(
     selectedCustomTextId
   );
 
-  // Dynamic Word-Highlight Bottom Subtitles (*word* -> Gold!)
+  // Dynamic Word-Highlight Multi-Beat Bottom Subtitles (*word* -> Gold, || -> Next Beat!)
   if (slide.captionText) {
-    drawKeywordCaption(ctx, slide.captionText, width, height, s, font, localTime);
+    drawKeywordCaption(ctx, slide.captionText, width, height, s, font, localTime, slide.duration);
   }
 
   // Documentary sleek bottom chapter progress bar

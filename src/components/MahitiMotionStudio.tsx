@@ -72,7 +72,7 @@ import { playSFX, SFX_OPTIONS, SFXType } from "@/lib/sfxEngine";
 import { createLicHfl5MinProject } from "@/lib/licHflPreset";
 import { createMotivation10MinProject } from "@/lib/motivation10MinPreset";
 
-const STORAGE_KEY = "mahiti_motion_project_v6";
+const STORAGE_KEY = "mahiti_motion_project_v7";
 
 const LAYOUT_OPTIONS: { id: SlideLayout; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "photo", label: "Photo + Text", icon: ImageIcon },
@@ -1578,7 +1578,7 @@ export function MahitiMotionStudio() {
               </div>
               <div>
                 <label className="text-[10px] text-amber-300 block mb-1 font-semibold">
-                  Bottom Subtitle (*word* = Gold Highlight!)
+                  Bottom Subtitle (|| = next beat, *word* = Gold!)
                 </label>
                 <input
                   type="text"

@@ -38,7 +38,8 @@ export function createMotivation10MinProject(): MotionProject {
         mediaType: "image",
         mediaFileName: "summit-sunrise.jpg",
         photoMotion: "zoomIn",
-        captionText: "ಇವತ್ತು ಯಾರೂ ನಿಮ್ಮನ್ನು ನಂಬುತ್ತಿಲ್ಲವಾ? *ಪರವಾಗಿಲ್ಲ.* ಇದು ನಿಮ್ಮ *Silent* *Comeback* ಕಥೆ.",
+        captionText:
+          "ನಮಸ್ಕಾರ *ಸ್ನೇಹಿತರೆ.* ಒಂದು ಮಾತು *ನೆನಪಿಟ್ಟುಕೊಳ್ಳಿ.* || ನಿಜವಾದ ಗೆಲುವು ಶಬ್ದ ಮಾಡಿ ಬರುವುದಿಲ್ಲ — ಅದು *ಮೌನವಾಗಿ* ಬೆಳೆಯುತ್ತದೆ. || ಇವತ್ತು ಯಾರೂ ನಿಮ್ಮನ್ನು *ನಂಬುತ್ತಿಲ್ಲವಾ?* ಪರವಾಗಿಲ್ಲ! || ಮುಂದಿನ ಹತ್ತು ನಿಮಿಷಗಳ ಈ ಮಾತು ನಿಮ್ಮ *ಯೋಚನೆ* & *ಶಿಸ್ತು* ಬದಲಾಯಿಸುತ್ತದೆ. || ಇದು ನಿಮ್ಮ *Silent* *Comeback* ಕಥೆ!",
         points: [],
         numberValue: 0,
         numberPrefix: "",
@@ -65,7 +66,8 @@ export function createMotivation10MinProject(): MotionProject {
         mediaUrl: null,
         mediaType: "none",
         mediaFileName: null,
-        captionText: "ಸಣ್ಣ ಹೆಜ್ಜೆಗಳೇ *ದೊಡ್ಡ* *ಇತಿಹಾಸವನ್ನು* ಬರೆಯುತ್ತವೆ.",
+        captionText:
+          "ವರ್ಷಕ್ಕೆ ಇರುವುದು *365* *ದಿನಗಳು.* || ಪ್ರತಿದಿನ ನೀವು ಕೇವಲ *1%* ಸುಧಾರಿಸಿದರೂ... || ವರ್ಷದ ಕೊನೆಯಲ್ಲಿ ನೀವು *37* *ಪಟ್ಟು* ಶಕ್ತಿಶಾಲಿಯಾಗಿರುತ್ತೀರಿ! || ಸಣ್ಣ ಹೆಜ್ಜೆಗಳೇ *ದೊಡ್ಡ* *ಇತಿಹಾಸವನ್ನು* ಬರೆಯುತ್ತವೆ.",
         points: [],
         numberFrom: 1,
         numberValue: 365,
@@ -94,7 +96,8 @@ export function createMotivation10MinProject(): MotionProject {
         mediaUrl: null,
         mediaType: "none",
         mediaFileName: null,
-        captionText: "ಇವತ್ತೇ ಈ *4* *ತಪ್ಪುಗಳನ್ನು* ಬಿಟ್ಟುಬಿಡಿ — ಜೀವನ *ಬದಲಾಗುತ್ತದೆ.*",
+        captionText:
+          "ನಮ್ಮ ಸೋಲಿಗೆ ಹೊರಗಿನವರು ಕಾರಣವಲ್ಲ — ನಮ್ಮ *4* *ತಪ್ಪುಗಳೇ* ಕಾರಣ. || ಒಂದು: ನಾಳೆ ಮಾಡುತ್ತೇನೆ ಎಂದು *ಮುಂದೂಡುವುದು.* || ಎರಡು: ಇತರರ ಜೊತೆ *ಜೀವನ* *ಹೋಲಿಸುವುದು.* || ಮೂರು: *ಫೋನ್‌ನಲ್ಲಿ* ಸಮಯ ವ್ಯರ್ಥ ಮಾಡುವುದು, ಕಷ್ಟ ಬಂದಾಗ *ಕೈಬಿಡುವುದು.*",
         points: [
           { id: "mm1", text: "ನಾಳೆ ಮಾಡುತ್ತೇನೆ ಎಂದು ಮುಂದೂಡುವುದು" },
           { id: "mm2", text: "ಇತರರ ಜೊತೆ ಜೀವನ ಹೋಲಿಸುವುದು" },
@@ -127,7 +130,8 @@ export function createMotivation10MinProject(): MotionProject {
         mediaType: "image",
         mediaFileName: "silent-focus.jpg",
         photoMotion: "panRight",
-        captionText: "ಒಂದು ದಿನ ಜಗತ್ತೇ ಎಚ್ಚರವಾಗಿ ನಿಮ್ಮ *ಯಶಸ್ಸನ್ನು* ನೋಡುತ್ತದೆ.",
+        captionText:
+          "ಜಗತ್ತು *ನಿದ್ರಿಸುತ್ತಿರುವಾಗ* ನೀವು ನಿಮ್ಮ ಕನಸಿಗಾಗಿ ಕೆಲಸ ಮಾಡಿದರೆ... || ಒಂದು ದಿನ ಜಗತ್ತೇ ಎಚ್ಚರವಾಗಿ ನಿಮ್ಮ *ಯಶಸ್ಸನ್ನು* ನೋಡುತ್ತದೆ!",
         points: [],
         numberValue: 0,
         numberPrefix: "",
@@ -154,7 +158,8 @@ export function createMotivation10MinProject(): MotionProject {
         mediaUrl: null,
         mediaType: "none",
         mediaFileName: null,
-        captionText: "ಈ *4* *ಶಕ್ತಿಗಳು* ನಿಮ್ಮೊಳಗೇ ಇವೆ — ಅವುಗಳನ್ನು ಎಚ್ಚರಿಸಿ.",
+        captionText:
+          "ಗೆಲ್ಲುವ ಪ್ರತಿಯೊಬ್ಬರ ಹತ್ತಿರ *4* *ಶಕ್ತಿಗಳು* ಇರುತ್ತವೆ. || ಸ್ಪಷ್ಟ *ಗುರಿ,* ಪ್ರತಿದಿನದ *ಶಿಸ್ತು,* ಅಚಲ *ತಾಳ್ಮೆ* ಮತ್ತು *ಆತ್ಮವಿಶ್ವಾಸ!*",
         points: [
           { id: "p1", meta: "01", text: "ಸ್ಪಷ್ಟ ಗುರಿ (Clarity)" },
           { id: "p2", meta: "02", text: "ಪ್ರತಿದಿನದ ಶಿಸ್ತು (Discipline)" },
@@ -188,7 +193,8 @@ export function createMotivation10MinProject(): MotionProject {
         mediaType: "image",
         mediaFileName: "golden-hourglass.jpg",
         photoMotion: "zoomOut",
-        captionText: "ಹಣ ಕಳೆದರೆ ಗಳಿಸಬಹುದು, *ಸಮಯ* ಕಳೆದರೆ *ತಿರುಗಿ* *ಬರಲ್ಲ.*",
+        captionText:
+          "ಹಣ ಕಳೆದುಹೋದರೆ *ಮತ್ತೆ* ಗಳಿಸಬಹುದು... || ಆದರೆ ಕಳೆದುಹೋದ ಒಂದು *ನಿಮಿಷವನ್ನು* ಯಾರೂ ವಾಪಸ್ ತರಲು ಸಾಧ್ಯವಿಲ್ಲ!",
         points: [],
         numberValue: 0,
         numberPrefix: "",
@@ -216,7 +222,8 @@ export function createMotivation10MinProject(): MotionProject {
         mediaUrl: null,
         mediaType: "none",
         mediaFileName: null,
-        captionText: "ಮೊದಲ 30 ದಿನ ಕಷ್ಟ — ನಂತರ ನಿಮ್ಮ *ಗ್ರಾಫ್* *ಮೇಲಕ್ಕೆ* ಹಾರುತ್ತದೆ!",
+        captionText:
+          "ಮೊದಲ *30* *ದಿನ* ಯಾವುದೇ ಫಲಿತಾಂಶ ಕಾಣಿಸದಿರಬಹುದು — *ನಿಲ್ಲಿಸಬೇಡಿ!* || ಆರು ತಿಂಗಳಲ್ಲಿ ನಿಮ್ಮ *ಗ್ರಾಫ್* *ಮೇಲಕ್ಕೆ* ಹಾರುತ್ತದೆ!",
         points: [
           { id: "lg1", meta: "10", text: "Day 1" },
           { id: "lg2", meta: "22", text: "Month 1" },
@@ -249,7 +256,8 @@ export function createMotivation10MinProject(): MotionProject {
         mediaUrl: null,
         mediaType: "none",
         mediaFileName: null,
-        captionText: "ಮೌನವಾಗಿ ಕೆಲಸ ಮಾಡಿ — *ಫಲಿತಾಂಶ* ಶಬ್ದ ಮಾಡಲಿ!",
+        captionText:
+          "ನಿಮ್ಮಿಂದ *ಆಗುವುದಿಲ್ಲ* ಎಂದವರಿಗೆ ವಾದ ಮಾಡಿ ಉತ್ತರ ಕೊಡಬೇಡಿ... || *ಮೌನವಾಗಿ* ಕೆಲಸ ಮಾಡಿ — ನಿಮ್ಮ *ಫಲಿತಾಂಶವೇ* ಉತ್ತರವಾಗಲಿ!",
         points: [],
         numberValue: 0,
         numberPrefix: "",
@@ -276,7 +284,8 @@ export function createMotivation10MinProject(): MotionProject {
         mediaUrl: null,
         mediaType: "none",
         mediaFileName: null,
-        captionText: "ಮೂಡ್ ಇಲ್ಲದ ದಿನಗಳಲ್ಲೂ *ಶಿಸ್ತಿನಿಂದ* ಮುಂದುವರಿಯುವುದೇ ಗೆಲುವು.",
+        captionText:
+          "ಪ್ರತಿಯೊಂದು ದೊಡ್ಡ ಬದಲಾವಣೆಯೂ *3* *ಹಂತಗಳಲ್ಲಿ* ನಡೆಯುತ್ತದೆ. || ನಿಮಗೇ ನೀವು ಕೊಡುವ ಸಣ್ಣ *ಭರವಸೆ.* || ಕಷ್ಟದ ದಿನಗಳಲ್ಲೂ *ಶಿಸ್ತು* ಪಾಲನೆ — ಅಸಾಧ್ಯವಾದದ್ದು ನಿಮ್ಮ *ಅಭ್ಯಾಸವಾಗುವುದು!*",
         points: [
           { id: "mt1", meta: "ಹಂತ 1", text: "ನಿಮಗೇ ನೀವು ಕೊಡುವ ಸಣ್ಣ ಭರವಸೆ" },
           { id: "mt2", meta: "ಹಂತ 2", text: "ಕಷ್ಟದ ದಿನಗಳಲ್ಲೂ ಶಿಸ್ತು ಪಾಲನೆ" },
@@ -307,7 +316,8 @@ export function createMotivation10MinProject(): MotionProject {
         mediaUrl: null,
         mediaType: "none",
         mediaFileName: null,
-        captionText: "ನಿನ್ನೆಯ *ನೆಪಗಳು* ಬೇಡ — ಇವತ್ತಿನ *ಶಿಸ್ತು* ಶುರು ಮಾಡಿ.",
+        captionText:
+          "ನಿನ್ನೆಯ *ನೆಪಗಳನ್ನು* ಬಿಟ್ಟು ಇವತ್ತು *ಜವಾಬ್ದಾರಿ* ತೆಗೆದುಕೊಳ್ಳಿ!",
         points: [],
         numberValue: 0,
         numberPrefix: "",
@@ -334,7 +344,8 @@ export function createMotivation10MinProject(): MotionProject {
         mediaUrl: null,
         mediaType: "none",
         mediaFileName: null,
-        captionText: "ಬೆಳಿಗ್ಗೆ ಎದ್ದ ತಕ್ಷಣ *ಫೋನ್* ಬಿಟ್ಟು ನಿಮ್ಮ *ಗುರಿ* ನೋಡಿ.",
+        captionText:
+          "ಬೆಳಿಗ್ಗೆ ಎದ್ದ ತಕ್ಷಣ *ಫೋನ್* ಬಿಟ್ಟು ಹತ್ತು ನಿಮಿಷ *ಮೌನವಾಗಿ* ಯೋಚಿಸಿ. || ದಿನದ *3* ಮುಖ್ಯ ಕೆಲಸ ಬರೆದು, *90* *ನಿಮಿಷ* ಏಕಾಗ್ರತೆಯಿಂದ ಕೆಲಸ ಮಾಡಿ!",
         points: [
           { id: "hf1", meta: "MORNING", text: "10 ನಿಮಿಷ ಮೌನ & ಚಿಂತನೆ" },
           { id: "hf2", meta: "PLAN", text: "ದಿನದ 3 ಮುಖ್ಯ ಕೆಲಸ ಬರೆಯಿರಿ" },
@@ -366,7 +377,8 @@ export function createMotivation10MinProject(): MotionProject {
         mediaUrl: null,
         mediaType: "none",
         mediaFileName: null,
-        captionText: "ಗೆಲುವು *80%* ಮನಸ್ಥಿತಿ ಮತ್ತು *20%* ತಂತ್ರದ ಮೇಲೆ ನಿಂತಿದೆ!",
+        captionText:
+          "ನೆನಪಿಡಿ — ಗೆಲುವು ಶೇಕಡಾ *80* *ಮನಸ್ಥಿತಿ*... || ಮತ್ತು ಶೇಕಡಾ *20* *ತಂತ್ರದ* ಮೇಲೆ ನಿಂತಿದೆ!",
         points: [
           { id: "mr1", meta: "80", text: "ಮನಸ್ಥಿತಿ (Mindset)" },
           { id: "mr2", meta: "20", text: "ತಂತ್ರ (Strategy)" },
@@ -398,7 +410,8 @@ export function createMotivation10MinProject(): MotionProject {
         mediaType: "image",
         mediaFileName: "golden-path.jpg",
         photoMotion: "zoomIn",
-        captionText: "ನಿಮ್ಮ *ಹೊಸ* *ಅಧ್ಯಾಯ* ಇಲ್ಲಿಂದಲೇ ಶುರುವಾಗುತ್ತದೆ.",
+        captionText:
+          "ಯಾವಾಗ ನಿಮ್ಮೊಳಗಿನ *ಬೆಂಕಿ* ಹೊರಗಿನ ಚಂಡಮಾರುತಕ್ಕಿಂತ ದೊಡ್ಡದಾಗುತ್ತದೋ... || ಆಗ *ಯಾರೂ* ನಿಮ್ಮನ್ನು *ತಡೆಯಲು* ಸಾಧ್ಯವಿಲ್ಲ!",
         points: [],
         numberValue: 0,
         numberPrefix: "",
@@ -425,7 +438,8 @@ export function createMotivation10MinProject(): MotionProject {
         mediaUrl: null,
         mediaType: "none",
         mediaFileName: null,
-        captionText: "*Consistency* + *Focus* + *Patience* = ನಿಜವಾದ ಗೆಲುವು.",
+        captionText:
+          "*Consistency* + *Focus* + *Patience* = ನಿಜವಾದ ಗೆಲುವು!",
         points: [
           { id: "ma1", meta: "98%", text: "Consistency" },
           { id: "ma2", meta: "90m", text: "Deep Focus" },
@@ -457,7 +471,8 @@ export function createMotivation10MinProject(): MotionProject {
         mediaUrl: null,
         mediaType: "none",
         mediaFileName: null,
-        captionText: "ನಿಮ್ಮ *ಕನಸನ್ನು* ಯಾರಿಗೂ *ಮಾರಿಕೊಳ್ಳಬೇಡಿ.*",
+        captionText:
+          "ಈ ಕ್ಷಣದಿಂದ ಯಾರನ್ನೂ *ದೂಷಿಸಬೇಡಿ,* ಪ್ರತಿದಿನ *ಹೊಸದನ್ನು* ಕಲಿಯಿರಿ. || ಆರೋಗ್ಯ ಕಾಪಾಡಿಕೊಳ್ಳಿ — ನಿಮ್ಮ *ಕನಸನ್ನು* ಎಂದಿಗೂ *ಬಿಟ್ಟುಕೊಡಬೇಡಿ!*",
         points: [
           { id: "mc1", text: "ಯಾರನ್ನೂ ದೂಷಿಸಬೇಡಿ — ಜವಾಬ್ದಾರಿ ತೆಗೆದುಕೊಳ್ಳಿ" },
           { id: "mc2", text: "ಪ್ರತಿದಿನ ಒಂದು ಹೊಸ ಕೌಶಲ್ಯ ಕಲಿಯಿರಿ" },
@@ -489,7 +504,8 @@ export function createMotivation10MinProject(): MotionProject {
         mediaUrl: null,
         mediaType: "none",
         mediaFileName: null,
-        captionText: "ಇಂತಹ ಪ್ರೇರಣಾ ವಿಡಿಯೋಗಳಿಗಾಗಿ *ಸಬ್‌ಸ್ಕ್ರೈಬ್* ಮಾಡಿ!",
+        captionText:
+          "ಕಾಮೆಂಟ್‌ನಲ್ಲಿ *“ನಾನು ಸಿದ್ಧನಿದ್ದೇನೆ”* ಎಂದು ಬರೆಯಿರಿ — *RAAYA* *Explore* ಸಬ್‌ಸ್ಕ್ರೈಬ್ ಮಾಡಿ!",
         points: [],
         numberValue: 0,
         numberPrefix: "",
