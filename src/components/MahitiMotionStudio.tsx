@@ -47,6 +47,7 @@ import {
   TrendingUp,
   Workflow,
   UserCircle2,
+  Minimize2,
 } from "lucide-react";
 import {
   AspectMode,
@@ -163,8 +164,10 @@ export function MahitiMotionStudio() {
   const [exportProgress, setExportProgress] = useState<number>(0);
   const [selectedFreeTextId, setSelectedFreeTextId] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<"edit" | "slides" | "audio">("edit");
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const previewWrapRef = useRef<HTMLDivElement | null>(null);
   const voiceRef = useRef<HTMLAudioElement | null>(null);
   const bgmRef = useRef<HTMLAudioElement | null>(null);
   const slideVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -573,6 +576,54 @@ export function MahitiMotionStudio() {
     dragTextRef.current = null;
   };
 
+  const handleNewProject = () => {
+    const freshSlide = createDefaultSlide("photo");
+    freshSlide.kicker = "ಹೊಸ ವಿಡಿಯೋ";
+    freshSlide.headline = "ನಿಮ್ಮ ಶೀರ್ಷಿಕೆ";
+    freshSlide.subtitle = "ಇಲ್ಲಿಂದ ಎಡಿಟ್ ಶುರು ಮಾಡಿ";
+    const fresh: MotionProject = {
+      ...createInitialMotionProject(),
+      id: `mp-${Date.now()}`,
+      name: "New Video Project",
+      watermark: "RAAYA Explore",
+      voiceUrl: null,
+      voiceFileName: null,
+      bgmUrl: null,
+      bgmFileName: null,
+      slides: [freshSlide],
+      updatedAt: Date.now(),
+    };
+    setProject(fresh);
+    setSelectedSlideId(freshSlide.id);
+    setVoiceDuration(0);
+    timeRef.current = 0;
+    setCurrentTime(0);
+    setIsPlaying(false);
+    setShowDrafts(false);
+  };
+
+  const toggleFullscreen = async () => {
+    const el = previewWrapRef.current;
+    if (!el) return;
+    try {
+      if (!document.fullscreenElement) {
+        await el.requestFullscreen();
+        setIsFullscreen(true);
+      } else {
+        await document.exitFullscreen();
+        setIsFullscreen(false);
+      }
+    } catch {
+      setIsFullscreen((v) => !v);
+    }
+  };
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
   const handleExportPNG = () => {
     const baseDims = getAspectDimensions(project.aspect, project.quality);
     const off = document.createElement("canvas");
@@ -779,6 +830,15 @@ export function MahitiMotionStudio() {
         </div>
 
         <div className="flex items-center gap-1.5 lg:gap-2">
+          <button
+            onClick={handleNewProject}
+            className="px-2.5 lg:px-3 h-8 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold flex items-center gap-1"
+            title="New Blank Project"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">New</span>
+          </button>
+
           <button
             onClick={() => {
               setDrafts(loadSavedDrafts());
@@ -1224,10 +1284,19 @@ export function MahitiMotionStudio() {
 
         {/* CENTER: Crisp Live Preview Canvas + Playback (Pinned on mobile!) */}
         <main className="w-full lg:flex-1 order-1 lg:order-2 flex flex-col bg-[#0b0c10] min-w-0 shrink-0 lg:shrink overflow-hidden">
-          <div className="flex-1 flex items-center justify-center p-2 sm:p-4 lg:p-5 overflow-hidden">
+          <div
+            ref={previewWrapRef}
+            className={`flex-1 flex items-center justify-center p-2 sm:p-4 lg:p-5 overflow-hidden bg-[#0b0c10] ${
+              isFullscreen ? "fixed inset-0 z-[100] p-0 bg-black" : ""
+            }`}
+          >
             <div
               className={`relative rounded-xl lg:rounded-2xl overflow-hidden shadow-[0_18px_60px_rgba(0,0,0,0.7)] ring-1 ring-white/15 bg-black ${
-                project.aspect === "16:9"
+                isFullscreen
+                  ? project.aspect === "16:9" || project.aspect === "21:9"
+                    ? "w-full max-h-full aspect-[16/9] rounded-none"
+                    : "h-full max-w-full aspect-[9/16] rounded-none"
+                  : project.aspect === "16:9"
                   ? "w-full max-w-[900px] max-h-[30vh] lg:max-h-none aspect-[16/9]"
                   : project.aspect === "21:9"
                   ? "w-full max-w-[940px] max-h-[26vh] lg:max-h-none aspect-[21/9]"
@@ -1248,6 +1317,17 @@ export function MahitiMotionStudio() {
                 onPointerCancel={handleCanvasPointerUp}
                 className="w-full h-full block cursor-grab active:cursor-grabbing touch-none"
               />
+              <button
+                onClick={toggleFullscreen}
+                title={isFullscreen ? "Exit Fullscreen" : "Full Screen Preview"}
+                className="absolute top-2 right-2 w-8 h-8 rounded-lg bg-black/65 hover:bg-black/90 text-white border border-white/20 flex items-center justify-center backdrop-blur-md transition z-20"
+              >
+                {isFullscreen ? (
+                  <Minimize2 className="w-4 h-4" />
+                ) : (
+                  <Maximize2 className="w-4 h-4" />
+                )}
+              </button>
             </div>
           </div>
 
@@ -1290,6 +1370,17 @@ export function MahitiMotionStudio() {
               }}
               className="flex-1"
             />
+            <button
+              onClick={toggleFullscreen}
+              title={isFullscreen ? "Exit Fullscreen" : "Full Screen"}
+              className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center shrink-0"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-4 h-4" />
+              ) : (
+                <Maximize2 className="w-4 h-4" />
+              )}
+            </button>
           </div>
         </main>
 
@@ -2322,14 +2413,20 @@ export function MahitiMotionStudio() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <button
-              onClick={() => {
-                handleSave();
-              }}
-              className="w-full mb-3 py-2 rounded-xl bg-[#F26513] hover:bg-[#d9580e] text-white text-xs font-bold"
-            >
-              + Save Current Video as Draft
-            </button>
+            <div className="grid grid-cols-2 gap-2 mb-3">
+              <button
+                onClick={handleNewProject}
+                className="py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold flex items-center justify-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" /> New Project
+              </button>
+              <button
+                onClick={() => handleSave()}
+                className="py-2 rounded-xl bg-[#F26513] hover:bg-[#d9580e] text-white text-xs font-bold"
+              >
+                + Save Current
+              </button>
+            </div>
             <div className="space-y-2 max-h-72 overflow-y-auto">
               {drafts.length === 0 ? (
                 <div className="text-center text-xs text-gray-500 py-6">
