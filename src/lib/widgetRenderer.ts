@@ -181,6 +181,44 @@ export function drawSlideWidgets(
       continue;
     }
 
+    if (w.type === "subtitle") {
+      const style = w.badgeText || "cinema";
+      if (!w.noBg) {
+        roundRect(ctx, 0, 0, rect.w, rect.h, Math.min(18 * s, rect.h * 0.35));
+        ctx.fillStyle =
+          style === "glass"
+            ? "rgba(255,255,255,0.92)"
+            : style === "neon"
+            ? "rgba(6,18,36,0.92)"
+            : "rgba(10,12,18,0.88)";
+        ctx.fill();
+        ctx.strokeStyle =
+          style === "neon" ? "#22D3EE" : style === "glass" ? "rgba(0,0,0,0.12)" : `${accent}AA`;
+        ctx.lineWidth = 2.5 * s;
+        ctx.stroke();
+      }
+      const fSize = Math.max(16, rect.h * 0.42 * fs);
+      ctx.font = `800 ${fSize}px ${font}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const cleanText = (w.title || "").replace(/\*/g, "");
+      if (style === "boldYellow") {
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 6 * s;
+        ctx.strokeText(cleanText, rect.w / 2, rect.h / 2, rect.w - pad * 1.4);
+        ctx.fillStyle = "#FACC15";
+      } else if (style === "glass") {
+        ctx.fillStyle = "#0F172A";
+      } else if (style === "neon") {
+        ctx.fillStyle = "#22D3EE";
+      } else {
+        ctx.fillStyle = fg;
+      }
+      ctx.fillText(cleanText, rect.w / 2, rect.h / 2, rect.w - pad * 1.4);
+      ctx.restore();
+      continue;
+    }
+
     if (w.type === "badge") {
       if (!w.noBg) {
         roundRect(ctx, 0, 0, rect.w, rect.h, rect.h / 2);

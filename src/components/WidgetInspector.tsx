@@ -253,6 +253,32 @@ export default function WidgetInspector({
           </div>
         )}
 
+        {widget.type === "subtitle" && (
+          <div>
+            <label className="text-[9px] text-gray-400 block mb-1">Premium Subtitle Style</label>
+            <div className="grid grid-cols-2 gap-1">
+              {[
+                { id: "cinema", label: "Cinema Gold" },
+                { id: "boldYellow", label: "Bold Yellow" },
+                { id: "glass", label: "Glass White" },
+                { id: "neon", label: "Neon Cyan" },
+              ].map((st) => (
+                <button
+                  key={st.id}
+                  onClick={() => onUpdate({ badgeText: st.id })}
+                  className={`py-1 rounded text-[10px] font-bold border ${
+                    (widget.badgeText || "cinema") === st.id
+                      ? "bg-[#F5C518] border-[#F5C518] text-black"
+                      : "bg-black/40 border-white/10 text-gray-300"
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {(widget.type === "alert" || widget.type === "badge" || widget.type === "statCard") && (
           <div>
             <label className="text-[9px] text-gray-400 block mb-0.5">Badge Label</label>

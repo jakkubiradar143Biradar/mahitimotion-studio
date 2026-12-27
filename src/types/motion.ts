@@ -706,6 +706,7 @@ export type WidgetType =
   | "quote"
   | "vsCompare"
   | "timer"
+  | "subtitle"
   | "imageLayer"
   | "videoLayer";
 
@@ -1074,6 +1075,33 @@ export const WIDGET_TEMPLATES: WidgetTemplate[] = [
       leftValue: "30%",
       rightLabel: "ಈಗ",
       rightValue: "95%",
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "subtitle",
+    label: "Subtitle",
+    desc: "Pro caption bar",
+    emoji: "💬",
+    color: "#F5C518",
+    defaultW: 0.72,
+    defaultH: 0.13,
+    create: (x = 0.5, y = 0.84, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "subtitle",
+      title: "ಇಲ್ಲಿ ನಿಮ್ಮ *ಸಬ್‌ಟೈಟಲ್* ಬರೆಯಿರಿ",
+      subtitle: "",
+      x,
+      y,
+      width: 0.72,
+      height: 0.13,
+      startTime: 0,
+      endTime: Math.min(5, slideDur),
+      accentColor: "#F5C518",
+      bgColor: "#0B0E14",
+      textColor: "#FFFFFF",
+      anim: "slideUp",
+      badgeText: "cinema",
       fontSize: 1,
     }),
   },
