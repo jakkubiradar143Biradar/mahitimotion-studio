@@ -701,7 +701,7 @@ export function MahitiMotionStudio() {
   };
 
   return (
-    <div className="min-h-[100dvh] lg:h-[100dvh] w-full flex flex-col bg-[#0d0e12] text-gray-100 overflow-x-hidden lg:overflow-hidden">
+    <div className="h-[100dvh] w-full flex flex-col bg-[#0d0e12] text-gray-100 overflow-hidden">
       {/* Hidden audio/video elements with live metadata duration detection */}
       {project.voiceUrl && (
         <audio
@@ -867,7 +867,7 @@ export function MahitiMotionStudio() {
 
         {/* LEFT: Global Theme + ElevenLabs Voice + Slides Storyboard */}
         <aside
-          className={`w-full lg:w-[290px] order-3 lg:order-1 border-t lg:border-t-0 lg:border-r border-white/10 bg-[#13151b] flex flex-col shrink-0 lg:overflow-hidden ${
+          className={`w-full lg:w-[290px] flex-1 lg:flex-none min-h-0 order-3 lg:order-1 border-t lg:border-t-0 lg:border-r border-white/10 bg-[#13151b] flex flex-col overflow-y-auto lg:overflow-hidden ${
             mobileTab === "slides" || mobileTab === "audio" ? "flex" : "hidden lg:flex"
           }`}
         >
@@ -1138,7 +1138,7 @@ export function MahitiMotionStudio() {
 
           {/* Slides List */}
           <div
-            className={`flex-1 overflow-y-auto p-3 space-y-2 ${
+            className={`lg:flex-1 lg:overflow-y-auto p-3 space-y-2 ${
               mobileTab === "slides" ? "block" : "hidden lg:block"
             }`}
           >
@@ -1222,22 +1222,22 @@ export function MahitiMotionStudio() {
           </div>
         </aside>
 
-        {/* CENTER: Crisp Live Preview Canvas + Playback */}
-        <main className="w-full lg:flex-1 order-1 lg:order-2 flex flex-col bg-[#0b0c10] min-w-0 shrink-0 lg:shrink lg:overflow-hidden">
-          <div className="flex-1 flex items-center justify-center p-2.5 sm:p-4 lg:p-5 overflow-hidden">
+        {/* CENTER: Crisp Live Preview Canvas + Playback (Pinned on mobile!) */}
+        <main className="w-full lg:flex-1 order-1 lg:order-2 flex flex-col bg-[#0b0c10] min-w-0 shrink-0 lg:shrink overflow-hidden">
+          <div className="flex-1 flex items-center justify-center p-2 sm:p-4 lg:p-5 overflow-hidden">
             <div
               className={`relative rounded-xl lg:rounded-2xl overflow-hidden shadow-[0_18px_60px_rgba(0,0,0,0.7)] ring-1 ring-white/15 bg-black ${
                 project.aspect === "16:9"
-                  ? "w-full max-w-[900px] aspect-[16/9]"
+                  ? "w-full max-w-[900px] max-h-[30vh] lg:max-h-none aspect-[16/9]"
                   : project.aspect === "21:9"
-                  ? "w-full max-w-[940px] aspect-[21/9]"
+                  ? "w-full max-w-[940px] max-h-[26vh] lg:max-h-none aspect-[21/9]"
                   : project.aspect === "4:3"
-                  ? "w-full max-w-[680px] lg:h-full lg:max-h-[calc(100vh-180px)] aspect-[4/3]"
+                  ? "w-full max-w-[340px] lg:max-w-[680px] max-h-[30vh] lg:h-full lg:max-h-[calc(100vh-180px)] aspect-[4/3]"
                   : project.aspect === "1:1"
-                  ? "w-full max-w-[380px] lg:max-w-none lg:h-full lg:max-h-[calc(100vh-180px)] aspect-square"
+                  ? "h-[28vh] lg:h-full lg:max-h-[calc(100vh-180px)] aspect-square"
                   : project.aspect === "4:5"
-                  ? "w-full max-w-[340px] lg:max-w-none lg:h-full lg:max-h-[calc(100vh-180px)] aspect-[4/5]"
-                  : "h-[46vh] lg:h-full lg:max-h-[calc(100vh-180px)] aspect-[9/16]"
+                  ? "h-[30vh] lg:h-full lg:max-h-[calc(100vh-180px)] aspect-[4/5]"
+                  : "h-[32vh] lg:h-full lg:max-h-[calc(100vh-180px)] aspect-[9/16]"
               }`}
             >
               <canvas
@@ -1293,10 +1293,10 @@ export function MahitiMotionStudio() {
           </div>
         </main>
 
-        {/* RIGHT: Focused Slide Editor */}
+        {/* RIGHT: Focused Slide Editor (Scrolls independently on mobile!) */}
         {selectedSlide && (
           <aside
-            className={`w-full lg:w-[330px] order-4 lg:order-3 border-t lg:border-t-0 lg:border-l border-white/10 bg-[#13151b] overflow-y-auto p-4 space-y-4 shrink-0 ${
+            className={`w-full lg:w-[330px] flex-1 lg:flex-none min-h-0 order-4 lg:order-3 border-t lg:border-t-0 lg:border-l border-white/10 bg-[#13151b] overflow-y-auto p-4 space-y-4 ${
               mobileTab === "edit" ? "block" : "hidden lg:block"
             }`}
           >
