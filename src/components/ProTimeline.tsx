@@ -22,6 +22,13 @@ import {
   WIDGET_TEMPLATES,
 } from "@/types/motion";
 
+export interface AudioClipItem {
+  id: string;
+  name: string;
+  start: number;
+  end: number;
+}
+
 interface ProTimelineProps {
   project: MotionProject;
   selectedSlideId: string;
@@ -37,7 +44,12 @@ interface ProTimelineProps {
   onSelectAudio?: () => void;
   selectedAudio?: boolean;
   audioTrimEnd?: number;
+  audioClips?: AudioClipItem[];
+  selectedAudioClipId?: string | null;
+  onSelectAudioClip?: (id: string) => void;
   onSplitAudio?: (atSec: number) => void;
+  onSplitAudioClip?: (clipId: string, atSec: number) => void;
+  onResizeAudioClip?: (clipId: string, newEnd: number) => void;
   onAddBlankBg: () => void;
   onSplitSlide: (slideId: string, splitLocalTime: number) => void;
   onSplitWidget?: (slideId: string, widgetId: string, splitLocalTime: number) => void;
@@ -74,7 +86,12 @@ export default function ProTimeline({
   onSelectAudio,
   selectedAudio,
   audioTrimEnd,
+  audioClips,
+  selectedAudioClipId,
+  onSelectAudioClip,
   onSplitAudio,
+  onSplitAudioClip,
+  onResizeAudioClip,
   onAddBlankBg,
   onSplitSlide,
   onSplitWidget,
@@ -178,6 +195,19 @@ export default function ProTimeline({
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => {
+              if (selectedAudio && onSplitAudioClip && audioClips && audioClips.length > 0) {
+                const target =
+                  audioClips.find((c) => c.id === selectedAudioClipId) ||
+                  audioClips.find((c) => currentTime > c.start + 0.3 && currentTime < c.end - 0.3);
+                if (target) {
+                  const at =
+                    currentTime > target.start + 0.3 && currentTime < target.end - 0.3
+                      ? currentTime
+                      : (target.start + target.end) / 2;
+                  onSplitAudioClip(target.id, Number(at.toFixed(1)));
+                  return;
+                }
+              }
               if (selectedAudio && onSplitAudio) {
                 onSplitAudio(Number(currentTime.toFixed(1)));
                 return;
@@ -583,54 +613,79 @@ export default function ProTimeline({
             )}
           </div>
 
-          {/* Dedicated Audio Track (Voice / Music) */}
+          {/* Dedicated Multi-Clip Audio Track (Voice / Music — True Split!) */}
           {project.voiceUrl && (
             <div className="h-[34px] relative flex items-center border-t border-white/10 bg-[#0b1713] shrink-0">
               <div className="sticky left-0 z-30 w-7 h-full bg-[#0b1713] border-r border-white/10 flex items-center justify-center text-[9px] font-extrabold text-emerald-400 select-none">
                 🎵
               </div>
-              <div
-                onClick={() => onSelectAudio?.()}
-                title="Click to open Audio Pro settings • Drag right yellow edge to trim length"
-                style={{
-                  left: `${GUTTER}px`,
-                  width: `${Math.max(40, (audioTrimEnd && audioTrimEnd > 0 ? Math.min(audioTrimEnd, safeTotal) : safeTotal) * pxPerSec - 2)}px`,
-                }}
-                className="absolute h-[24px] rounded-md bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/70 px-2.5 flex items-center gap-1.5 overflow-hidden cursor-pointer transition"
-              >
-                <span className="text-[10px] font-bold text-emerald-200 truncate">
-                  {project.voiceFileName || "Audio Track"}
-                </span>
-                {onSplitAudio && (
+              {(audioClips && audioClips.length > 0
+                ? audioClips
+                : [
+                    {
+                      id: "aud-default",
+                      name: project.voiceFileName || "Audio Track",
+                      start: 0,
+                      end: audioTrimEnd && audioTrimEnd > 0 ? Math.min(audioTrimEnd, safeTotal) : safeTotal,
+                    },
+                  ]
+              ).map((clip) => {
+                const isSel = selectedAudio && clip.id === selectedAudioClipId;
+                const wPx = Math.max(24, (clip.end - clip.start) * pxPerSec - 2);
+                return (
                   <div
-                    onPointerDown={(e) => {
-                      if (e.button !== 0) return;
-                      e.stopPropagation();
-                      e.preventDefault();
+                    key={clip.id}
+                    onClick={() => {
                       onSelectAudio?.();
-                      const startX = e.clientX;
-                      const origEnd = audioTrimEnd && audioTrimEnd > 0 ? audioTrimEnd : safeTotal;
-                      const onMove = (ev: PointerEvent) => {
-                        if ((ev.buttons & 1) === 0) {
-                          onUp();
-                          return;
-                        }
-                        const dSec = (ev.clientX - startX) / pxPerSec;
-                        const nextEnd = Math.max(0.5, Math.min(safeTotal, Number((origEnd + dSec).toFixed(1))));
-                        onSplitAudio(nextEnd);
-                      };
-                      const onUp = () => {
-                        window.removeEventListener("pointermove", onMove);
-                        window.removeEventListener("pointerup", onUp);
-                      };
-                      window.addEventListener("pointermove", onMove);
-                      window.addEventListener("pointerup", onUp);
+                      onSelectAudioClip?.(clip.id);
+                      onSeek(clip.start);
                     }}
-                    title="Drag to trim Audio length"
-                    className="absolute right-0 top-0 bottom-0 w-2.5 bg-[#F5C518]/85 hover:bg-[#F5C518] cursor-ew-resize"
-                  />
-                )}
-              </div>
+                    title="Click to select • Split Audio to cut into 2 pieces • Drag right edge to trim"
+                    style={{
+                      left: `${GUTTER + clip.start * pxPerSec}px`,
+                      width: `${wPx}px`,
+                    }}
+                    className={`absolute h-[24px] rounded-md px-2.5 flex items-center gap-1.5 overflow-hidden cursor-pointer border-2 transition ${
+                      isSel
+                        ? "bg-emerald-500/40 border-[#F5C518] shadow-[0_0_8px_rgba(245,197,24,0.4)]"
+                        : "bg-emerald-500/25 hover:bg-emerald-500/40 border-emerald-400/70"
+                    }`}
+                  >
+                    <span className="text-[10px] font-bold text-emerald-100 truncate">
+                      {clip.name}
+                    </span>
+                    <div
+                      onPointerDown={(e) => {
+                        if (e.button !== 0) return;
+                        e.stopPropagation();
+                        e.preventDefault();
+                        onSelectAudio?.();
+                        onSelectAudioClip?.(clip.id);
+                        const startX = e.clientX;
+                        const origEnd = clip.end;
+                        const onMove = (ev: PointerEvent) => {
+                          if ((ev.buttons & 1) === 0) {
+                            onUp();
+                            return;
+                          }
+                          const dSec = (ev.clientX - startX) / pxPerSec;
+                          const nextEnd = Math.max(clip.start + 0.5, Math.min(safeTotal, Number((origEnd + dSec).toFixed(1))));
+                          if (onResizeAudioClip) onResizeAudioClip(clip.id, nextEnd);
+                          else if (onSplitAudio) onSplitAudio(nextEnd);
+                        };
+                        const onUp = () => {
+                          window.removeEventListener("pointermove", onMove);
+                          window.removeEventListener("pointerup", onUp);
+                        };
+                        window.addEventListener("pointermove", onMove);
+                        window.addEventListener("pointerup", onUp);
+                      }}
+                      title="Drag to trim clip length"
+                      className="absolute right-0 top-0 bottom-0 w-2 bg-[#F5C518]/85 hover:bg-[#F5C518] cursor-ew-resize"
+                    />
+                  </div>
+                );
+              })}
             </div>
           )}
 

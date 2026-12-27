@@ -74,7 +74,7 @@ import {
 import WidgetsPanel from "@/components/WidgetsPanel";
 import WidgetInspector from "@/components/WidgetInspector";
 import BackgroundSidebar from "@/components/BackgroundSidebar";
-import ProTimeline from "@/components/ProTimeline";
+import ProTimeline, { AudioClipItem } from "@/components/ProTimeline";
 import AudioInspector, { AudioSettings } from "@/components/AudioInspector";
 import { generateAutoJobSlides } from "@/lib/autoJobVideoGenerator";
 import { renderMotionFrame } from "@/lib/motionRenderer";
@@ -197,6 +197,8 @@ export function MahitiMotionStudio() {
   const [selectedFreeTextId, setSelectedFreeTextId] = useState<string | null>(null);
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [selectedAudio, setSelectedAudio] = useState<boolean>(false);
+  const [audioClips, setAudioClips] = useState<AudioClipItem[]>([]);
+  const [selectedAudioClipId, setSelectedAudioClipId] = useState<string | null>(null);
   const [audioSettings, setAudioSettings] = useState<AudioSettings>({
     volume: 1,
     speed: 1,
@@ -1025,6 +1027,9 @@ export function MahitiMotionStudio() {
               voiceUrl: url,
               voiceFileName: f.name,
             }));
+            setAudioClips([
+              { id: `aud-${Date.now()}`, name: f.name, start: 0, end: totalDuration || 30 },
+            ]);
           }
           e.currentTarget.value = "";
         }}
@@ -1558,6 +1563,43 @@ export function MahitiMotionStudio() {
         }}
         selectedAudio={selectedAudio}
         audioTrimEnd={audioSettings.trimEnd}
+        audioClips={audioClips}
+        selectedAudioClipId={selectedAudioClipId}
+        onSelectAudioClip={(id) => setSelectedAudioClipId(id)}
+        onSplitAudioClip={(clipId, atSec) => {
+          setAudioClips((prev) => {
+            const list =
+              prev.length > 0
+                ? [...prev]
+                : [
+                    {
+                      id: "aud-default",
+                      name: project.voiceFileName || "Audio Track",
+                      start: 0,
+                      end: totalDuration,
+                    },
+                  ];
+            const idx = list.findIndex((c) => c.id === clipId);
+            const targetIdx = idx === -1 ? 0 : idx;
+            const orig = list[targetIdx];
+            if (atSec <= orig.start + 0.3 || atSec >= orig.end - 0.3) return list;
+            const part1: AudioClipItem = { ...orig, end: atSec };
+            const part2: AudioClipItem = {
+              id: `aud-${Date.now()}`,
+              name: orig.name,
+              start: atSec,
+              end: orig.end,
+            };
+            list.splice(targetIdx, 1, part1, part2);
+            setSelectedAudioClipId(part2.id);
+            return list;
+          });
+        }}
+        onResizeAudioClip={(clipId, newEnd) => {
+          setAudioClips((prev) =>
+            prev.map((c) => (c.id === clipId ? { ...c, end: newEnd } : c))
+          );
+        }}
         onSplitAudio={(atSec) => {
           setAudioSettings((prev) => ({
             ...prev,
