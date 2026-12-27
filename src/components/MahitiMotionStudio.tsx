@@ -72,7 +72,29 @@ import { playSFX, SFX_OPTIONS, SFXType } from "@/lib/sfxEngine";
 import { createLicHfl5MinProject } from "@/lib/licHflPreset";
 import { createMotivation10MinProject } from "@/lib/motivation10MinPreset";
 
-const STORAGE_KEY = "mahiti_motion_project_v7";
+const STORAGE_KEY = "mahiti_motion_project_v8";
+const DRAFTS_KEY = "mahiti_motion_drafts_v1";
+
+function loadSavedDrafts(): MotionProject[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(DRAFTS_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveDraftsList(list: MotionProject[]) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(DRAFTS_KEY, JSON.stringify(list.slice(0, 20)));
+  } catch {
+    // ignore storage quota
+  }
+}
 
 const LAYOUT_OPTIONS: { id: SlideLayout; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "photo", label: "Photo + Text", icon: ImageIcon },
@@ -135,6 +157,8 @@ export function MahitiMotionStudio() {
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [savedNotice, setSavedNotice] = useState<boolean>(false);
+  const [showDrafts, setShowDrafts] = useState<boolean>(false);
+  const [drafts, setDrafts] = useState<MotionProject[]>([]);
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [exportProgress, setExportProgress] = useState<number>(0);
   const [selectedFreeTextId, setSelectedFreeTextId] = useState<string | null>(null);
@@ -182,8 +206,9 @@ export function MahitiMotionStudio() {
     });
   }, [project.slides]);
 
-  // Load saved project on mount
+  // Load saved project + drafts on mount
   useEffect(() => {
+    setDrafts(loadSavedDrafts());
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -222,7 +247,19 @@ export function MahitiMotionStudio() {
 
   const handleSave = () => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
+      const snapshot: MotionProject = {
+        ...project,
+        updatedAt: Date.now(),
+        voiceUrl: project.voiceUrl?.startsWith("blob:") ? null : project.voiceUrl,
+        bgmUrl: project.bgmUrl?.startsWith("blob:") ? null : project.bgmUrl,
+        slides: project.slides.map((sl) =>
+          sl.mediaUrl?.startsWith("blob:") ? { ...sl, mediaUrl: null, mediaType: "none" } : sl
+        ),
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      const nextDrafts = [snapshot, ...loadSavedDrafts().filter((d) => d.id !== snapshot.id)].slice(0, 20);
+      saveDraftsList(nextDrafts);
+      setDrafts(nextDrafts);
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 1600);
     } catch {
@@ -263,10 +300,22 @@ export function MahitiMotionStudio() {
 
       if (isPlayingRef.current || isExportingRef.current) {
         let nextT = timeRef.current + dt;
+        // MASTER AUDIO CLOCK: lock canvas frame directly to voiceover when playing!
+        const vEl = voiceRef.current;
+        if (
+          !isExportingRef.current &&
+          vEl &&
+          proj.voiceUrl &&
+          !vEl.paused &&
+          !vEl.ended &&
+          isFinite(vEl.currentTime)
+        ) {
+          nextT = vEl.currentTime;
+        }
         if (nextT >= tot) {
           nextT = isExportingRef.current ? tot : 0;
-          if (!isExportingRef.current && voiceRef.current) {
-            voiceRef.current.currentTime = 0;
+          if (!isExportingRef.current && vEl) {
+            vEl.currentTime = 0;
           }
         }
         timeRef.current = nextT;
@@ -731,12 +780,23 @@ export function MahitiMotionStudio() {
 
         <div className="flex items-center gap-1.5 lg:gap-2">
           <button
+            onClick={() => {
+              setDrafts(loadSavedDrafts());
+              setShowDrafts(true);
+            }}
+            className="px-2.5 lg:px-3 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold flex items-center gap-1"
+            title="Saved Drafts"
+          >
+            📁 <span className="hidden sm:inline">Drafts ({drafts.length})</span>
+          </button>
+
+          <button
             onClick={handleSave}
             className="px-2.5 lg:px-3 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold flex items-center gap-1"
-            title="Save"
+            title="Save Draft"
           >
             {savedNotice ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Save className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">{savedNotice ? "Saved" : "Save"}</span>
+            <span className="hidden sm:inline">{savedNotice ? "Saved!" : "Save Draft"}</span>
           </button>
 
           <button
@@ -2203,6 +2263,71 @@ export function MahitiMotionStudio() {
           </aside>
         )}
       </div>
+
+      {/* Saved Drafts Library Modal */}
+      {showDrafts && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-[#13151b] border border-white/15 p-5 shadow-2xl">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-extrabold text-white">📁 Saved Video Drafts</h3>
+              <button
+                onClick={() => setShowDrafts(false)}
+                className="text-gray-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <button
+              onClick={() => {
+                handleSave();
+              }}
+              className="w-full mb-3 py-2 rounded-xl bg-[#F26513] hover:bg-[#d9580e] text-white text-xs font-bold"
+            >
+              + Save Current Video as Draft
+            </button>
+            <div className="space-y-2 max-h-72 overflow-y-auto">
+              {drafts.length === 0 ? (
+                <div className="text-center text-xs text-gray-500 py-6">
+                  No drafts saved yet. Click Save Draft above!
+                </div>
+              ) : (
+                drafts.map((d) => (
+                  <div
+                    key={d.id}
+                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-black/40 border border-white/10"
+                  >
+                    <button
+                      onClick={() => {
+                        setProject(d);
+                        setSelectedSlideId(d.slides[0]?.id || "");
+                        timeRef.current = 0;
+                        setCurrentTime(0);
+                        setShowDrafts(false);
+                      }}
+                      className="text-left flex-1 min-w-0"
+                    >
+                      <div className="text-xs font-bold text-white truncate">{d.name}</div>
+                      <div className="text-[10px] text-gray-400">
+                        {d.slides.length} slides • {new Date(d.updatedAt).toLocaleString()}
+                      </div>
+                    </button>
+                    <button
+                      onClick={() => {
+                        const next = drafts.filter((x) => x.id !== d.id);
+                        saveDraftsList(next);
+                        setDrafts(next);
+                      }}
+                      className="p-1.5 text-gray-400 hover:text-red-400"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

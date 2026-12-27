@@ -26,7 +26,7 @@ export function createMotivation10MinProject(): MotionProject {
     slides: [
       {
         id: "mot-1",
-        duration: 24,
+        duration: 24.4,
         layout: "fullPhoto",
         stepLabel: "Start",
         kicker: "SILENT COMEBACK 2027",
@@ -55,7 +55,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-2",
-        duration: 14.9,
+        duration: 14.5,
         layout: "odometer",
         stepLabel: "365 Days",
         kicker: "ಒಂದು ವರ್ಷದಲ್ಲಿರುವ ಅವಕಾಶ",
@@ -85,7 +85,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-3",
-        duration: 14,
+        duration: 16.3,
         layout: "mistakeCard",
         stepLabel: "Mistakes",
         kicker: "ನಿಮ್ಮ ಕನಸನ್ನು ಕೊಲ್ಲುವ",
@@ -118,7 +118,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-4",
-        duration: 9.5,
+        duration: 9,
         layout: "fullPhoto",
         stepLabel: "Focus",
         kicker: "ರಾತ್ರಿಯ ಮೌನದಲ್ಲಿ ತಯಾರಿ",
@@ -147,7 +147,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-5",
-        duration: 10,
+        duration: 9.3,
         layout: "statGrid",
         stepLabel: "4 Pillars",
         kicker: "ಬದಲಾವಣೆಯ",
@@ -180,7 +180,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-6",
-        duration: 8.5,
+        duration: 7.1,
         layout: "photo",
         mediaFrame: "tilt3d",
         stepLabel: "Time",
@@ -210,7 +210,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-7",
-        duration: 9,
+        duration: 9.5,
         layout: "graph",
         graphType: "line",
         stepLabel: "Growth",
@@ -245,7 +245,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-8",
-        duration: 8.5,
+        duration: 8.1,
         layout: "quote",
         stepLabel: "Quote",
         kicker: "ನೆನಪಿಟ್ಟುಕೊಳ್ಳಿ",
@@ -273,7 +273,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-9",
-        duration: 11,
+        duration: 12.5,
         layout: "timeline",
         stepLabel: "3 Stages",
         kicker: "ಸಾಧನೆಯ ಪಯಣ",
@@ -305,7 +305,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-10",
-        duration: 6,
+        duration: 4.5,
         layout: "vsCompare",
         stepLabel: "Shift",
         kicker: "ಇಂದಿನ ನಿರ್ಧಾರ",
@@ -333,7 +333,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-11",
-        duration: 10,
+        duration: 11.4,
         layout: "blueprintFlow",
         stepLabel: "Daily Routine",
         kicker: "ಪ್ರತಿದಿನದ ನಿಯಮ",
@@ -366,7 +366,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-12",
-        duration: 7.5,
+        duration: 6.6,
         layout: "progressRings",
         stepLabel: "Mindset",
         kicker: "ಗೆಲುವಿನ ಸೂತ್ರ",
@@ -398,7 +398,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-13",
-        duration: 7.5,
+        duration: 7.9,
         layout: "fullPhoto",
         stepLabel: "Horizon",
         kicker: "ನಿಮ್ಮ ಹೊಸ ಅಧ್ಯಾಯ",
@@ -427,7 +427,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-14",
-        duration: 6,
+        duration: 2.4,
         layout: "analyticsDash",
         stepLabel: "Metrics",
         kicker: "ಜೀವನದ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
@@ -439,7 +439,7 @@ export function createMotivation10MinProject(): MotionProject {
         mediaType: "none",
         mediaFileName: null,
         captionText:
-          "*Consistency* + *Focus* + *Patience* = ನಿಜವಾದ ಗೆಲುವು!",
+          "ಈ ಕ್ಷಣದಿಂದ ಯಾರನ್ನೂ *ದೂಷಿಸಬೇಡಿ!*",
         points: [
           { id: "ma1", meta: "98%", text: "Consistency" },
           { id: "ma2", meta: "90m", text: "Deep Focus" },
@@ -493,7 +493,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-16",
-        duration: 5,
+        duration: 7.9,
         layout: "subscribeCta",
         stepLabel: "Outro",
         kicker: "ನಿಮ್ಮ ಸಮಯ ಬಂದಿದೆ",
