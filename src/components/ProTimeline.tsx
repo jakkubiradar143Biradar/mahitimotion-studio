@@ -189,7 +189,7 @@ export default function ProTimeline({
   void onReorderWidgetLayer;
 
   return (
-    <section className="h-[260px] border-t border-white/10 bg-[#101218] flex flex-col shrink-0 select-none">
+    <section className="h-[320px] border-t border-white/10 bg-[#101218] flex flex-col shrink-0 select-none">
       {/* Toolbar */}
       <div className="h-10 px-3 border-b border-white/10 bg-[#14171f] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-1.5">
