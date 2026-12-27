@@ -98,7 +98,17 @@ export function drawSlideWidgets(
     const elapsed = localTime - w.startTime;
     const dur = Math.max(0.2, w.endTime - w.startTime);
     const enterP = clamp01(elapsed / 0.45);
-    const anim = getAnimTransform(w.anim, enterP, s);
+    const animIn = getAnimTransform(w.anim, enterP, s);
+    const remaining = w.endTime - localTime;
+    const exitAnimType = w.animOut && w.animOut !== "none" ? w.animOut : null;
+    const exitP = exitAnimType && remaining < 0.45 ? clamp01(remaining / 0.45) : 1;
+    const animOut = exitAnimType ? getAnimTransform(exitAnimType, exitP, s) : { alpha: 1, dx: 0, dy: 0, scale: 1 };
+    const anim = {
+      alpha: animIn.alpha * animOut.alpha,
+      dx: animIn.dx + animOut.dx,
+      dy: animIn.dy + animOut.dy,
+      scale: animIn.scale * animOut.scale,
+    };
     const rect = getWidgetRect(w, canvasW, canvasH);
     const cx = rect.x + rect.w / 2;
     const cy = rect.y + rect.h / 2;

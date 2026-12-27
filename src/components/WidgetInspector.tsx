@@ -104,22 +104,41 @@ export default function WidgetInspector({
           </div>
         </div>
 
-        <div>
-          <label className="text-[9px] text-gray-300 block mb-0.5">Animation In</label>
-          <select
-            value={widget.anim}
-            onChange={(e) => onUpdate({ anim: e.target.value as FreeTextAnim })}
-            className="w-full rounded-lg bg-black/50 border border-white/15 px-2 py-1 text-[11px]"
-          >
-            <option value="pop">Pop Spring</option>
-            <option value="slideUp">Slide Up</option>
-            <option value="slideLeft">Slide Left</option>
-            <option value="slideRight">Slide Right</option>
-            <option value="zoomIn">Zoom In</option>
-            <option value="bounce">Bounce</option>
-            <option value="blurFade">Soft Fade</option>
-            <option value="none">None</option>
-          </select>
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="text-[9px] text-gray-300 block mb-0.5">Animation In</label>
+            <select
+              value={widget.anim}
+              onChange={(e) => onUpdate({ anim: e.target.value as FreeTextAnim })}
+              className="w-full rounded-lg bg-black/50 border border-white/15 px-1.5 py-1 text-[10px]"
+            >
+              <option value="pop">Pop Spring</option>
+              <option value="slideUp">Slide Up</option>
+              <option value="slideLeft">Slide Left</option>
+              <option value="slideRight">Slide Right</option>
+              <option value="zoomIn">Zoom In</option>
+              <option value="bounce">Bounce</option>
+              <option value="blurFade">Soft Fade</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+          <div>
+            <label className="text-[9px] text-gray-300 block mb-0.5">Animation Out</label>
+            <select
+              value={widget.animOut || "none"}
+              onChange={(e) => onUpdate({ animOut: e.target.value as FreeTextAnim })}
+              className="w-full rounded-lg bg-black/50 border border-white/15 px-1.5 py-1 text-[10px]"
+            >
+              <option value="none">None</option>
+              <option value="blurFade">Soft Fade</option>
+              <option value="slideUp">Slide Up</option>
+              <option value="slideLeft">Slide Left</option>
+              <option value="slideRight">Slide Right</option>
+              <option value="pop">Pop Out</option>
+              <option value="zoomIn">Zoom Out</option>
+              <option value="bounce">Bounce</option>
+            </select>
+          </div>
         </div>
       </div>
 

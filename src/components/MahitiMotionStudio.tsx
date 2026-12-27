@@ -1551,6 +1551,22 @@ export function MahitiMotionStudio() {
             ),
           }));
         }}
+        onMoveWidgetLayer={(slideId, widgetId, dir) => {
+          setProject((p) => ({
+            ...p,
+            slides: p.slides.map((s) => {
+              if (s.id !== slideId) return s;
+              const list = [...(s.widgets || [])];
+              const idx = list.findIndex((w) => w.id === widgetId);
+              if (idx === -1) return s;
+              const nextIdx = idx + dir;
+              if (nextIdx < 0 || nextIdx >= list.length) return s;
+              const [item] = list.splice(idx, 1);
+              list.splice(nextIdx, 0, item);
+              return { ...s, widgets: list };
+            }),
+          }));
+        }}
         onResizeSlideDuration={(slideId, newDuration) =>
           updateSlide(slideId, { duration: newDuration })
         }

@@ -38,6 +38,7 @@ interface ProTimelineProps {
   onSplitSlide: (slideId: string, splitLocalTime: number) => void;
   onSplitWidget?: (slideId: string, widgetId: string, splitLocalTime: number) => void;
   onUpdateWidgetTiming?: (slideId: string, widgetId: string, startTime: number, endTime: number) => void;
+  onMoveWidgetLayer?: (slideId: string, widgetId: string, dir: -1 | 1) => void;
   onResizeSlideDuration?: (slideId: string, newDuration: number) => void;
   onDuplicateSlide: (sl: MotionSlide) => void;
   onDeleteSlide: (id: string) => void;
@@ -60,6 +61,7 @@ export default function ProTimeline({
   onSplitSlide,
   onSplitWidget,
   onUpdateWidgetTiming,
+  onMoveWidgetLayer,
   onResizeSlideDuration,
   onDuplicateSlide,
   onDeleteSlide,
@@ -382,6 +384,25 @@ export default function ProTimeline({
                     key={widget.id}
                     className="h-[38px] relative flex items-center border-b border-white/5"
                   >
+                    {/* Vertical layer reorder controls (Up / Down) */}
+                    {onMoveWidgetLayer && (
+                      <div className="sticky left-0 z-30 flex items-center gap-0.5 pl-1 pr-1.5 h-full bg-[#101218]/95 border-r border-white/10">
+                        <button
+                          onClick={() => onMoveWidgetLayer(slideId, widget.id, -1)}
+                          title="Move layer UP"
+                          className="w-4 h-4 rounded bg-white/5 hover:bg-[#F26513] text-[9px] text-gray-300 hover:text-white flex items-center justify-center"
+                        >
+                          ▲
+                        </button>
+                        <button
+                          onClick={() => onMoveWidgetLayer(slideId, widget.id, 1)}
+                          title="Move layer DOWN"
+                          className="w-4 h-4 rounded bg-white/5 hover:bg-[#F26513] text-[9px] text-gray-300 hover:text-white flex items-center justify-center"
+                        >
+                          ▼
+                        </button>
+                      </div>
+                    )}
                     <div
                       onClick={() => {
                         onSelectSlide(slideId);
