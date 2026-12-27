@@ -591,7 +591,7 @@ export default function ProTimeline({
               </div>
               <div
                 onClick={() => onSelectAudio?.()}
-                title="Click to open Audio Pro settings (Cut, Speed, Voice Pitch, Record)"
+                title="Click to open Audio Pro settings • Drag right yellow edge to trim length"
                 style={{
                   left: `${GUTTER}px`,
                   width: `${Math.max(40, (audioTrimEnd && audioTrimEnd > 0 ? Math.min(audioTrimEnd, safeTotal) : safeTotal) * pxPerSec - 2)}px`,
@@ -601,6 +601,35 @@ export default function ProTimeline({
                 <span className="text-[10px] font-bold text-emerald-200 truncate">
                   {project.voiceFileName || "Audio Track"}
                 </span>
+                {onSplitAudio && (
+                  <div
+                    onPointerDown={(e) => {
+                      if (e.button !== 0) return;
+                      e.stopPropagation();
+                      e.preventDefault();
+                      onSelectAudio?.();
+                      const startX = e.clientX;
+                      const origEnd = audioTrimEnd && audioTrimEnd > 0 ? audioTrimEnd : safeTotal;
+                      const onMove = (ev: PointerEvent) => {
+                        if ((ev.buttons & 1) === 0) {
+                          onUp();
+                          return;
+                        }
+                        const dSec = (ev.clientX - startX) / pxPerSec;
+                        const nextEnd = Math.max(0.5, Math.min(safeTotal, Number((origEnd + dSec).toFixed(1))));
+                        onSplitAudio(nextEnd);
+                      };
+                      const onUp = () => {
+                        window.removeEventListener("pointermove", onMove);
+                        window.removeEventListener("pointerup", onUp);
+                      };
+                      window.addEventListener("pointermove", onMove);
+                      window.addEventListener("pointerup", onUp);
+                    }}
+                    title="Drag to trim Audio length"
+                    className="absolute right-0 top-0 bottom-0 w-2.5 bg-[#F5C518]/85 hover:bg-[#F5C518] cursor-ew-resize"
+                  />
+                )}
               </div>
             </div>
           )}
