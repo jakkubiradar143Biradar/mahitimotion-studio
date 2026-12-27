@@ -944,9 +944,14 @@ export function MahitiMotionStudio() {
 
       const combinedStream = new MediaStream(tracks);
       const mime =
-        ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((m) =>
-          MediaRecorder.isTypeSupported(m)
-        ) || "";
+        [
+          "video/mp4;codecs=avc1,mp4a.40.2",
+          "video/mp4",
+          "video/webm;codecs=vp9,opus",
+          "video/webm;codecs=vp8,opus",
+          "video/webm",
+        ].find((m) => MediaRecorder.isTypeSupported(m)) || "";
+      const isMp4 = mime.startsWith("video/mp4");
 
       const recorder = new MediaRecorder(combinedStream, {
         mimeType: mime || undefined,
@@ -987,7 +992,7 @@ export function MahitiMotionStudio() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${project.name.replace(/\s+/g, "_")}_${project.quality}.webm`;
+      a.download = `${project.name.replace(/\s+/g, "_")}_${project.quality}.${isMp4 ? "mp4" : "webm"}`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     } finally {
