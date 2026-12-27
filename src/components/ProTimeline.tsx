@@ -433,6 +433,7 @@ export default function ProTimeline({
                         onClick={() => {
                           onSelectSlide(slideId);
                           onSelectWidget(widget.id);
+                          onSeek(globalStart);
                         }}
                         onPointerDown={(e) => {
                           if (e.button !== 0 || !onUpdateWidgetTiming) return;
