@@ -36,6 +36,7 @@ interface ProTimelineProps {
   onSelectWidget: (id: string) => void;
   onSelectAudio?: () => void;
   selectedAudio?: boolean;
+  audioTrimEnd?: number;
   onSplitAudio?: (atSec: number) => void;
   onAddBlankBg: () => void;
   onSplitSlide: (slideId: string, splitLocalTime: number) => void;
@@ -72,6 +73,7 @@ export default function ProTimeline({
   onSelectWidget,
   onSelectAudio,
   selectedAudio,
+  audioTrimEnd,
   onSplitAudio,
   onAddBlankBg,
   onSplitSlide,
@@ -592,7 +594,7 @@ export default function ProTimeline({
                 title="Click to open Audio Pro settings (Cut, Speed, Voice Pitch, Record)"
                 style={{
                   left: `${GUTTER}px`,
-                  width: `${Math.max(80, safeTotal * pxPerSec - 2)}px`,
+                  width: `${Math.max(40, (audioTrimEnd && audioTrimEnd > 0 ? Math.min(audioTrimEnd, safeTotal) : safeTotal) * pxPerSec - 2)}px`,
                 }}
                 className="absolute h-[24px] rounded-md bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/70 px-2.5 flex items-center gap-1.5 overflow-hidden cursor-pointer transition"
               >

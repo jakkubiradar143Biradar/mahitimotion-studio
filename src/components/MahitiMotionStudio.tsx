@@ -1557,6 +1557,7 @@ export function MahitiMotionStudio() {
           setMobileTab("slides");
         }}
         selectedAudio={selectedAudio}
+        audioTrimEnd={audioSettings.trimEnd}
         onSplitAudio={(atSec) => {
           setAudioSettings((prev) => ({
             ...prev,
