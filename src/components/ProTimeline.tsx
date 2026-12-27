@@ -334,38 +334,57 @@ export default function ProTimeline({
             })}
           </div>
 
-          {/* Track 2: Widgets / Overlay Layers */}
-          <div className="h-[52px] relative flex items-center">
+          {/* Track 2+: Each Widget / Image / Video Layer gets its OWN separate row! */}
+          <div className="flex-1 overflow-y-auto">
             {allWidgets.length === 0 ? (
-              <div className="px-3 text-[10px] text-gray-600 italic">
-                Widgets Layer Track — Drag a widget from the right panel onto the screen
+              <div className="h-[44px] flex items-center px-3 text-[10px] text-gray-600 italic">
+                Layer Tracks — Drag any widget or add Image/Video Layer (each gets its own row)
               </div>
             ) : (
-              allWidgets.map(({ widget, slideId, globalStart, globalEnd }) => {
+              allWidgets.map(({ widget, slideId, globalStart, globalEnd }, rowIdx) => {
                 const tpl = WIDGET_TEMPLATES.find((t) => t.type === widget.type);
                 const isSel = widget.id === selectedWidgetId;
-                const widthPx = Math.max(24, (globalEnd - globalStart) * pxPerSec);
+                const widthPx = Math.max(32, (globalEnd - globalStart) * pxPerSec);
+                const icon =
+                  widget.type === "videoLayer"
+                    ? "🎬"
+                    : widget.type === "imageLayer"
+                    ? "🖼️"
+                    : tpl?.emoji || "📦";
+                const color =
+                  widget.type === "videoLayer"
+                    ? "#38BDF8"
+                    : widget.type === "imageLayer"
+                    ? "#10B981"
+                    : tpl?.color || "#F26513";
                 return (
                   <div
                     key={widget.id}
-                    onClick={() => {
-                      onSelectSlide(slideId);
-                      onSelectWidget(widget.id);
-                    }}
-                    style={{
-                      left: `${globalStart * pxPerSec}px`,
-                      width: `${widthPx}px`,
-                      backgroundColor: `${tpl?.color || "#F26513"}33`,
-                      borderColor: isSel ? "#F5C518" : tpl?.color || "#F26513",
-                    }}
-                    className={`absolute h-[34px] rounded-md border-2 px-2 flex items-center gap-1 cursor-pointer overflow-hidden transition ${
-                      isSel ? "shadow-[0_0_10px_rgba(245,197,24,0.45)]" : "hover:brightness-125"
-                    }`}
+                    className="h-[38px] relative flex items-center border-b border-white/5"
                   >
-                    <span className="text-xs shrink-0">{tpl?.emoji || "📦"}</span>
-                    <span className="text-[10px] font-bold text-white truncate">
-                      {widget.title || tpl?.label}
-                    </span>
+                    <div
+                      onClick={() => {
+                        onSelectSlide(slideId);
+                        onSelectWidget(widget.id);
+                      }}
+                      style={{
+                        left: `${globalStart * pxPerSec}px`,
+                        width: `${widthPx}px`,
+                        backgroundColor: `${color}30`,
+                        borderColor: isSel ? "#F5C518" : color,
+                      }}
+                      className={`absolute h-[28px] rounded-md border-2 px-2 flex items-center gap-1.5 cursor-pointer overflow-hidden transition ${
+                        isSel ? "shadow-[0_0_10px_rgba(245,197,24,0.45)]" : "hover:brightness-125"
+                      }`}
+                    >
+                      <span className="text-[10px] font-extrabold text-white/60 shrink-0">
+                        L{rowIdx + 1}
+                      </span>
+                      <span className="text-xs shrink-0">{icon}</span>
+                      <span className="text-[10px] font-bold text-white truncate">
+                        {widget.title || tpl?.label}
+                      </span>
+                    </div>
                   </div>
                 );
               })

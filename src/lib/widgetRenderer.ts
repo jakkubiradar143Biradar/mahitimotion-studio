@@ -1,5 +1,18 @@
 import { FreeTextAnim, SlideWidget } from "@/types/motion";
 
+const widgetImgCache = new Map<string, HTMLImageElement>();
+function getWidgetImg(url: string): HTMLImageElement | null {
+  if (typeof window === "undefined" || !url) return null;
+  let img = widgetImgCache.get(url);
+  if (!img) {
+    img = new Image();
+    img.crossOrigin = "anonymous";
+    img.src = url;
+    widgetImgCache.set(url, img);
+  }
+  return img;
+}
+
 function clamp01(v: number) {
   return Math.max(0, Math.min(1, v));
 }
@@ -103,6 +116,33 @@ export function drawSlideWidgets(
     const fg = w.textColor || "#FFFFFF";
     const pad = Math.max(14 * s, unit * 0.09);
     const radius = Math.min(24 * s, unit * 0.14);
+
+    if (w.type === "imageLayer" || w.type === "videoLayer") {
+      roundRect(ctx, 0, 0, rect.w, rect.h, 12 * s);
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fill();
+      if (w.type === "imageLayer" && w.mediaUrl) {
+        const img = getWidgetImg(w.mediaUrl);
+        if (img && img.complete && img.naturalWidth > 0) {
+          ctx.save();
+          roundRect(ctx, 0, 0, rect.w, rect.h, 12 * s);
+          ctx.clip();
+          ctx.drawImage(img, 0, 0, rect.w, rect.h);
+          ctx.restore();
+        }
+      } else {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = `700 ${Math.max(12, rect.h * 0.12)}px ${font}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`🎬 ${w.title || "Video Layer"}`, rect.w / 2, rect.h / 2, rect.w - 20);
+      }
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+      ctx.lineWidth = 2 * s;
+      ctx.stroke();
+      ctx.restore();
+      continue;
+    }
 
     if (w.type === "badge") {
       roundRect(ctx, 0, 0, rect.w, rect.h, rect.h / 2);

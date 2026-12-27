@@ -705,7 +705,9 @@ export type WidgetType =
   | "badge"
   | "quote"
   | "vsCompare"
-  | "timer";
+  | "timer"
+  | "imageLayer"
+  | "videoLayer";
 
 export interface WidgetDataItem {
   label: string;
@@ -743,6 +745,7 @@ export interface SlideWidget {
   rightLabel?: string;
   rightValue?: string;
   badgeText?: string;
+  mediaUrl?: string;
 }
 
 export interface WidgetTemplate {

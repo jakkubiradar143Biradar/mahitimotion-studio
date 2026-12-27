@@ -1003,18 +1003,32 @@ export function MahitiMotionStudio() {
           if (f && selectedSlide) {
             const url = URL.createObjectURL(f);
             const isVideo = f.type.startsWith("video/");
-            if (isVideo && slideVideoRef.current) {
-              slideVideoRef.current.src = url;
-              slideVideoRef.current.load();
-              slideVideoRef.current.play().catch(() => {});
-            }
-            updateSlide(selectedSlide.id, {
+            const layerWidget: SlideWidget = {
+              id: `layer-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              type: isVideo ? "videoLayer" : "imageLayer",
+              title: f.name,
+              subtitle: "",
+              x: 0.5,
+              y: 0.5,
+              width: 0.44,
+              height: 0.44,
+              startTime: 0,
+              endTime: selectedSlide.duration,
+              accentColor: isVideo ? "#38BDF8" : "#10B981",
+              bgColor: "#000000",
+              textColor: "#FFFFFF",
+              anim: "pop",
               mediaUrl: url,
-              mediaType: isVideo ? "video" : "image",
-              mediaFileName: f.name,
-              layout: "fullPhoto",
-              mediaFrame: "fullBleed",
-            });
+            };
+            setProject((p) => ({
+              ...p,
+              slides: p.slides.map((s) =>
+                s.id === selectedSlide.id
+                  ? { ...s, widgets: [...(s.widgets || []), layerWidget] }
+                  : s
+              ),
+            }));
+            setSelectedWidgetId(layerWidget.id);
           }
           e.currentTarget.value = "";
         }}
@@ -1323,12 +1337,22 @@ export function MahitiMotionStudio() {
                       width: `${w.width * 100}%`,
                       height: `${w.height * 100}%`,
                     }}
-                    className={`absolute rounded-lg cursor-move touch-none z-10 transition-colors ${
+                    className={`absolute rounded-lg cursor-move touch-none z-10 transition-colors overflow-hidden ${
                       isSel
                         ? "border-2 border-[#F5C518] bg-[#F5C518]/5 shadow-[0_0_0_2px_rgba(0,0,0,0.5)]"
                         : "border border-dashed border-transparent hover:border-white/50"
                     }`}
                   >
+                    {w.type === "videoLayer" && w.mediaUrl && (
+                      <video
+                        src={w.mediaUrl}
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        className="w-full h-full object-cover pointer-events-none"
+                      />
+                    )}
                     {isSel && (
                       <>
                         <div className="absolute -top-5 left-0 px-1.5 py-0.5 rounded bg-[#F5C518] text-black text-[9px] font-extrabold whitespace-nowrap">
