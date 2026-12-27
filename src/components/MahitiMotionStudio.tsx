@@ -75,6 +75,7 @@ import WidgetsPanel from "@/components/WidgetsPanel";
 import WidgetInspector from "@/components/WidgetInspector";
 import BackgroundSidebar from "@/components/BackgroundSidebar";
 import ProTimeline from "@/components/ProTimeline";
+import AudioInspector, { AudioSettings } from "@/components/AudioInspector";
 import { generateAutoJobSlides } from "@/lib/autoJobVideoGenerator";
 import { renderMotionFrame } from "@/lib/motionRenderer";
 import { playSFX, SFX_OPTIONS, SFXType } from "@/lib/sfxEngine";
@@ -195,6 +196,15 @@ export function MahitiMotionStudio() {
   const [exportProgress, setExportProgress] = useState<number>(0);
   const [selectedFreeTextId, setSelectedFreeTextId] = useState<string | null>(null);
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
+  const [selectedAudio, setSelectedAudio] = useState<boolean>(false);
+  const [audioSettings, setAudioSettings] = useState<AudioSettings>({
+    volume: 1,
+    speed: 1,
+    muted: false,
+    preset: "normal",
+    trimStart: 0,
+    trimEnd: 0,
+  });
   const [showThemeModal, setShowThemeModal] = useState<boolean>(false);
   const [showLeftPanel, setShowLeftPanel] = useState<boolean>(true);
   const [showRightPanel, setShowRightPanel] = useState<boolean>(true);
@@ -1273,7 +1283,32 @@ export function MahitiMotionStudio() {
             mobileTab === "slides" || mobileTab === "audio" ? "flex" : "hidden"
           } ${showLeftPanel ? "lg:flex" : "lg:hidden"}`}
         >
-          {selectedWidget && selectedSlide ? (
+          {selectedAudio && project.voiceUrl ? (
+            <AudioInspector
+              fileName={project.voiceFileName || "Audio Track"}
+              duration={voiceDuration || totalDuration}
+              settings={audioSettings}
+              onChange={(patch) => {
+                setAudioSettings((prev) => {
+                  const next = { ...prev, ...patch };
+                  if (voiceRef.current) {
+                    voiceRef.current.volume = next.muted ? 0 : next.volume;
+                    voiceRef.current.playbackRate = next.speed;
+                  }
+                  return next;
+                });
+              }}
+              onReplace={() => voiceInputRef.current?.click()}
+              onDelete={() => {
+                setProject((p) => ({ ...p, voiceUrl: null, voiceFileName: null }));
+                setSelectedAudio(false);
+              }}
+              onRecorded={(url, name) => {
+                setProject((p) => ({ ...p, voiceUrl: url, voiceFileName: name }));
+              }}
+              onClose={() => setSelectedAudio(false)}
+            />
+          ) : selectedWidget && selectedSlide ? (
             <WidgetInspector
               widget={selectedWidget}
               slideDuration={selectedSlide.duration}
@@ -1512,7 +1547,13 @@ export function MahitiMotionStudio() {
         }}
         onSelectSlide={setSelectedSlideId}
         onSelectWidget={(id) => {
+          setSelectedAudio(false);
           setSelectedWidgetId(id);
+          setMobileTab("slides");
+        }}
+        onSelectAudio={() => {
+          setSelectedWidgetId(null);
+          setSelectedAudio(true);
           setMobileTab("slides");
         }}
         onAddBlankBg={() => {

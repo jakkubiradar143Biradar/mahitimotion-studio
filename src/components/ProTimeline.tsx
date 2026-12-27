@@ -34,6 +34,7 @@ interface ProTimelineProps {
   onRestart: () => void;
   onSelectSlide: (id: string) => void;
   onSelectWidget: (id: string) => void;
+  onSelectAudio?: () => void;
   onAddBlankBg: () => void;
   onSplitSlide: (slideId: string, splitLocalTime: number) => void;
   onSplitWidget?: (slideId: string, widgetId: string, splitLocalTime: number) => void;
@@ -67,6 +68,7 @@ export default function ProTimeline({
   onRestart,
   onSelectSlide,
   onSelectWidget,
+  onSelectAudio,
   onAddBlankBg,
   onSplitSlide,
   onSplitWidget,
@@ -578,11 +580,13 @@ export default function ProTimeline({
                 🎵
               </div>
               <div
+                onClick={() => onSelectAudio?.()}
+                title="Click to open Audio Pro settings (Cut, Speed, Voice Pitch, Record)"
                 style={{
                   left: `${GUTTER}px`,
                   width: `${Math.max(80, safeTotal * pxPerSec - 2)}px`,
                 }}
-                className="absolute h-[24px] rounded-md bg-emerald-500/25 border border-emerald-400/70 px-2.5 flex items-center gap-1.5 overflow-hidden"
+                className="absolute h-[24px] rounded-md bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/70 px-2.5 flex items-center gap-1.5 overflow-hidden cursor-pointer transition"
               >
                 <span className="text-[10px] font-bold text-emerald-200 truncate">
                   {project.voiceFileName || "Audio Track"}
