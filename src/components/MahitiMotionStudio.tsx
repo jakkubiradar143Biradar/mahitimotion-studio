@@ -532,7 +532,8 @@ export function MahitiMotionStudio() {
               if (lastSlideIdPlayedRef.current !== sl.id) {
                 lastSlideIdPlayedRef.current = sl.id;
                 if (sl.sfx && sl.sfx !== "none") {
-                  playSFX(sl.sfx, proj.sfxVolume ?? 0.65);
+                  // Slide entry SFX muted by default to prevent "dup dup" cut sounds
+                  void playSFX;
                 }
               }
               break;
@@ -913,7 +914,8 @@ export function MahitiMotionStudio() {
             let offsetSec = 0;
             for (const sl of project.slides) {
               if (sl.sfx && sl.sfx !== "none") {
-                playSFX(sl.sfx, project.sfxVolume ?? 0.65, audioCtx, dest, offsetSec);
+                // Slide entry SFX muted during export to keep audio clean
+                void offsetSec;
               }
               offsetSec += sl.duration;
             }
