@@ -165,6 +165,8 @@ export function MahitiMotionStudio() {
   const [selectedFreeTextId, setSelectedFreeTextId] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<"edit" | "slides" | "audio">("edit");
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [rawScript, setRawScript] = useState<string>("");
+  const [scriptDone, setScriptDone] = useState<boolean>(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const previewWrapRef = useRef<HTMLDivElement | null>(null);
@@ -482,6 +484,57 @@ export function MahitiMotionStudio() {
         duration: Math.max(2, Number((sl.duration * ratio).toFixed(1))),
       })),
     }));
+  };
+
+  // Auto-split full pasted script into crisp || motion subtitle beats across ALL slides
+  // and optionally calibrate slide durations to uploaded voice length!
+  const handleGenerateSubtitlesFromScript = () => {
+    const cleaned = rawScript.replace(/\r/g, " ").trim();
+    if (!cleaned || project.slides.length === 0) return;
+
+    const sentences = cleaned
+      .split(/(?<=[.!?।])\s+|\n+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 2);
+    if (sentences.length === 0) return;
+
+    // Smart gold highlight helper: highlight numbers/percentages/English keywords or punch word
+    const decorate = (sent: string) =>
+      sent
+        .split(/\s+/)
+        .map((w, idx, arr) => {
+          const isNum = /[0-9₹%]/.test(w);
+          const isEngKey = /^[A-Za-z]{3,}/.test(w);
+          const isLastPunch = idx === arr.length - 1 && arr.length >= 3;
+          return isNum || isEngKey || isLastPunch ? `*${w}*` : w;
+        })
+        .join(" ");
+
+    const slideCount = project.slides.length;
+    const buckets: string[][] = Array.from({ length: slideCount }, () => []);
+    sentences.forEach((sent, i) => {
+      const idx = Math.min(slideCount - 1, Math.floor((i / sentences.length) * slideCount));
+      buckets[idx].push(decorate(sent));
+    });
+
+    const targetDur = voiceDuration || (voiceRef.current?.duration || 0);
+    const bucketChars = buckets.map((b) => Math.max(10, b.join(" ").replace(/\*/g, "").length));
+    const totalChars = bucketChars.reduce((a, b) => a + b, 0);
+
+    setProject((prev) => ({
+      ...prev,
+      slides: prev.slides.map((sl, i) => ({
+        ...sl,
+        captionText: buckets[i].join(" || "),
+        duration:
+          targetDur > 2
+            ? Math.max(3, Number(((bucketChars[i] / totalChars) * targetDur).toFixed(1)))
+            : sl.duration,
+      })),
+    }));
+
+    setScriptDone(true);
+    setTimeout(() => setScriptDone(false), 2200);
   };
 
   const handleBgmUpload = (file: File) => {
@@ -1175,6 +1228,28 @@ export function MahitiMotionStudio() {
               >
                 ⏱️ Set Fast Engaging Pace (12s / slide)
               </button>
+
+              {/* Paste Script -> Auto-Subtitles (100% Free, Zero API!) */}
+              <div className="pt-2 border-t border-white/10 space-y-1.5">
+                <div className="text-[10px] font-bold text-amber-300">
+                  📝 Paste Script → Auto-Subtitles
+                </div>
+                <textarea
+                  rows={3}
+                  value={rawScript}
+                  onChange={(e) => setRawScript(e.target.value)}
+                  placeholder="ElevenLabs ಕನ್ನಡ ಸ್ಕ್ರಿಪ್ಟ್ ಇಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ..."
+                  className="w-full rounded-lg bg-black/50 border border-white/15 focus:border-amber-400 px-2 py-1.5 text-[11px] text-white focus:outline-none"
+                />
+                <button
+                  onClick={handleGenerateSubtitlesFromScript}
+                  className="w-full py-1.5 px-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-black text-[10px] font-extrabold"
+                >
+                  {scriptDone
+                    ? "✅ Subtitles & Timing Applied!"
+                    : "✨ Auto-Generate Subtitles (All Slides)"}
+                </button>
+              </div>
 
               <input
                 ref={bgmInputRef}
