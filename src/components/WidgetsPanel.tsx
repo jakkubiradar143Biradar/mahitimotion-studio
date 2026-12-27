@@ -28,7 +28,7 @@ export default function WidgetsPanel({
   return (
     <div className="flex flex-col h-full overflow-y-auto p-3 space-y-3">
       {/* 1. Separate Media & Audio Layers Box */}
-      <div className="p-2.5 rounded-xl bg-black/30 border border-white/10 space-y-2">
+      <div className="p-2.5 rounded-xl bg-black/30 border border-white/10 space-y-2 shrink-0">
         <div className="text-[11px] font-extrabold text-white flex items-center gap-1.5">
           <Layers className="w-3.5 h-3.5 text-indigo-400" />
           Layers
@@ -52,7 +52,7 @@ export default function WidgetsPanel({
       </div>
 
       {/* 2. Collapsible Widgets Accordion (Click to Open / Close to save space!) */}
-      <div className="rounded-xl border border-white/10 bg-black/30 overflow-hidden">
+      <div className="rounded-xl border border-white/10 bg-black/30 overflow-hidden shrink-0">
         <button
           onClick={() => setWidgetsOpen((o) => !o)}
           className="w-full px-3 py-2.5 flex items-center justify-between hover:bg-white/5 transition"

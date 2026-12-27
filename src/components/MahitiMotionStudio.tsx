@@ -1556,6 +1556,13 @@ export function MahitiMotionStudio() {
           setSelectedAudio(true);
           setMobileTab("slides");
         }}
+        selectedAudio={selectedAudio}
+        onSplitAudio={(atSec) => {
+          setAudioSettings((prev) => ({
+            ...prev,
+            trimEnd: Math.max(prev.trimStart + 0.5, atSec),
+          }));
+        }}
         onAddBlankBg={() => {
           const sl = createDefaultSlide("photo");
           sl.id = `bg-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;

@@ -35,6 +35,8 @@ interface ProTimelineProps {
   onSelectSlide: (id: string) => void;
   onSelectWidget: (id: string) => void;
   onSelectAudio?: () => void;
+  selectedAudio?: boolean;
+  onSplitAudio?: (atSec: number) => void;
   onAddBlankBg: () => void;
   onSplitSlide: (slideId: string, splitLocalTime: number) => void;
   onSplitWidget?: (slideId: string, widgetId: string, splitLocalTime: number) => void;
@@ -69,6 +71,8 @@ export default function ProTimeline({
   onSelectSlide,
   onSelectWidget,
   onSelectAudio,
+  selectedAudio,
+  onSplitAudio,
   onAddBlankBg,
   onSplitSlide,
   onSplitWidget,
@@ -172,6 +176,10 @@ export default function ProTimeline({
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => {
+              if (selectedAudio && onSplitAudio) {
+                onSplitAudio(Number(currentTime.toFixed(1)));
+                return;
+              }
               if (selectedWidgetId && onSplitWidget) {
                 const target = allWidgets.find((x) => x.widget.id === selectedWidgetId);
                 if (target) {
@@ -206,7 +214,7 @@ export default function ProTimeline({
             className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] font-bold text-gray-200 flex items-center gap-1 transition"
           >
             <Scissors className="w-3.5 h-3.5 text-[#F26513]" />
-            {selectedWidgetId ? "Split Layer" : "Split"}
+            {selectedAudio ? "Cut Audio" : selectedWidgetId ? "Split Layer" : "Split"}
           </button>
 
           <button
