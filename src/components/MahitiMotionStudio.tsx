@@ -75,6 +75,7 @@ import WidgetsPanel from "@/components/WidgetsPanel";
 import WidgetInspector from "@/components/WidgetInspector";
 import BackgroundSidebar from "@/components/BackgroundSidebar";
 import ProTimeline from "@/components/ProTimeline";
+import { generateAutoJobSlides } from "@/lib/autoJobVideoGenerator";
 import { renderMotionFrame } from "@/lib/motionRenderer";
 import { playSFX, SFX_OPTIONS, SFXType } from "@/lib/sfxEngine";
 import { createLicHfl5MinProject } from "@/lib/licHflPreset";
@@ -172,6 +173,10 @@ export function MahitiMotionStudio() {
   const [selectedFreeTextId, setSelectedFreeTextId] = useState<string | null>(null);
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [showThemeModal, setShowThemeModal] = useState<boolean>(false);
+  const [showAutoModal, setShowAutoModal] = useState<boolean>(false);
+  const [autoUrl, setAutoUrl] = useState<string>("");
+  const [autoText, setAutoText] = useState<string>("");
+  const [autoLoading, setAutoLoading] = useState<boolean>(false);
   const [mobileTab, setMobileTab] = useState<"edit" | "slides" | "audio">("edit");
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [rawScript, setRawScript] = useState<string>("");
@@ -1027,6 +1032,14 @@ export function MahitiMotionStudio() {
 
         <div className="flex items-center gap-1.5 lg:gap-2">
           <button
+            onClick={() => setShowAutoModal(true)}
+            className="px-2.5 lg:px-3 h-8 rounded-lg bg-amber-400/20 hover:bg-amber-400/35 border border-amber-400/50 text-amber-200 text-xs font-extrabold flex items-center gap-1"
+            title="Auto-Generate Complete Motion Video from Link or Text"
+          >
+            ⚡ <span className="hidden sm:inline">Auto Video</span>
+          </button>
+
+          <button
             onClick={handleNewProject}
             className="px-2.5 lg:px-3 h-8 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold flex items-center gap-1"
             title="New Blank Project"
@@ -1388,6 +1401,116 @@ export function MahitiMotionStudio() {
         onDeleteSlide={deleteSlide}
         onDeleteWidget={deleteWidget}
       />
+
+      {/* Auto Job / Scheme Motion Video Generator Modal */}
+      {showAutoModal && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-[#13151b] border border-white/15 p-5 shadow-2xl space-y-3.5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-amber-300">
+                ⚡ Auto Motion Video Generator
+              </h3>
+              <button
+                onClick={() => setShowAutoModal(false)}
+                className="text-gray-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-gray-300">
+                Post Link (mahitichakra.in)
+              </label>
+              <input
+                type="url"
+                value={autoUrl}
+                onChange={(e) => setAutoUrl(e.target.value)}
+                placeholder="https://mahitichakra.in/..."
+                className="w-full rounded-xl bg-black/50 border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-gray-300">
+                ಅಥವಾ Job Details Text Paste ಮಾಡಿ
+              </label>
+              <textarea
+                rows={4}
+                value={autoText}
+                onChange={(e) => setAutoText(e.target.value)}
+                placeholder="Belagavi Court Recruitment 2026 | 150 ಹುದ್ದೆಗಳು | SSLC ಪಾಸು | ವೇತನ ₹27,000+ | ಕೊನೆಯ ದಿನಾಂಕ: 30-01-2026..."
+                className="w-full rounded-xl bg-black/50 border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+
+            <button
+              disabled={autoLoading}
+              onClick={async () => {
+                setAutoLoading(true);
+                try {
+                  let title = autoText.split("\n")[0]?.trim() || "ಹೊಸ ಸರ್ಕಾರಿ ನೇಮಕಾತಿ 2026";
+                  let description = autoText;
+                  let bullets = autoText
+                    .split(/[\n|]+/)
+                    .map((x) => x.trim())
+                    .filter((x) => x.length > 4);
+                  let imageUrl: string | null = null;
+
+                  if (autoUrl.trim().startsWith("http")) {
+                    const res = await fetch("/api/fetch-post", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ url: autoUrl.trim() }),
+                    });
+                    if (res.ok) {
+                      const data = await res.json();
+                      if (data.title) title = data.title;
+                      if (data.description) description = data.description;
+                      if (Array.isArray(data.bullets) && data.bullets.length > 0) {
+                        bullets = data.bullets;
+                      }
+                      if (data.image) imageUrl = data.image;
+                    }
+                  }
+
+                  const slides = generateAutoJobSlides({
+                    title,
+                    description,
+                    bullets,
+                    imageUrl,
+                    watermark: project.watermark || "mahitichakra.in",
+                  });
+
+                  setProject((p) => ({
+                    ...p,
+                    name: title.slice(0, 48),
+                    slides,
+                    updatedAt: Date.now(),
+                  }));
+                  setSelectedSlideId(slides[0].id);
+                  setSelectedWidgetId(null);
+                  timeRef.current = 0;
+                  setCurrentTime(0);
+                  setShowAutoModal(false);
+                } finally {
+                  setAutoLoading(false);
+                }
+              }}
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#F26513] to-[#F5C518] hover:opacity-95 text-black text-xs font-extrabold flex items-center justify-center gap-1.5"
+            >
+              {autoLoading ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  Generating Motion Video...
+                </>
+              ) : (
+                "⚡ Generate Full Motion Video"
+              )}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Background & Video Length Modal */}
       {showThemeModal && (
