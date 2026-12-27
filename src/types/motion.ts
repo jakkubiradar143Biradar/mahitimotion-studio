@@ -4,6 +4,7 @@ export type MotionTheme =
   | "creamGrid"
   | "forestGreen"
   | "blueprintNavy"
+  | "obsidianGold"
   | "royalBlue"
   | "darkCharcoal"
   | "voxYellow"
@@ -278,6 +279,26 @@ export const THEME_PALETTES: Record<MotionTheme, ThemePalette> = {
     checkBg: "#10B981",
     isDark: true,
     styleType: "grid",
+  },
+  obsidianGold: {
+    id: "obsidianGold",
+    label: "Obsidian Cinema Gold",
+    bgBase: "#070605",
+    bgAlt: "#17120A",
+    gridColor: "rgba(218, 175, 85, 0.08)",
+    textPrimary: "#FAF6EE",
+    textMuted: "#C7BCA6",
+    accent: "#E3B34C",
+    accentDark: "#241B0B",
+    alert: "#F59E0B",
+    cardBg: "#14100A",
+    cardText: "#FAF6EE",
+    pillDarkBg: "#0A0804",
+    watermarkColor: "#E3B34C",
+    dotColor: "#E3B34C",
+    checkBg: "#D4A039",
+    isDark: true,
+    styleType: "dots",
   },
   voxYellow: {
     id: "voxYellow",

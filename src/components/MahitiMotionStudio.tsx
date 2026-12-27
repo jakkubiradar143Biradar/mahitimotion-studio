@@ -70,8 +70,9 @@ import {
 import { renderMotionFrame } from "@/lib/motionRenderer";
 import { playSFX, SFX_OPTIONS, SFXType } from "@/lib/sfxEngine";
 import { createLicHfl5MinProject } from "@/lib/licHflPreset";
+import { createMotivation10MinProject } from "@/lib/motivation10MinPreset";
 
-const STORAGE_KEY = "mahiti_motion_project_v3";
+const STORAGE_KEY = "mahiti_motion_project_v4";
 
 const LAYOUT_OPTIONS: { id: SlideLayout; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "photo", label: "Photo + Text", icon: ImageIcon },
@@ -128,8 +129,9 @@ function fmtTime(sec: number): string {
 }
 
 export function MahitiMotionStudio() {
-  const [project, setProject] = useState<MotionProject>(() => createLicHfl5MinProject());
-  const [selectedSlideId, setSelectedSlideId] = useState<string>("lic-1");
+  const [project, setProject] = useState<MotionProject>(() => createMotivation10MinProject());
+  const [selectedSlideId, setSelectedSlideId] = useState<string>("mot-1");
+  const [voiceDuration, setVoiceDuration] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [savedNotice, setSavedNotice] = useState<boolean>(false);
@@ -407,6 +409,27 @@ export function MahitiMotionStudio() {
     if (!file.type.startsWith("audio/")) return;
     const url = URL.createObjectURL(file);
     setProject((prev) => ({ ...prev, voiceUrl: url, voiceFileName: file.name }));
+    // Detect exact voiceover duration so user can 1-click Auto-Sync all slides!
+    const temp = new Audio(url);
+    temp.onloadedmetadata = () => {
+      if (isFinite(temp.duration) && temp.duration > 1) {
+        setVoiceDuration(Math.round(temp.duration));
+      }
+    };
+  };
+
+  const handleAutoSyncToVoice = () => {
+    const targetDur = voiceDuration || (voiceRef.current?.duration || 0);
+    if (!targetDur || targetDur < 2) return;
+    const currentTot = project.slides.reduce((s, sl) => s + Math.max(1, sl.duration), 0);
+    const ratio = targetDur / Math.max(1, currentTot);
+    setProject((prev) => ({
+      ...prev,
+      slides: prev.slides.map((sl) => ({
+        ...sl,
+        duration: Math.max(2, Number((sl.duration * ratio).toFixed(1))),
+      })),
+    }));
   };
 
   const handleBgmUpload = (file: File) => {
@@ -858,32 +881,46 @@ export function MahitiMotionStudio() {
               </div>
             </div>
 
-            {/* Ready 5-Min LIC HFL Video Preset Loader */}
-            <div className="pt-2 border-t border-white/10 grid grid-cols-2 gap-1.5">
+            {/* Ready Video Presets (10-Min Motivation + 5-Min LIC HFL + Blank) */}
+            <div className="pt-2 border-t border-white/10 space-y-1.5">
               <button
                 onClick={() => {
-                  const p = createLicHfl5MinProject();
+                  const p = createMotivation10MinProject();
                   setProject(p);
                   setSelectedSlideId(p.slides[0].id);
                   timeRef.current = 0;
                   setCurrentTime(0);
                 }}
-                className="py-1.5 px-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 text-[10px] font-bold"
+                className="w-full py-1.5 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-[10px] font-extrabold"
               >
-                🎬 LIC HFL 5-Min
+                🔥 10-Min Motivation Documentary
               </button>
-              <button
-                onClick={() => {
-                  const p = createInitialMotionProject();
-                  setProject(p);
-                  setSelectedSlideId(p.slides[0].id);
-                  timeRef.current = 0;
-                  setCurrentTime(0);
-                }}
-                className="py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-[10px] font-bold"
-              >
-                ✨ Blank Demo
-              </button>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  onClick={() => {
+                    const p = createLicHfl5MinProject();
+                    setProject(p);
+                    setSelectedSlideId(p.slides[0].id);
+                    timeRef.current = 0;
+                    setCurrentTime(0);
+                  }}
+                  className="py-1.5 px-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 text-[10px] font-bold"
+                >
+                  🎬 LIC HFL 5-Min
+                </button>
+                <button
+                  onClick={() => {
+                    const p = createInitialMotionProject();
+                    setProject(p);
+                    setSelectedSlideId(p.slides[0].id);
+                    timeRef.current = 0;
+                    setCurrentTime(0);
+                  }}
+                  className="py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-[10px] font-bold"
+                >
+                  ✨ Blank Demo
+                </button>
+              </div>
             </div>
 
             {/* Host / Avatar Cutout PNG (Growthesh Statue Host style!) */}
@@ -972,9 +1009,18 @@ export function MahitiMotionStudio() {
               >
                 <Mic className="w-3.5 h-3.5" />
                 {project.voiceFileName
-                  ? `🎙️ ${project.voiceFileName.slice(0, 20)}`
+                  ? `🎙️ ${project.voiceFileName.slice(0, 18)}${voiceDuration ? ` (${fmtTime(voiceDuration)})` : ""}`
                   : "Upload ElevenLabs Voice"}
               </button>
+
+              {project.voiceUrl && (
+                <button
+                  onClick={handleAutoSyncToVoice}
+                  className="w-full py-1.5 px-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-[10px] font-extrabold flex items-center justify-center gap-1"
+                >
+                  ⚡ Auto-Sync All Slides to Voice Length
+                </button>
+              )}
 
               <input
                 ref={bgmInputRef}
