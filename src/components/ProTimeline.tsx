@@ -522,12 +522,12 @@ export default function ProTimeline({
                         style={{
                           left: `${GUTTER + globalStart * pxPerSec}px`,
                           width: `${widthPx}px`,
-                          backgroundColor: `${color}30`,
-                          borderColor: isSel ? "#F5C518" : color,
+                          backgroundColor: isSel ? "#F5C51833" : `${color}30`,
+                          borderColor: isSel ? "#FFFFFF" : color,
                         }}
                         className={`absolute h-[30px] rounded-md border-2 px-3 flex items-center gap-1.5 cursor-grab active:cursor-grabbing overflow-hidden transition ${
                           isSel
-                            ? "shadow-[0_0_10px_rgba(245,197,24,0.45)] z-10"
+                            ? "ring-2 ring-[#F5C518] shadow-[0_0_18px_rgba(245,197,24,0.85)] scale-[1.04] z-20"
                             : "hover:brightness-125"
                         }`}
                       >
