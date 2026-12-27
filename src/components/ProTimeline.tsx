@@ -136,6 +136,25 @@ export default function ProTimeline({
     return list;
   }, [slideRanges]);
 
+  // Smart Lane Packing: non-overlapping layers fill the SAME horizontal row!
+  const lanes = useMemo(() => {
+    const sorted = [...allWidgets].sort((a, b) => a.globalStart - b.globalStart);
+    const rows: (typeof allWidgets)[] = [];
+    for (const item of sorted) {
+      let placed = false;
+      for (const row of rows) {
+        const last = row[row.length - 1];
+        if (last.globalEnd <= item.globalStart + 0.05) {
+          row.push(item);
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) rows.push([item]);
+    }
+    return rows;
+  }, [allWidgets]);
+
   return (
     <section className="h-[260px] border-t border-white/10 bg-[#101218] flex flex-col shrink-0 select-none">
       {/* VEED-style Toolbar */}
