@@ -76,6 +76,8 @@ function drawCoverImage(
 
   let scale = 1;
   let tx = 0;
+  let ty = 0;
+  let rot = 0;
   if (motion === "zoomIn") scale = 1 + progress * 0.14;
   else if (motion === "zoomOut") scale = 1.16 - progress * 0.14;
   else if (motion === "panLeft") {
@@ -84,6 +86,14 @@ function drawCoverImage(
   } else if (motion === "panRight") {
     scale = 1.14;
     tx = (progress - 0.5) * dw * 0.08;
+  } else if (motion === "float3d") {
+    scale = 1.08 + Math.sin(progress * Math.PI * 2) * 0.04;
+    tx = Math.sin(progress * Math.PI * 2) * dw * 0.025;
+    ty = Math.cos(progress * Math.PI * 2) * dh * 0.025;
+    rot = Math.sin(progress * Math.PI * 2) * 0.018;
+  } else if (motion === "rotateZoom") {
+    scale = 1.06 + progress * 0.14;
+    rot = (progress - 0.5) * 0.055;
   }
 
   ctx.save();
@@ -91,8 +101,9 @@ function drawCoverImage(
   ctx.rect(dx, dy, dw, dh);
   ctx.clip();
   const cx = dx + dw / 2 + tx;
-  const cy = dy + dh / 2;
+  const cy = dy + dh / 2 + ty;
   ctx.translate(cx, cy);
+  if (rot !== 0) ctx.rotate(rot);
   ctx.scale(scale, scale);
   ctx.drawImage(img, sx, sy, sw, sh, -dw / 2, -dh / 2, dw, dh);
   ctx.restore();
@@ -309,6 +320,19 @@ function drawAnimatedElement(
   } else if (style === "zoomSoft") {
     scale = 0.88 + 0.12 * eIn;
     blurPx = _useFullBlur ? (1 - eIn) * 8 * s : 0;
+  } else if (style === "elasticPop") {
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    const eBack = 1 + c3 * Math.pow(tIn - 1, 3) + c1 * Math.pow(tIn - 1, 2);
+    scale = Math.max(0.2, 0.55 + 0.45 * eBack);
+  } else if (style === "flipUp") {
+    dy = (1 - eIn) * 60 * s;
+    scale = 0.92 + 0.08 * eIn;
+  } else if (style === "glowPulse") {
+    scale = 1 + Math.sin(localTime * 3.5) * 0.025;
+  } else if (style === "blurSlide") {
+    dx = -(1 - eIn) * 90 * s;
+    blurPx = _useFullBlur ? (1 - eIn) * 12 * s : 0;
   } else if (style === "typeReveal") {
     dx = (1 - eIn) * 22 * s;
   }
@@ -2189,6 +2213,39 @@ export function renderMotionFrame(
   // Dynamic Word-Highlight Multi-Beat Bottom Subtitles (*word* -> Gold, || -> Next Beat!)
   if (slide.captionText) {
     drawKeywordCaption(ctx, slide.captionText, width, height, s, font, localTime, slide.duration);
+  }
+
+  // Optional subtle cinema HUD corner frame & film grain overlays
+  if (project.showHudFrame) {
+    ctx.save();
+    const m = 28 * s;
+    const len = 44 * s;
+    ctx.strokeStyle = palette.accent;
+    ctx.globalAlpha = 0.65;
+    ctx.lineWidth = 3.5 * s;
+    const corners = [
+      [m, m, 1, 1],
+      [width - m, m, -1, 1],
+      [m, height - m, 1, -1],
+      [width - m, height - m, -1, -1],
+    ];
+    for (const [cx, cy, dx, dy] of corners) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + dy * len);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx + dx * len, cy);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  if (project.showFilmGrain) {
+    ctx.save();
+    ctx.fillStyle = "rgba(255,255,255,0.05)";
+    for (let i = 0; i < 90; i++) {
+      ctx.fillRect(Math.random() * width, Math.random() * height, 2 * s, 2 * s);
+    }
+    ctx.restore();
   }
 
   // Documentary sleek bottom chapter progress bar

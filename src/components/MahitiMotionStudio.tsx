@@ -1342,6 +1342,10 @@ export function MahitiMotionStudio() {
                   className="w-full rounded-lg bg-black/40 border border-white/15 px-2 py-1.5 text-xs"
                 >
                   <option value="blurFade">Soft Blur Fade</option>
+                  <option value="elasticPop">Elastic Pop Spring</option>
+                  <option value="flipUp">Flip Up Reveal</option>
+                  <option value="blurSlide">Blur Slide In</option>
+                  <option value="glowPulse">Glow Pulse Alive</option>
                   <option value="slideSoft">Smooth Slide Up</option>
                   <option value="slideLeft">Slide In Left</option>
                   <option value="zoomSoft">Soft Cinema Zoom</option>
@@ -1448,6 +1452,34 @@ export function MahitiMotionStudio() {
                 }`}
               >
                 Chapter
+              </button>
+            </div>
+
+            {/* Extra Visual Graphics & VFX Toggles */}
+            <div className="grid grid-cols-2 gap-1 text-[9px]">
+              <button
+                onClick={() =>
+                  setProject((p) => ({ ...p, showHudFrame: !p.showHudFrame }))
+                }
+                className={`py-1.5 rounded-lg border font-bold ${
+                  project.showHudFrame
+                    ? "bg-cyan-500/20 border-cyan-400 text-cyan-200"
+                    : "bg-black/30 border-white/10 text-gray-500"
+                }`}
+              >
+                ⬚ Cinema HUD Frame
+              </button>
+              <button
+                onClick={() =>
+                  setProject((p) => ({ ...p, showFilmGrain: !p.showFilmGrain }))
+                }
+                className={`py-1.5 rounded-lg border font-bold ${
+                  project.showFilmGrain
+                    ? "bg-amber-500/20 border-amber-400 text-amber-200"
+                    : "bg-black/30 border-white/10 text-gray-500"
+                }`}
+              >
+                📽️ 35mm Film Grain
               </button>
             </div>
 
@@ -1815,6 +1847,8 @@ export function MahitiMotionStudio() {
                     <option value="zoomOut">Slow Zoom Out</option>
                     <option value="panLeft">Cinema Pan Left</option>
                     <option value="panRight">Cinema Pan Right</option>
+                    <option value="float3d">3D Floating Parallax</option>
+                    <option value="rotateZoom">Rotate + Zoom Cinema</option>
                   </select>
                 </div>
               </div>

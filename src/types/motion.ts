@@ -106,11 +106,22 @@ export type TransitionStyle =
   | "slideSoft"
   | "slideLeft"
   | "zoomSoft"
+  | "elasticPop"
+  | "flipUp"
+  | "glowPulse"
+  | "blurSlide"
   | "typeReveal"
   | "typewriter"
   | "fade";
 
-export type PhotoMotion = "none" | "zoomIn" | "zoomOut" | "panLeft" | "panRight";
+export type PhotoMotion =
+  | "none"
+  | "zoomIn"
+  | "zoomOut"
+  | "panLeft"
+  | "panRight"
+  | "float3d"
+  | "rotateZoom";
 
 export interface PointItem {
   id: string;
@@ -179,6 +190,10 @@ export interface MotionProject {
   showProgressBar?: boolean;
   showVignette?: boolean;
   showChapterTag?: boolean;
+  showParticles?: boolean;
+  showSheen?: boolean;
+  showFilmGrain?: boolean;
+  showHudFrame?: boolean;
   showStepper?: boolean; // Top horizontal chapter progress stepper (Growthesh style!)
   hostImageUrl?: string | null;
   hostFileName?: string | null;
