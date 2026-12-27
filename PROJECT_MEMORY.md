@@ -13,6 +13,14 @@
 - **Deployment Workflow:** Push to `main` on GitHub → Vercel automatically builds & deploys in ~45 seconds.
 - **Note:** User prefers NOT running heavy local dev servers (`next dev`) unnecessarily because of laptop load — type-check with `npx tsc --noEmit` and push to GitHub/Vercel!
 
+## Security & Login Protection
+- **MANDATORY AUTH:** App is strictly locked behind **server-side Next.js Edge Middleware (`src/middleware.ts`)** + **`scrypt` salted password hash** + **`HMAC-SHA256` signed `HttpOnly; Secure; SameSite=Strict` cookie** (7-day session).
+- **Zero bypass:** Nobody can open `/`, `/api/fetch-post`, or `/motivation/*` without logging in at `/login`.
+- **Auth files:** `src/lib/auth.ts`, `src/middleware.ts`, `src/app/login/page.tsx`, `src/app/api/auth/login/route.ts`, `src/app/api/auth/logout/route.ts`.
+- **IMPORTANT:** Plaintext credentials are **NEVER** committed to GitHub (the repo is public). They are stored ONLY in:
+  - Vercel Environment Variables: `AUTH_USER`, `AUTH_SALT`, `AUTH_HASH`, `AUTH_SECRET`
+  - Local gitignored `.env.local` and `PRIVATE_LOGIN.txt` on the owner's computer.
+
 ## Architecture & File Map
 - `src/app/page.tsx` — Entry point rendering `MahitiMotionStudio`.
 - `src/app/layout.tsx` — Loads Google Fonts: `Noto Sans Kannada`, `Tiro Kannada`, `Inter`, `Montserrat`, `Space Grotesk`, `Bebas Neue`, `Playfair Display`.

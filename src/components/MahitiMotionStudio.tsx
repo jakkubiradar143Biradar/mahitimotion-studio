@@ -809,6 +809,17 @@ export function MahitiMotionStudio() {
           </button>
 
           <button
+            onClick={async () => {
+              await fetch("/api/auth/logout", { method: "POST" });
+              window.location.href = "/login";
+            }}
+            className="px-2.5 h-8 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-400/35 text-red-200 text-xs font-bold flex items-center gap-1"
+            title="Lock / Logout"
+          >
+            🔒
+          </button>
+
+          <button
             onClick={handleExportVideo}
             disabled={isExporting}
             className="px-3 lg:px-4 h-8 rounded-lg bg-gradient-to-r from-[#F26513] to-[#FF9F1C] hover:opacity-95 disabled:opacity-70 text-white text-[11px] lg:text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-orange-500/25"
