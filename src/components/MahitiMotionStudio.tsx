@@ -260,7 +260,15 @@ export function MahitiMotionStudio() {
     if (!selectedSlide) return;
     const tpl = WIDGET_TEMPLATES.find((t) => t.type === type);
     if (!tpl) return;
+    const slideRange = slideStarts.find((r) => r.id === selectedSlide.id);
+    const localPlayhead = slideRange
+      ? Math.max(0, Math.min(selectedSlide.duration - 1, currentTime - slideRange.start))
+      : 0;
+    const startT = Number(localPlayhead.toFixed(1));
+    const endT = Number(Math.min(selectedSlide.duration, startT + 5).toFixed(1));
     const w = tpl.create(x, y, selectedSlide.duration);
+    w.startTime = startT;
+    w.endTime = Math.max(startT + 1, endT);
     setProject((p) => ({
       ...p,
       slides: p.slides.map((s) =>
@@ -1324,8 +1332,14 @@ export function MahitiMotionStudio() {
                 onPointerCancel={handleCanvasPointerUp}
                 className="w-full h-full block cursor-grab active:cursor-grabbing touch-none"
               />
-              {/* Interactive On-Canvas Widget Move & Resize Handles */}
-              {(selectedSlide?.widgets || []).map((w) => {
+              {/* Interactive On-Canvas Widget Move & Resize Handles (only when visible at currentTime!) */}
+              {(selectedSlide?.widgets || [])
+                .filter((w) => {
+                  const sr = slideStarts.find((r) => r.id === selectedSlide?.id);
+                  const localT = sr ? currentTime - sr.start : currentTime;
+                  return localT >= w.startTime && localT <= w.endTime;
+                })
+                .map((w) => {
                 const isSel = w.id === selectedWidgetId;
                 return (
                   <div
