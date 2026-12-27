@@ -950,7 +950,7 @@ export function MahitiMotionStudio() {
 
       const recorder = new MediaRecorder(combinedStream, {
         mimeType: mime || undefined,
-        videoBitsPerSecond: project.quality === "4k" ? 20_000_000 : 8_000_000,
+        videoBitsPerSecond: project.quality === "4k" ? 35_000_000 : 16_000_000,
       });
 
       const chunks: BlobPart[] = [];
