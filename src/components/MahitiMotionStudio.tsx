@@ -1022,6 +1022,19 @@ export function MahitiMotionStudio() {
                 </button>
               )}
 
+              {/* Quick Snappy Pacing Button */}
+              <button
+                onClick={() =>
+                  setProject((prev) => ({
+                    ...prev,
+                    slides: prev.slides.map((sl) => ({ ...sl, duration: 12 })),
+                  }))
+                }
+                className="w-full py-1.5 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 text-[10px] font-bold flex items-center justify-center gap-1"
+              >
+                ⏱️ Set Fast Engaging Pace (12s / slide)
+              </button>
+
               <input
                 ref={bgmInputRef}
                 type="file"

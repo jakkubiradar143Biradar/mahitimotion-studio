@@ -176,6 +176,31 @@ function drawThemeBackground(
     ctx.restore();
   }
 
+  // Subtle animated ambient floating particles (makes EVERY slide feel alive & cinematic!)
+  if (palette.isDark) {
+    ctx.save();
+    for (let i = 0; i < 18; i++) {
+      const seed = i * 71.3;
+      const px = (Math.sin(seed + localTime * 0.22) * 0.5 + 0.5) * w;
+      const py = h - ((localTime * (22 + (i % 4) * 10) + seed * 19) % (h + 120)) + 60;
+      const pr = (2 + (i % 3) * 1.8) * s;
+      ctx.globalAlpha = 0.16 + Math.abs(Math.sin(localTime * 1.4 + i)) * 0.22;
+      ctx.fillStyle = palette.accent;
+      ctx.beginPath();
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const sheenX = ((localTime * 110 * s) % (w * 1.8)) - w * 0.4;
+    const sheen = ctx.createLinearGradient(sheenX - 180 * s, 0, sheenX + 180 * s, h);
+    sheen.addColorStop(0, "rgba(255,255,255,0)");
+    sheen.addColorStop(0.5, palette.accent + "12");
+    sheen.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+
   // Soft documentary ambient glow
   const glow = ctx.createRadialGradient(w * 0.22, h * 0.4, 20, w * 0.22, h * 0.4, w * 0.52);
   glow.addColorStop(0, palette.accent + "1E");
@@ -230,11 +255,13 @@ function drawWatermarkAndChapter(
     const label = `${String(slideIdx + 1).padStart(2, "0")} / ${String(slideTotal).padStart(2, "0")}`;
     const px = w - 68 * s;
     const py = 64 * s;
-    ctx.font = `700 ${20 * s}px 'Space Grotesk', 'Inter', monospace`;
+    ctx.font = `800 ${21 * s}px 'Space Grotesk', 'Inter', monospace`;
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = palette.textMuted;
-    ctx.globalAlpha = 0.75;
+    ctx.shadowColor = "rgba(0,0,0,0.65)";
+    ctx.shadowBlur = 10 * s;
+    ctx.fillStyle = palette.isDark ? "#F8FAFC" : palette.textPrimary;
+    ctx.globalAlpha = 0.88;
     ctx.fillText(label, px, py);
     ctx.restore();
   }
@@ -1237,20 +1264,32 @@ export function renderMotionFrame(
 
     drawAnimatedElement(ctx, localTime, slide.duration, 0.12, speed, slide.transition, s, () => {
       const capX = 86 * s;
-      const capY = height - (isLand ? 255 : 320) * s;
+      const capY = height - (isLand ? 310 : 390) * s;
       ctx.fillStyle = palette.accent;
-      ctx.fillRect(capX, capY, 10 * s, 145 * s);
+      ctx.fillRect(capX, capY, 10 * s, 152 * s);
+
+      if (slide.kicker) {
+        ctx.fillStyle = palette.accent;
+        ctx.font = `800 ${(isLand ? 24 : 22) * s}px 'Inter', 'Noto Sans Kannada', sans-serif`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(slide.kicker, capX + 34 * s, capY);
+      }
 
       ctx.fillStyle = "#FFFFFF";
-      ctx.font = `800 ${(isLand ? 74 : 62) * hScale * s}px ${font}`;
+      ctx.font = `800 ${(isLand ? 70 : 58) * hScale * s}px ${font}`;
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
-      ctx.fillText(slide.headline, capX + 34 * s, capY + 6 * s, width - 200 * s);
+      ctx.fillText(slide.headline, capX + 34 * s, capY + 34 * s, width - 200 * s);
 
-      ctx.fillStyle = "rgba(255,255,255,0.88)";
-      ctx.font = `600 ${(isLand ? 36 : 32) * bScale * s}px ${font}`;
-      ctx.fillText(slide.subtitle || slide.kicker, capX + 34 * s, capY + 98 * s, width - 200 * s);
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.font = `600 ${(isLand ? 32 : 28) * bScale * s}px ${font}`;
+      ctx.fillText(slide.subtitle || "", capX + 34 * s, capY + 116 * s, width - 200 * s);
     });
+
+    if (slide.captionText) {
+      drawKeywordCaption(ctx, slide.captionText, width, height, s, font, localTime);
+    }
 
     if (project.showProgressBar !== false) {
       ctx.fillStyle = "rgba(255,255,255,0.18)";
@@ -1261,8 +1300,8 @@ export function renderMotionFrame(
     return;
   }
 
-  // Dark Theme feathered blend photo behind right column
-  if (slide.layout === "photo" && palette.isDark && isLand) {
+  const hasExplicitFrame = Boolean(slide.mediaFrame && slide.mediaFrame !== "whiteCard");
+  if (slide.layout === "photo" && palette.isDark && isLand && !hasExplicitFrame) {
     const ms = getMediaSource();
     if (ms) {
       ctx.save();
@@ -1334,7 +1373,7 @@ export function renderMotionFrame(
   const leftX = isLand ? 96 * s : 72 * s;
   const align = slide.textAlign || (isLand ? "left" : "center");
   const textX = align === "center" ? (isLand ? leftX + 380 * s : width / 2) : align === "right" ? (isLand ? leftX + 760 * s : width - 72 * s) : leftX;
-  const colMaxW = isLand ? (slide.layout === "comparison" ? width - 192 * s : 780 * s) : width - 144 * s;
+  const colMaxW = isLand ? (slide.layout === "comparison" ? width - 192 * s : 720 * s) : width - 144 * s;
   let cursorY = isLand ? 225 * s : 200 * s;
 
   // Odometer slide
@@ -1463,7 +1502,7 @@ export function renderMotionFrame(
       cursorY += (isLand ? 84 : 74) * s;
     }
 
-    if (slide.pillText && slide.pillStyle !== "none") {
+    if (slide.pillText && slide.pillStyle !== "none" && slide.layout !== "subscribeCta") {
       drawAnimatedElement(ctx, localTime, slide.duration, 0.6, speed, slide.transition, s, () => {
         drawPillBadge(ctx, slide.pillText, slide.pillStyle, align === "center" ? textX : leftX, cursorY, s, palette, font, align === "center");
       });
@@ -1771,26 +1810,43 @@ export function renderMotionFrame(
         ctx.lineTo(gx + gw, gy + gh);
         ctx.stroke();
 
+        const samplePts = [
+          [0, 0.16],
+          [0.18, 0.25],
+          [0.36, 0.22],
+          [0.54, 0.42],
+          [0.72, 0.56],
+          [0.88, 0.62],
+          [1, 0.72],
+        ];
+        const drawCount = Math.max(1, e * (samplePts.length - 1));
+        const fullIdx = Math.floor(drawCount);
+        const frac = drawCount - fullIdx;
         ctx.strokeStyle = "#F5C518";
         ctx.lineWidth = 7 * s;
         ctx.lineCap = "round";
+        ctx.lineJoin = "round";
         ctx.beginPath();
-        ctx.moveTo(gx, gy + gh * 0.16);
-        const endX = gx + gw * e;
-        ctx.bezierCurveTo(
-          gx + gw * 0.28,
-          gy + gh * 0.24,
-          gx + gw * 0.55,
-          gy + gh * 0.58,
-          endX,
-          gy + gh * 0.44 + (1 - e) * 20 * s
-        );
+        let tipX = gx + gw * samplePts[0][0];
+        let tipY = gy + gh * (1 - samplePts[0][1]);
+        ctx.moveTo(tipX, tipY);
+        for (let k = 1; k <= fullIdx && k < samplePts.length; k++) {
+          tipX = gx + gw * samplePts[k][0];
+          tipY = gy + gh * (1 - samplePts[k][1]);
+          ctx.lineTo(tipX, tipY);
+        }
+        if (fullIdx + 1 < samplePts.length && frac > 0) {
+          const p0 = samplePts[fullIdx];
+          const p1 = samplePts[fullIdx + 1];
+          tipX = gx + gw * (p0[0] + (p1[0] - p0[0]) * frac);
+          tipY = gy + gh * (1 - (p0[1] + (p1[1] - p0[1]) * frac));
+          ctx.lineTo(tipX, tipY);
+        }
         ctx.stroke();
 
-        // Highlight keyframe dot at tip
         ctx.fillStyle = "#10B981";
         ctx.beginPath();
-        ctx.arc(endX, gy + gh * 0.44 + (1 - e) * 20 * s, 11 * s, 0, Math.PI * 2);
+        ctx.arc(tipX, tipY, 11 * s, 0, Math.PI * 2);
         ctx.fill();
       });
     } else if (slide.layout === "blueprintFlow") {
@@ -1865,11 +1921,11 @@ export function renderMotionFrame(
         ctx.save();
         ctx.translate(cx, cy + 28 * s);
         ctx.scale(pulse, pulse);
-        roundRect(ctx, -190 * s, -48 * s, 380 * s, 96 * s, 48 * s);
-        ctx.fillStyle = palette.alert;
+        roundRect(ctx, -200 * s, -48 * s, 400 * s, 96 * s, 48 * s);
+        ctx.fillStyle = "#E50914";
         ctx.fill();
         ctx.fillStyle = "#FFFFFF";
-        ctx.font = `800 ${32 * s}px 'Inter', sans-serif`;
+        ctx.font = `800 ${30 * s}px 'Inter', sans-serif`;
         ctx.fillText(slide.pillText || "SUBSCRIBE NOW", 0, 2 * s);
         ctx.restore();
 
