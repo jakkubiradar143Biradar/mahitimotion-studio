@@ -970,6 +970,27 @@ export function MahitiMotionStudio() {
       )}
       {project.bgmUrl && <audio ref={bgmRef} src={project.bgmUrl} loop />}
       <video ref={slideVideoRef} muted loop playsInline className="hidden" />
+      <input
+        ref={mediaInputRef}
+        type="file"
+        accept="image/*,video/*"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f && selectedSlide) {
+            const url = URL.createObjectURL(f);
+            const isVideo = f.type.startsWith("video/");
+            updateSlide(selectedSlide.id, {
+              mediaUrl: url,
+              mediaType: isVideo ? "video" : "image",
+              mediaFileName: f.name,
+              layout: "fullPhoto",
+              mediaFrame: "fullBleed",
+            });
+          }
+          e.currentTarget.value = "";
+        }}
+      />
 
       {/* Top Clean Studio Bar (Mobile Responsive!) */}
       <header className="min-h-14 border-b border-white/10 bg-[#13151b] px-3 lg:px-4 py-2 lg:py-0 flex flex-wrap items-center justify-between gap-2 shrink-0">
@@ -1055,6 +1076,24 @@ export function MahitiMotionStudio() {
             title="Show/Hide Right Widgets Panel"
           >
             Right ◨
+          </button>
+
+          <button
+            onClick={() => {
+              if (!selectedSlide) return;
+              updateSlide(selectedSlide.id, {
+                kicker: "",
+                headline: "",
+                subtitle: "",
+                pillText: "",
+                captionText: "",
+                points: [],
+              });
+            }}
+            className="px-2 h-8 rounded-lg bg-white/5 hover:bg-white/15 border border-white/15 text-[10px] font-bold text-gray-200 flex items-center gap-1"
+            title="Clear all default text from current background"
+          >
+            🧹 Clear Text
           </button>
 
           <button
