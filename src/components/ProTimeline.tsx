@@ -189,9 +189,9 @@ export default function ProTimeline({
   void onReorderWidgetLayer;
 
   return (
-    <section className="h-[320px] border-t border-white/10 bg-[#101218] flex flex-col shrink-0 select-none">
+    <section className="h-[210px] sm:h-[280px] lg:h-[320px] border-t border-white/10 bg-[#101218] flex flex-col shrink-0 select-none">
       {/* Toolbar */}
-      <div className="h-10 px-3 border-b border-white/10 bg-[#14171f] flex items-center justify-between gap-2 shrink-0">
+      <div className="h-10 px-2 sm:px-3 border-b border-white/10 bg-[#14171f] flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 overflow-x-auto">
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => {
@@ -331,7 +331,7 @@ export default function ProTimeline({
       </div>
 
       {/* Scrollable Multi-Track Timeline */}
-      <div ref={trackScrollRef} className="flex-1 overflow-x-auto overflow-y-hidden relative">
+      <div ref={trackScrollRef} className="flex-1 overflow-x-auto overflow-y-hidden relative touch-pan-x">
         <div style={{ width: `${timelineWidth}px` }} className="relative h-full flex flex-col">
           {/* Time Ruler */}
           <div
