@@ -434,6 +434,7 @@ export default function ProTimeline({
                         onSelectSlide(slideId);
                         onSelectWidget(widget.id);
                         const startX = e.clientX;
+                        let startY = e.clientY;
                         const origS = widget.startTime;
                         const origE = widget.endTime;
                         const span = origE - origS;
@@ -442,9 +443,18 @@ export default function ProTimeline({
                             onUp();
                             return;
                           }
+                          // Vertical drag: swap row UP / DOWN every 34px!
+                          const dy = ev.clientY - startY;
+                          if (onMoveWidgetLayer && Math.abs(dy) >= 34) {
+                            onMoveWidgetLayer(slideId, widget.id, dy > 0 ? 1 : -1);
+                            startY = ev.clientY;
+                          }
+                          // Horizontal drag: move timing LEFT / RIGHT
                           const dSec = (ev.clientX - startX) / pxPerSec;
-                          const ns = Math.max(0, Math.min(r.dur - span, Number((origS + dSec).toFixed(1))));
-                          onUpdateWidgetTiming(slideId, widget.id, ns, Number((ns + span).toFixed(1)));
+                          if (Math.abs(dSec) >= 0.1) {
+                            const ns = Math.max(0, Math.min(r.dur - span, Number((origS + dSec).toFixed(1))));
+                            onUpdateWidgetTiming(slideId, widget.id, ns, Number((ns + span).toFixed(1)));
+                          }
                         };
                         const onUp = () => {
                           window.removeEventListener("pointermove", onMove);
