@@ -182,12 +182,14 @@ export function drawSlideWidgets(
     }
 
     if (w.type === "badge") {
-      roundRect(ctx, 0, 0, rect.w, rect.h, rect.h / 2);
-      ctx.fillStyle = bg;
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.28)";
-      ctx.lineWidth = 2 * s;
-      ctx.stroke();
+      if (!w.noBg) {
+        roundRect(ctx, 0, 0, rect.w, rect.h, rect.h / 2);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.28)";
+        ctx.lineWidth = 2 * s;
+        ctx.stroke();
+      }
 
       ctx.fillStyle = fg;
       ctx.font = `800 ${Math.max(16, rect.h * 0.42 * fs)}px ${font}`;
