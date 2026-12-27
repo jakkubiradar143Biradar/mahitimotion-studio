@@ -8,6 +8,7 @@ interface WidgetsPanelProps {
   activeWidgets: SlideWidget[];
   selectedWidgetId: string | null;
   onAddWidget: (type: WidgetType) => void;
+  onAddMediaLayer?: () => void;
   onSelectWidget: (id: string) => void;
   onDeleteWidget: (id: string) => void;
 }
@@ -16,6 +17,7 @@ export default function WidgetsPanel({
   activeWidgets,
   selectedWidgetId,
   onAddWidget,
+  onAddMediaLayer,
   onSelectWidget,
   onDeleteWidget,
 }: WidgetsPanelProps) {
@@ -37,6 +39,16 @@ export default function WidgetsPanel({
 
       {/* Draggable Widgets Grid */}
       <div className="flex-1 overflow-y-auto p-3 space-y-4">
+        {/* KineMaster-style Media Layer Upload (Image / Video on top of Background) */}
+        {onAddMediaLayer && (
+          <button
+            onClick={onAddMediaLayer}
+            className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600/30 to-fuchsia-600/30 hover:from-indigo-600/45 hover:to-fuchsia-600/45 border border-indigo-400/40 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition"
+          >
+            🖼️ / 🎬 + Layer (Image / Video)
+          </button>
+        )}
+
         <div className="grid grid-cols-2 gap-2">
           {WIDGET_TEMPLATES.map((tpl) => (
             <button

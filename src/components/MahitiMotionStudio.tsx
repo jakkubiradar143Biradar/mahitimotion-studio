@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -107,14 +107,14 @@ const LAYOUT_OPTIONS: { id: SlideLayout; label: string; icon: React.ComponentTyp
   { id: "mobileScreen", label: "Mobile 3D", icon: Smartphone },
   { id: "laptopScreen", label: "Laptop 3D", icon: Laptop },
   { id: "fullPhoto", label: "Full Doc", icon: Maximize2 },
-  { id: "checklist", label: "âœ“ Checklist", icon: CheckCircle2 },
+  { id: "checklist", label: "✓ Checklist", icon: CheckCircle2 },
   { id: "numbered", label: "1-2-3 Steps", icon: ListOrdered },
   { id: "timeline", label: "Timeline", icon: GitCommitVertical },
-  { id: "statGrid", label: "Stats 2Ã—2", icon: LayoutGrid },
+  { id: "statGrid", label: "Stats 2×2", icon: LayoutGrid },
   { id: "odometer", label: "Odometer #", icon: Hash },
   { id: "graph", label: "Graph / Chart", icon: BarChart3 },
   { id: "highlightBox", label: "Alert Box", icon: AlertTriangle },
-  { id: "mistakeCard", label: "Mistake âœ•", icon: XCircle },
+  { id: "mistakeCard", label: "Mistake ✕", icon: XCircle },
   { id: "analyticsDash", label: "Analytics", icon: TrendingUp },
   { id: "blueprintFlow", label: "Flow Map", icon: Workflow },
   { id: "vsCompare", label: "VS Compare", icon: Scale },
@@ -634,7 +634,7 @@ export function MahitiMotionStudio() {
     if (!cleaned || project.slides.length === 0) return;
 
     const sentences = cleaned
-      .split(/(?<=[.!?à¥¤])\s+|\n+/)
+      .split(/(?<=[.!?।])\s+|\n+/)
       .map((s) => s.trim())
       .filter((s) => s.length > 2);
     if (sentences.length === 0) return;
@@ -644,7 +644,7 @@ export function MahitiMotionStudio() {
       sent
         .split(/\s+/)
         .map((w, idx, arr) => {
-          const isNum = /[0-9â‚¹%]/.test(w);
+          const isNum = /[0-9₹%]/.test(w);
           const isEngKey = /^[A-Za-z]{3,}/.test(w);
           const isLastPunch = idx === arr.length - 1 && arr.length >= 3;
           return isNum || isEngKey || isLastPunch ? `*${w}*` : w;
@@ -772,7 +772,7 @@ export function MahitiMotionStudio() {
 
   const handleNewProject = () => {
     const freshSlide = createDefaultSlide("photo");
-    freshSlide.kicker = "à²¹à³Šà²¸ à²µà²¿à²¡à²¿à²¯à³‹";
+    freshSlide.kicker = "ಹೊಸ ವಿಡಿಯೋ";
     freshSlide.headline = "à²¨à²¿à²®à³à²® à²¶à³€à²°à³à²·à²¿à²•à³†";
     freshSlide.subtitle = "à²‡à²²à³à²²à²¿à²‚à²¦ à²Žà²¡à²¿à²Ÿà³ à²¶à³à²°à³ à²®à²¾à²¡à²¿";
     const fresh: MotionProject = {
@@ -973,7 +973,7 @@ export function MahitiMotionStudio() {
               Mahiti<span className="text-[#F26513]">Motion</span>
             </div>
             <div className="text-[9px] lg:text-[10px] text-gray-400 hidden sm:block">
-              Kannada Explainer â€¢ ElevenLabs Voice Ready
+              Kannada Explainer • ElevenLabs Voice Ready
             </div>
           </div>
 
@@ -997,12 +997,12 @@ export function MahitiMotionStudio() {
             className="bg-black/50 border border-[#F26513]/60 rounded-lg px-1.5 lg:px-2 py-1 text-[10px] lg:text-[11px] font-bold text-white focus:outline-none cursor-pointer"
             title="Video Frame / Aspect Ratio"
           >
-            <option value="16:9">ðŸ“º 16:9</option>
-            <option value="9:16">ðŸ“± 9:16</option>
-            <option value="1:1">â¬œ 1:1</option>
-            <option value="4:5">ðŸ“² 4:5</option>
+            <option value="16:9">📺 16:9</option>
+            <option value="9:16">📱 9:16</option>
+            <option value="1:1">⬜ 1:1</option>
+            <option value="4:5">📲 4:5</option>
             <option value="4:3">ðŸ–¥ï¸ 4:3</option>
-            <option value="21:9">ðŸŽ¬ 21:9</option>
+            <option value="21:9">🎬 21:9</option>
           </select>
 
           {/* 1080p / 4K */}
@@ -1070,7 +1070,7 @@ export function MahitiMotionStudio() {
             className="px-2.5 h-8 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-400/35 text-red-200 text-xs font-bold flex items-center gap-1"
             title="Lock / Logout"
           >
-            ðŸ”’
+            🔒
           </button>
 
           <button
@@ -1141,7 +1141,7 @@ export function MahitiMotionStudio() {
               mobileTab === "audio" ? "block" : "hidden lg:block"
             }`}
           >
-            {/* Single Global Theme Style Button */}
+            {/* Single Background Button (renamed from Global Theme Style) */}
             <button
               onClick={() => setShowThemeModal(true)}
               className="w-full py-2.5 px-3 rounded-xl border border-white/15 bg-gradient-to-r from-[#1c1f29] to-[#161820] hover:border-[#F26513] flex items-center justify-between gap-2 transition shadow-md"
@@ -1157,16 +1157,14 @@ export function MahitiMotionStudio() {
                 />
                 <div className="text-left min-w-0">
                   <div className="text-[11px] font-extrabold text-white truncate">
-                    ðŸŽ¨ Global Theme Style
+                    🎨 Background
                   </div>
                   <div className="text-[9px] text-gray-400 truncate">
-                    {project.customBgFileName
-                      ? `Custom BG: ${project.customBgFileName}`
-                      : THEME_PALETTES[project.theme].label}
+                    {project.slides.length} BG • {fmtTime(totalDuration)} Total
                   </div>
                 </div>
               </div>
-              <span className="text-[10px] font-bold text-[#F26513] shrink-0">Change â–¾</span>
+              <span className="text-[10px] font-bold text-[#F26513] shrink-0">Open ▾</span>
             </button>
 
             {/* Ready Video Presets (10-Min Motivation + 5-Min LIC HFL + Blank) */}
@@ -1181,7 +1179,7 @@ export function MahitiMotionStudio() {
                 }}
                 className="w-full py-1.5 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-[10px] font-extrabold"
               >
-                ðŸ”¥ 10-Min Motivation Documentary
+                🔥 10-Min Motivation Documentary
               </button>
               <div className="grid grid-cols-2 gap-1.5">
                 <button
@@ -1194,7 +1192,7 @@ export function MahitiMotionStudio() {
                   }}
                   className="py-1.5 px-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 text-[10px] font-bold"
                 >
-                  ðŸŽ¬ LIC HFL 5-Min
+                  🎬 LIC HFL 5-Min
                 </button>
                 <button
                   onClick={() => {
@@ -1206,7 +1204,7 @@ export function MahitiMotionStudio() {
                   }}
                   className="py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-[10px] font-bold"
                 >
-                  âœ¨ Blank Demo
+                  ✨ Blank Demo
                 </button>
               </div>
             </div>
@@ -1306,7 +1304,7 @@ export function MahitiMotionStudio() {
                   onClick={handleAutoSyncToVoice}
                   className="w-full py-1.5 px-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-[10px] font-extrabold flex items-center justify-center gap-1"
                 >
-                  âš¡ Auto-Sync All Slides to Voice Length
+                  ⚡ Auto-Sync All Slides to Voice Length
                 </button>
               )}
 
@@ -1340,8 +1338,8 @@ export function MahitiMotionStudio() {
                   className="w-full py-1.5 px-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-black text-[10px] font-extrabold"
                 >
                   {scriptDone
-                    ? "âœ… Subtitles & Timing Applied!"
-                    : "âœ¨ Auto-Generate Subtitles (All Slides)"}
+                    ? "✅ Subtitles & Timing Applied!"
+                    : "✨ Auto-Generate Subtitles (All Slides)"}
                 </button>
               </div>
 
@@ -1360,7 +1358,7 @@ export function MahitiMotionStudio() {
                 className="w-full py-1.5 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-[11px] font-medium flex items-center justify-center gap-1.5"
               >
                 <Music className="w-3 h-3" />
-                {project.bgmFileName ? `ðŸŽµ ${project.bgmFileName.slice(0, 20)}` : "+ Soft Background Music"}
+                {project.bgmFileName ? `🎵 ${project.bgmFileName.slice(0, 20)}` : "+ Soft Background Music"}
               </button>
             </div>
           </div>
@@ -1373,7 +1371,7 @@ export function MahitiMotionStudio() {
           >
             <div className="flex items-center justify-between mb-1">
               <span className="text-[11px] font-bold text-gray-300 uppercase">
-                Slides ({project.slides.length}) â€¢ {fmtTime(totalDuration)}
+                Slides ({project.slides.length}) • {fmtTime(totalDuration)}
               </span>
               <button
                 onClick={() => addSlide("photo")}
@@ -1399,10 +1397,10 @@ export function MahitiMotionStudio() {
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="text-[10px] font-bold text-gray-400">
-                      #{idx + 1} â€¢ {sl.layout.toUpperCase()}
+                      #{idx + 1} • {sl.layout.toUpperCase()}
                     </span>
                     <span className="text-[10px] font-mono text-[#B6E62E]">
-                      {fmtTime(meta.start)}â€“{fmtTime(meta.end)}
+                      {fmtTime(meta.start)}–{fmtTime(meta.end)}
                     </span>
                   </div>
                   <div className="text-xs font-bold text-white truncate">
@@ -1529,7 +1527,7 @@ export function MahitiMotionStudio() {
                     {isSel && (
                       <>
                         <div className="absolute -top-5 left-0 px-1.5 py-0.5 rounded bg-[#F5C518] text-black text-[9px] font-extrabold whitespace-nowrap">
-                          {w.title || w.type} â€¢ {w.startTime.toFixed(1)}sâ€“{w.endTime.toFixed(1)}s
+                          {w.title || w.type} • {w.startTime.toFixed(1)}s–{w.endTime.toFixed(1)}s
                         </div>
                         <button
                           onPointerDown={(e) => handleWidgetDragStart(e, w, "resize")}
@@ -1618,6 +1616,7 @@ export function MahitiMotionStudio() {
             activeWidgets={selectedSlide?.widgets || []}
             selectedWidgetId={selectedWidgetId}
             onAddWidget={(type) => addWidget(type, 0.5, 0.5)}
+            onAddMediaLayer={() => mediaInputRef.current?.click()}
             onSelectWidget={(id) => {
               setSelectedWidgetId(id);
               setMobileTab("slides");
@@ -1627,12 +1626,12 @@ export function MahitiMotionStudio() {
         </aside>
       </div>
 
-      {/* Global Theme Style Modal */}
+      {/* Background & Video Length Modal */}
       {showThemeModal && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#13151b] border border-white/15 p-5 shadow-2xl space-y-4">
+          <div className="w-full max-w-lg rounded-2xl bg-[#13151b] border border-white/15 p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-white">ðŸŽ¨ Global Theme Style</h3>
+              <h3 className="text-sm font-extrabold text-white">🎨 Background &amp; Video Length</h3>
               <button
                 onClick={() => setShowThemeModal(false)}
                 className="text-gray-400 hover:text-white"
@@ -1641,13 +1640,111 @@ export function MahitiMotionStudio() {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1">
+            {/* 1. Total Video Length Selector */}
+            <div className="p-3 rounded-xl bg-black/35 border border-white/10 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-amber-300">
+                  ⏱ Total Video Length
+                </span>
+                <span className="text-[10px] font-mono text-gray-300">
+                  Current: {fmtTime(totalDuration)}
+                </span>
+              </div>
+              <div className="grid grid-cols-6 gap-1.5">
+                {[
+                  { label: "15s", sec: 15 },
+                  { label: "30s", sec: 30 },
+                  { label: "60s", sec: 60 },
+                  { label: "2m", sec: 120 },
+                  { label: "5m", sec: 300 },
+                  { label: "10m", sec: 600 },
+                ].map((preset) => (
+                  <button
+                    key={preset.sec}
+                    onClick={() => {
+                      const count = Math.max(1, project.slides.length);
+                      const each = Math.max(2, Number((preset.sec / count).toFixed(1)));
+                      setProject((p) => ({
+                        ...p,
+                        slides: p.slides.map((s) => ({ ...s, duration: each })),
+                      }));
+                    }}
+                    className={`py-1.5 rounded-lg border text-[10px] font-extrabold transition ${
+                      Math.abs(totalDuration - preset.sec) < 2
+                        ? "bg-[#F26513] border-[#F26513] text-white"
+                        : "bg-black/40 border-white/10 text-gray-300 hover:border-white/30"
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 2. Multiple Backgrounds + Individual Duration */}
+            <div className="p-3 rounded-xl bg-black/35 border border-white/10 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-white">
+                  Multiple Backgrounds ({project.slides.length})
+                </span>
+                <button
+                  onClick={() => {
+                    const ns = createDefaultSlide("photo");
+                    ns.duration = 5;
+                    setProject((p) => ({ ...p, slides: [...p.slides, ns] }));
+                    setSelectedSlideId(ns.id);
+                  }}
+                  className="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold"
+                >
+                  + Add BG
+                </button>
+              </div>
+              <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                {project.slides.map((sl, idx) => (
+                  <div
+                    key={sl.id}
+                    className={`flex items-center justify-between gap-2 p-2 rounded-lg border ${
+                      sl.id === selectedSlideId
+                        ? "bg-[#F26513]/15 border-[#F26513]"
+                        : "bg-black/40 border-white/10"
+                    }`}
+                  >
+                    <button
+                      onClick={() => setSelectedSlideId(sl.id)}
+                      className="text-left flex-1 min-w-0"
+                    >
+                      <div className="text-[10px] font-bold text-white truncate">
+                        BG {idx + 1}: {sl.headline || sl.kicker || "Background"}
+                      </div>
+                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <input
+                        type="number"
+                        min={1}
+                        max={300}
+                        step={0.5}
+                        value={sl.duration}
+                        onChange={(e) =>
+                          updateSlide(sl.id, {
+                            duration: Math.max(1, parseFloat(e.target.value) || 5),
+                          })
+                        }
+                        className="w-14 rounded bg-black/60 border border-white/20 px-1.5 py-0.5 text-[10px] text-center font-mono"
+                      />
+                      <span className="text-[9px] text-gray-400">s</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 3. Theme Palettes */}
+            <div className="grid grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1">
               {Object.values(THEME_PALETTES).map((tp) => (
                 <button
                   key={tp.id}
                   onClick={() => {
                     setProject((p) => ({ ...p, theme: tp.id }));
-                    setShowThemeModal(false);
                   }}
                   className={`p-2.5 rounded-xl border text-left transition ${
                     project.theme === tp.id
@@ -1711,7 +1808,7 @@ export function MahitiMotionStudio() {
                 >
                   {project.customBgFileName
                     ? `BG: ${project.customBgFileName}`
-                    : "ðŸ“¤ Upload Custom BG Image"}
+                    : "📤 Upload Custom BG Image"}
                 </button>
                 {project.customBgImageUrl && (
                   <button
@@ -1783,7 +1880,7 @@ export function MahitiMotionStudio() {
                     >
                       <div className="text-xs font-bold text-white truncate">{d.name}</div>
                       <div className="text-[10px] text-gray-400">
-                        {d.slides.length} slides â€¢ {new Date(d.updatedAt).toLocaleString()}
+                        {d.slides.length} slides • {new Date(d.updatedAt).toLocaleString()}
                       </div>
                     </button>
                     <button
