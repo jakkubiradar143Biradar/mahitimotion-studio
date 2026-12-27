@@ -95,15 +95,22 @@ export default function BackgroundSidebar({
   };
 
   const handleApplyReadymadeTheme = (theme: MotionTheme) => {
+    const sl = createDefaultSlide("photo");
+    sl.id = `bg-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+    sl.duration = 5;
+    sl.themeOverride = theme;
+    sl.headline = "";
+    sl.kicker = "";
+    sl.subtitle = "";
+    sl.pillText = "";
+    sl.captionText = "";
+    sl.points = [];
+    sl.widgets = [];
     onUpdateProject((p) => ({
       ...p,
-      theme,
-      customBgImageUrl: null,
-      customBgFileName: null,
+      slides: [...p.slides, sl],
     }));
-    if (selectedSlide) {
-      onUpdateSlide(selectedSlide.id, { themeOverride: theme });
-    }
+    onSelectSlide(sl.id);
   };
 
   const handleAddBlankBg = () => {
@@ -255,8 +262,14 @@ export default function BackgroundSidebar({
                     return (
                       <button
                         key={tp.id}
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData("application/mahiti-bg", tp.id);
+                          e.dataTransfer.effectAllowed = "copy";
+                        }}
                         onClick={() => handleApplyReadymadeTheme(tp.id)}
-                        className={`relative h-12 rounded-lg border overflow-hidden text-left transition ${
+                        title="Click or Drag to add as new Background clip"
+                        className={`relative h-12 rounded-lg border overflow-hidden text-left transition cursor-grab active:cursor-grabbing ${
                           active
                             ? "border-[#F26513] ring-1 ring-[#F26513]"
                             : "border-white/10 hover:border-white/30"
