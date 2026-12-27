@@ -1514,6 +1514,43 @@ export function MahitiMotionStudio() {
             return { ...p, slides: next };
           });
         }}
+        onSplitWidget={(slideId, widgetId, splitLocal) => {
+          setProject((p) => ({
+            ...p,
+            slides: p.slides.map((s) => {
+              if (s.id !== slideId) return s;
+              const list = s.widgets || [];
+              const idx = list.findIndex((w) => w.id === widgetId);
+              if (idx === -1) return s;
+              const orig = list[idx];
+              if (splitLocal <= orig.startTime + 0.2 || splitLocal >= orig.endTime - 0.2) return s;
+              const part1: SlideWidget = { ...orig, endTime: splitLocal };
+              const part2: SlideWidget = {
+                ...orig,
+                id: `w-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                startTime: splitLocal,
+              };
+              const next = [...list];
+              next.splice(idx, 1, part1, part2);
+              return { ...s, widgets: next };
+            }),
+          }));
+        }}
+        onUpdateWidgetTiming={(slideId, widgetId, startTime, endTime) => {
+          setProject((p) => ({
+            ...p,
+            slides: p.slides.map((s) =>
+              s.id !== slideId
+                ? s
+                : {
+                    ...s,
+                    widgets: (s.widgets || []).map((w) =>
+                      w.id === widgetId ? { ...w, startTime, endTime } : w
+                    ),
+                  }
+            ),
+          }));
+        }}
         onResizeSlideDuration={(slideId, newDuration) =>
           updateSlide(slideId, { duration: newDuration })
         }

@@ -36,6 +36,8 @@ interface ProTimelineProps {
   onSelectWidget: (id: string) => void;
   onAddBlankBg: () => void;
   onSplitSlide: (slideId: string, splitLocalTime: number) => void;
+  onSplitWidget?: (slideId: string, widgetId: string, splitLocalTime: number) => void;
+  onUpdateWidgetTiming?: (slideId: string, widgetId: string, startTime: number, endTime: number) => void;
   onResizeSlideDuration?: (slideId: string, newDuration: number) => void;
   onDuplicateSlide: (sl: MotionSlide) => void;
   onDeleteSlide: (id: string) => void;
@@ -56,6 +58,8 @@ export default function ProTimeline({
   onSelectWidget,
   onAddBlankBg,
   onSplitSlide,
+  onSplitWidget,
+  onUpdateWidgetTiming,
   onResizeSlideDuration,
   onDuplicateSlide,
   onDeleteSlide,
@@ -127,13 +131,29 @@ export default function ProTimeline({
   }, [slideRanges]);
 
   return (
-    <section className="h-[196px] border-t border-white/10 bg-[#101218] flex flex-col shrink-0 select-none">
+    <section className="h-[260px] border-t border-white/10 bg-[#101218] flex flex-col shrink-0 select-none">
       {/* VEED-style Toolbar */}
       <div className="h-10 px-3 border-b border-white/10 bg-[#14171f] flex items-center justify-between gap-2 shrink-0">
         {/* Left: Edit Tools */}
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => {
+              // If a layer/widget is selected, Split ONLY that layer at the playhead!
+              if (selectedWidgetId && onSplitWidget) {
+                const target = allWidgets.find((x) => x.widget.id === selectedWidgetId);
+                if (target) {
+                  const r = slideRanges.find((sr) => sr.slide.id === target.slideId);
+                  if (r) {
+                    const local = currentTime - r.start;
+                    const splitAt =
+                      local > target.widget.startTime + 0.3 && local < target.widget.endTime - 0.3
+                        ? local
+                        : (target.widget.startTime + target.widget.endTime) / 2;
+                    onSplitWidget(target.slideId, target.widget.id, Number(splitAt.toFixed(1)));
+                    return;
+                  }
+                }
+              }
               if (!currentSlideRange) return;
               const local = currentTime - currentSlideRange.start;
               if (local > 0.5 && local < currentSlideRange.dur - 0.5) {
@@ -146,10 +166,10 @@ export default function ProTimeline({
               }
             }}
             className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] font-bold text-gray-200 flex items-center gap-1 transition"
-            title="Split Background at Playhead"
+            title={selectedWidgetId ? "Split selected layer ONLY at playhead" : "Split Background at playhead"}
           >
             <Scissors className="w-3.5 h-3.5 text-[#F26513]" />
-            Split
+            {selectedWidgetId ? "Split Layer" : "Split"}
           </button>
 
           <button
@@ -367,16 +387,65 @@ export default function ProTimeline({
                         onSelectSlide(slideId);
                         onSelectWidget(widget.id);
                       }}
+                      onPointerDown={(e) => {
+                        if (!onUpdateWidgetTiming) return;
+                        const r = slideRanges.find((sr) => sr.slide.id === slideId);
+                        if (!r) return;
+                        onSelectSlide(slideId);
+                        onSelectWidget(widget.id);
+                        const startX = e.clientX;
+                        const origS = widget.startTime;
+                        const origE = widget.endTime;
+                        const span = origE - origS;
+                        const onMove = (ev: PointerEvent) => {
+                          const dSec = (ev.clientX - startX) / pxPerSec;
+                          const ns = Math.max(0, Math.min(r.dur - span, Number((origS + dSec).toFixed(1))));
+                          onUpdateWidgetTiming(slideId, widget.id, ns, Number((ns + span).toFixed(1)));
+                        };
+                        const onUp = () => {
+                          window.removeEventListener("pointermove", onMove);
+                          window.removeEventListener("pointerup", onUp);
+                        };
+                        window.addEventListener("pointermove", onMove);
+                        window.addEventListener("pointerup", onUp);
+                      }}
                       style={{
                         left: `${globalStart * pxPerSec}px`,
                         width: `${widthPx}px`,
                         backgroundColor: `${color}30`,
                         borderColor: isSel ? "#F5C518" : color,
                       }}
-                      className={`absolute h-[28px] rounded-md border-2 px-2 flex items-center gap-1.5 cursor-pointer overflow-hidden transition ${
+                      className={`absolute h-[30px] rounded-md border-2 px-3 flex items-center gap-1.5 cursor-grab active:cursor-grabbing overflow-hidden transition ${
                         isSel ? "shadow-[0_0_10px_rgba(245,197,24,0.45)]" : "hover:brightness-125"
                       }`}
                     >
+                      {/* Left trim handle */}
+                      {onUpdateWidgetTiming && (
+                        <div
+                          onPointerDown={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            onSelectSlide(slideId);
+                            onSelectWidget(widget.id);
+                            const startX = e.clientX;
+                            const origS = widget.startTime;
+                            const origE = widget.endTime;
+                            const onMove = (ev: PointerEvent) => {
+                              const dSec = (ev.clientX - startX) / pxPerSec;
+                              const ns = Math.max(0, Math.min(origE - 0.3, Number((origS + dSec).toFixed(1))));
+                              onUpdateWidgetTiming(slideId, widget.id, ns, origE);
+                            };
+                            const onUp = () => {
+                              window.removeEventListener("pointermove", onMove);
+                              window.removeEventListener("pointerup", onUp);
+                            };
+                            window.addEventListener("pointermove", onMove);
+                            window.addEventListener("pointerup", onUp);
+                          }}
+                          title="Drag to trim start"
+                          className="absolute left-0 top-0 bottom-0 w-2 bg-[#F5C518]/80 hover:bg-[#F5C518] cursor-ew-resize"
+                        />
+                      )}
                       <span className="text-[10px] font-extrabold text-white/60 shrink-0">
                         L{rowIdx + 1}
                       </span>
@@ -384,6 +453,35 @@ export default function ProTimeline({
                       <span className="text-[10px] font-bold text-white truncate">
                         {widget.title || tpl?.label}
                       </span>
+                      {/* Right trim handle */}
+                      {onUpdateWidgetTiming && (
+                        <div
+                          onPointerDown={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            const r = slideRanges.find((sr) => sr.slide.id === slideId);
+                            if (!r) return;
+                            onSelectSlide(slideId);
+                            onSelectWidget(widget.id);
+                            const startX = e.clientX;
+                            const origS = widget.startTime;
+                            const origE = widget.endTime;
+                            const onMove = (ev: PointerEvent) => {
+                              const dSec = (ev.clientX - startX) / pxPerSec;
+                              const ne = Math.max(origS + 0.3, Math.min(r.dur, Number((origE + dSec).toFixed(1))));
+                              onUpdateWidgetTiming(slideId, widget.id, origS, ne);
+                            };
+                            const onUp = () => {
+                              window.removeEventListener("pointermove", onMove);
+                              window.removeEventListener("pointerup", onUp);
+                            };
+                            window.addEventListener("pointermove", onMove);
+                            window.addEventListener("pointerup", onUp);
+                          }}
+                          title="Drag to trim end"
+                          className="absolute right-0 top-0 bottom-0 w-2 bg-[#F5C518]/80 hover:bg-[#F5C518] cursor-ew-resize"
+                        />
+                      )}
                     </div>
                   </div>
                 );
