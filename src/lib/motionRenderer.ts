@@ -262,21 +262,10 @@ function drawWatermarkAndChapter(
     ctx.restore();
   }
 
-  if (showChapter) {
-    ctx.save();
-    const label = `${String(slideIdx + 1).padStart(2, "0")} / ${String(slideTotal).padStart(2, "0")}`;
-    const px = w - 68 * s;
-    const py = 64 * s;
-    ctx.font = `800 ${21 * s}px 'Space Grotesk', 'Inter', monospace`;
-    ctx.textAlign = "right";
-    ctx.textBaseline = "middle";
-    ctx.shadowColor = "rgba(0,0,0,0.65)";
-    ctx.shadowBlur = 10 * s;
-    ctx.fillStyle = palette.isDark ? "#F8FAFC" : palette.textPrimary;
-    ctx.globalAlpha = 0.88;
-    ctx.fillText(label, px, py);
-    ctx.restore();
-  }
+  // Top-right 01/02 counter intentionally hidden for clean backgrounds
+  void showChapter;
+  void slideIdx;
+  void slideTotal;
 }
 
 let _useFullBlur = false;
@@ -671,6 +660,9 @@ function drawStyledMediaFrame(
   mediaOffsetX = 0,
   mediaOffsetY = 0
 ) {
+  // Keep background 100% clean when no photo/video is uploaded
+  if (!mediaSource) return;
+
   const drawInnerMedia = (ix: number, iy: number, iw: number, ih: number) => {
     if (mediaSource) {
       drawCoverImage(ctx, mediaSource.el, mediaSource.sw, mediaSource.sh, ix, iy, iw, ih, motion, progress);
