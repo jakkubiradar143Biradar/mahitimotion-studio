@@ -1002,6 +1002,24 @@ export function MahitiMotionStudio() {
       {project.bgmUrl && <audio ref={bgmRef} src={project.bgmUrl} loop />}
       <video ref={slideVideoRef} muted loop playsInline className="hidden" />
       <input
+        ref={voiceInputRef}
+        type="file"
+        accept="audio/*"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) {
+            const url = URL.createObjectURL(f);
+            setProject((p) => ({
+              ...p,
+              voiceUrl: url,
+              voiceFileName: f.name,
+            }));
+          }
+          e.currentTarget.value = "";
+        }}
+      />
+      <input
         ref={mediaInputRef}
         type="file"
         accept="image/*,video/*"
@@ -1460,6 +1478,7 @@ export function MahitiMotionStudio() {
             selectedWidgetId={selectedWidgetId}
             onAddWidget={(type) => addWidget(type, 0.5, 0.5)}
             onAddMediaLayer={() => mediaInputRef.current?.click()}
+            onAddAudioLayer={() => voiceInputRef.current?.click()}
             onSelectWidget={(id) => {
               setSelectedWidgetId(id);
               setMobileTab("slides");

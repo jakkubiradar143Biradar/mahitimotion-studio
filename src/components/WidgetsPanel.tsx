@@ -9,6 +9,7 @@ interface WidgetsPanelProps {
   selectedWidgetId: string | null;
   onAddWidget: (type: WidgetType) => void;
   onAddMediaLayer?: () => void;
+  onAddAudioLayer?: () => void;
   onSelectWidget: (id: string) => void;
   onDeleteWidget: (id: string) => void;
 }
@@ -18,6 +19,7 @@ export default function WidgetsPanel({
   selectedWidgetId,
   onAddWidget,
   onAddMediaLayer,
+  onAddAudioLayer,
   onSelectWidget,
   onDeleteWidget,
 }: WidgetsPanelProps) {
@@ -46,6 +48,14 @@ export default function WidgetsPanel({
             className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600/30 to-fuchsia-600/30 hover:from-indigo-600/45 hover:to-fuchsia-600/45 border border-indigo-400/40 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition"
           >
             🖼️ / 🎬 + Layer (Image / Video)
+          </button>
+        )}
+        {onAddAudioLayer && (
+          <button
+            onClick={onAddAudioLayer}
+            className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-600/25 to-teal-600/25 hover:from-emerald-600/40 hover:to-teal-600/40 border border-emerald-400/40 text-emerald-100 text-xs font-extrabold flex items-center justify-center gap-2 transition"
+          >
+            🎵 + Audio Layer (Voice / Music)
           </button>
         )}
 

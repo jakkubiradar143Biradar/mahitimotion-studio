@@ -571,6 +571,26 @@ export default function ProTimeline({
             )}
           </div>
 
+          {/* Dedicated Audio Track (Voice / Music) */}
+          {project.voiceUrl && (
+            <div className="h-[34px] relative flex items-center border-t border-white/10 bg-[#0b1713] shrink-0">
+              <div className="sticky left-0 z-30 w-7 h-full bg-[#0b1713] border-r border-white/10 flex items-center justify-center text-[9px] font-extrabold text-emerald-400 select-none">
+                🎵
+              </div>
+              <div
+                style={{
+                  left: `${GUTTER}px`,
+                  width: `${Math.max(80, safeTotal * pxPerSec - 2)}px`,
+                }}
+                className="absolute h-[24px] rounded-md bg-emerald-500/25 border border-emerald-400/70 px-2.5 flex items-center gap-1.5 overflow-hidden"
+              >
+                <span className="text-[10px] font-bold text-emerald-200 truncate">
+                  {project.voiceFileName || "Audio Track"}
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Live Playhead */}
           <div
             style={{ left: `${GUTTER + currentTime * pxPerSec}px` }}
