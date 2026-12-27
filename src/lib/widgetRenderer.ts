@@ -199,24 +199,26 @@ export function drawSlideWidgets(
       continue;
     }
 
-    // Card background for all other widgets
-    ctx.shadowColor = "rgba(0,0,0,0.45)";
-    ctx.shadowBlur = 24 * s;
-    ctx.shadowOffsetY = 10 * s;
-    roundRect(ctx, 0, 0, rect.w, rect.h, radius);
-    ctx.fillStyle = bg;
-    ctx.fill();
-    ctx.shadowColor = "transparent";
-
-    ctx.strokeStyle = w.type === "alert" ? accent : `${accent}AA`;
-    ctx.lineWidth = (w.type === "alert" ? 4 : 2.5) * s;
-    ctx.stroke();
-
-    // Accent top bar
-    if (w.type !== "quote") {
-      roundRect(ctx, 0, 0, rect.w, Math.max(5 * s, rect.h * 0.03), radius);
-      ctx.fillStyle = accent;
+    // Card background for all other widgets (skipped when Transparent BG / noBg is ON)
+    if (!w.noBg) {
+      ctx.shadowColor = "rgba(0,0,0,0.45)";
+      ctx.shadowBlur = 24 * s;
+      ctx.shadowOffsetY = 10 * s;
+      roundRect(ctx, 0, 0, rect.w, rect.h, radius);
+      ctx.fillStyle = bg;
       ctx.fill();
+      ctx.shadowColor = "transparent";
+
+      ctx.strokeStyle = w.type === "alert" ? accent : `${accent}AA`;
+      ctx.lineWidth = (w.type === "alert" ? 4 : 2.5) * s;
+      ctx.stroke();
+
+      // Accent top bar
+      if (w.type !== "quote") {
+        roundRect(ctx, 0, 0, rect.w, Math.max(5 * s, rect.h * 0.03), radius);
+        ctx.fillStyle = accent;
+        ctx.fill();
+      }
     }
 
     if (w.type === "counting") {

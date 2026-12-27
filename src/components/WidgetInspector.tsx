@@ -365,8 +365,20 @@ export default function WidgetInspector({
 
       {/* Colors */}
       <div className="p-2.5 rounded-xl bg-black/30 border border-white/10 space-y-2">
-        <div className="text-[10px] font-extrabold text-gray-200 flex items-center gap-1 uppercase">
-          <Palette className="w-3 h-3 text-[#F26513]" /> Colors
+        <div className="flex items-center justify-between">
+          <div className="text-[10px] font-extrabold text-gray-200 flex items-center gap-1 uppercase">
+            <Palette className="w-3 h-3 text-[#F26513]" /> Colors
+          </div>
+          <button
+            onClick={() => onUpdate({ noBg: !widget.noBg })}
+            className={`px-2 py-0.5 rounded text-[9px] font-extrabold border transition ${
+              widget.noBg
+                ? "bg-[#F26513] border-[#F26513] text-white"
+                : "bg-black/40 border-white/15 text-gray-300 hover:border-white/35"
+            }`}
+          >
+            {widget.noBg ? "✓ No BG" : "Remove BG"}
+          </button>
         </div>
         <div className="grid grid-cols-3 gap-2 text-center">
           <label className="text-[9px] text-gray-400 flex flex-col items-center gap-1">

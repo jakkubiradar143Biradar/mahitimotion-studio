@@ -728,6 +728,7 @@ export interface SlideWidget {
   accentColor: string;
   bgColor: string;
   textColor: string;
+  noBg?: boolean;
   anim: FreeTextAnim;
   animOut?: FreeTextAnim;
   opacity?: number; // 0.2..1
