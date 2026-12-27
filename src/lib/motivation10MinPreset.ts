@@ -15,9 +15,9 @@ export function createMotivation10MinProject(): MotionProject {
     showVignette: true,
     showChapterTag: true,
     showStepper: false, // Clean luxury cinema feel — completely unique from LIC HFL!
-    sfxVolume: 0.55,
-    voiceUrl: null,
-    voiceFileName: null,
+    sfxVolume: 0.45,
+    voiceUrl: "/motivation/voice-intro.mp3",
+    voiceFileName: "Srivatsa — Warm Deep Kannada (0:38)",
     voiceVolume: 1,
     bgmUrl: null,
     bgmFileName: null,
@@ -26,7 +26,7 @@ export function createMotivation10MinProject(): MotionProject {
     slides: [
       {
         id: "mot-1",
-        duration: 35,
+        duration: 21,
         layout: "fullPhoto",
         stepLabel: "Start",
         kicker: "SILENT COMEBACK 2027",
@@ -54,7 +54,7 @@ export function createMotivation10MinProject(): MotionProject {
       },
       {
         id: "mot-2",
-        duration: 37,
+        duration: 18,
         layout: "odometer",
         stepLabel: "365 Days",
         kicker: "ಒಂದು ವರ್ಷದಲ್ಲಿರುವ ಅವಕಾಶ",

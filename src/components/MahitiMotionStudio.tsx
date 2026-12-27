@@ -72,7 +72,7 @@ import { playSFX, SFX_OPTIONS, SFXType } from "@/lib/sfxEngine";
 import { createLicHfl5MinProject } from "@/lib/licHflPreset";
 import { createMotivation10MinProject } from "@/lib/motivation10MinPreset";
 
-const STORAGE_KEY = "mahiti_motion_project_v4";
+const STORAGE_KEY = "mahiti_motion_project_v5";
 
 const LAYOUT_OPTIONS: { id: SlideLayout; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "photo", label: "Photo + Text", icon: ImageIcon },
@@ -653,8 +653,18 @@ export function MahitiMotionStudio() {
 
   return (
     <div className="min-h-[100dvh] lg:h-[100dvh] w-full flex flex-col bg-[#0d0e12] text-gray-100 overflow-x-hidden lg:overflow-hidden">
-      {/* Hidden audio/video elements */}
-      {project.voiceUrl && <audio ref={voiceRef} src={project.voiceUrl} />}
+      {/* Hidden audio/video elements with live metadata duration detection */}
+      {project.voiceUrl && (
+        <audio
+          ref={voiceRef}
+          src={project.voiceUrl}
+          preload="metadata"
+          onLoadedMetadata={(e) => {
+            const d = e.currentTarget.duration;
+            if (isFinite(d) && d > 1) setVoiceDuration(Math.round(d));
+          }}
+        />
+      )}
       {project.bgmUrl && <audio ref={bgmRef} src={project.bgmUrl} loop />}
       <video ref={slideVideoRef} muted loop playsInline className="hidden" />
 
