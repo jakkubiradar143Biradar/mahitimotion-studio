@@ -962,6 +962,154 @@ function drawCustomTextLayers(
   }
 }
 
+// Top Horizontal Chapter Progress Stepper (Growthesh signature feature!)
+function drawChapterStepper(
+  ctx: CanvasRenderingContext2D,
+  slides: MotionSlide[],
+  activeIdx: number,
+  w: number,
+  s: number,
+  palette: ThemePalette,
+  font: string
+) {
+  const count = Math.min(7, slides.length);
+  if (count < 2) return;
+  const totalW = Math.min(w * 0.64, count * 170 * s);
+  const startX = (w - totalW) / 2;
+  const stepGap = totalW / Math.max(1, count - 1);
+  const y = 66 * s;
+
+  ctx.save();
+  // Dotted connecting line
+  for (let i = 0; i < count - 1; i++) {
+    const x1 = startX + i * stepGap + 24 * s;
+    const x2 = startX + (i + 1) * stepGap - 24 * s;
+    ctx.strokeStyle = i < activeIdx ? "#10B981" : "rgba(148,163,184,0.35)";
+    ctx.lineWidth = 3 * s;
+    ctx.setLineDash([7 * s, 7 * s]);
+    ctx.beginPath();
+    ctx.moveTo(x1, y);
+    ctx.lineTo(x2, y);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  for (let i = 0; i < count; i++) {
+    const cx = startX + i * stepGap;
+    const done = i < activeIdx;
+    const active = i === activeIdx;
+    const r = (active ? 22 : 18) * s;
+
+    ctx.beginPath();
+    ctx.arc(cx, y, r, 0, Math.PI * 2);
+    if (done) {
+      ctx.fillStyle = "#10B981";
+      ctx.fill();
+    } else if (active) {
+      ctx.fillStyle = palette.bgBase;
+      ctx.fill();
+      ctx.strokeStyle = "#F5C518";
+      ctx.lineWidth = 4 * s;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = palette.isDark ? "rgba(15,23,42,0.85)" : "rgba(0,0,0,0.06)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(148,163,184,0.45)";
+      ctx.lineWidth = 2.5 * s;
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = done ? "#FFFFFF" : active ? "#F5C518" : palette.textMuted;
+    ctx.font = `800 ${17 * s}px 'Inter', sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(done ? "✓" : String(i + 1), cx, y + 1 * s);
+
+    // Optional label under active/all nodes
+    const lbl = slides[i]?.stepLabel || (slides[i]?.headline || "").slice(0, 12);
+    if (lbl && active) {
+      ctx.fillStyle = "#F5C518";
+      ctx.font = `700 ${15 * s}px ${font}`;
+      ctx.fillText(lbl, cx, y + 34 * s);
+    }
+  }
+  ctx.restore();
+}
+
+// Floating Host / Avatar Cutout PNG (gentle breathing float!)
+function drawHostAvatar(
+  ctx: CanvasRenderingContext2D,
+  project: MotionProject,
+  w: number,
+  h: number,
+  s: number,
+  localTime: number
+) {
+  if (!project.hostImageUrl) return;
+  const img = getImage(project.hostImageUrl);
+  if (!img) return;
+  const scale = project.hostScale ?? 1;
+  const targetH = Math.min(h * 0.78 * scale, h * 0.92);
+  const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+  const targetW = targetH * aspect;
+  const side = project.hostSide || "right";
+  const x = side === "left" ? 28 * s : w - targetW - 28 * s;
+  const bob = Math.sin(localTime * 1.6) * 7 * s;
+  const y = h - targetH + 10 * s + bob;
+
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.48)";
+  ctx.shadowBlur = 42 * s;
+  ctx.drawImage(img, x, y, targetW, targetH);
+  ctx.restore();
+}
+
+// Dynamic Keyword-Highlighted Bottom Subtitles (*word* renders in Gold #F5C518!)
+function drawKeywordCaption(
+  ctx: CanvasRenderingContext2D,
+  text: string | undefined,
+  w: number,
+  h: number,
+  s: number,
+  font: string,
+  localTime: number
+) {
+  if (!text || !text.trim()) return;
+  const tokens = text.split(/\s+/).map((raw) => {
+    const isHighlight = /^\*.*\*$/.test(raw) || (raw.startsWith("*") && raw.includes("*"));
+    return {
+      word: raw.replace(/\*/g, ""),
+      highlight: isHighlight,
+    };
+  });
+
+  const fade = easeOutCubic(Math.min(1, localTime / 0.45));
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.font = `800 ${36 * s}px ${font}`;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+
+  const spaceW = ctx.measureText(" ").width;
+  const totalW = tokens.reduce((sum, tk) => sum + ctx.measureText(tk.word).width + spaceW, 0) - spaceW;
+  let cx = (w - Math.min(w * 0.9, totalW)) / 2;
+  const cy = h - 78 * s;
+
+  // Dark soft readability pill behind subtitle
+  roundRect(ctx, cx - 28 * s, cy - 34 * s, Math.min(w * 0.9, totalW) + 56 * s, 68 * s, 18 * s);
+  ctx.fillStyle = "rgba(2, 6, 20, 0.72)";
+  ctx.fill();
+
+  for (const tk of tokens) {
+    ctx.shadowColor = tk.highlight ? "rgba(245,197,24,0.45)" : "rgba(0,0,0,0.85)";
+    ctx.shadowBlur = 12 * s;
+    ctx.fillStyle = tk.highlight ? "#F5C518" : "#FFFFFF";
+    ctx.fillText(tk.word, cx, cy + 1 * s);
+    cx += ctx.measureText(tk.word).width + spaceW;
+  }
+  ctx.restore();
+}
+
 export function renderMotionFrame(
   ctx: CanvasRenderingContext2D,
   project: MotionProject,
@@ -1475,6 +1623,187 @@ export function renderMotionFrame(
         ctx.fillText(msg, 260 * s + sx + mw * 2, by + barH / 2);
         ctx.restore();
       });
+    } else if (slide.layout === "mistakeCard") {
+      // Red-Bordered BEGINNER MISTAKE ✕ Card (Growthesh signature!)
+      drawAnimatedElement(ctx, localTime, slide.duration, 0.2, speed, slide.transition, s, () => {
+        const bh = (isLand ? 470 : 520) * s;
+        const by = isLand ? (height - bh) / 2 : 780 * s;
+        ctx.save();
+        ctx.shadowColor = "rgba(239,68,68,0.28)";
+        ctx.shadowBlur = 42 * s;
+        roundRect(ctx, rightX, by, rightW, bh, 26 * s);
+        ctx.fillStyle = "rgba(24, 10, 14, 0.92)";
+        ctx.fill();
+        ctx.lineWidth = 4 * s;
+        ctx.strokeStyle = "#EF4444";
+        ctx.stroke();
+        ctx.restore();
+
+        // Top red badge
+        roundRect(ctx, rightX + 38 * s, by + 36 * s, 320 * s, 50 * s, 25 * s);
+        ctx.fillStyle = "rgba(239,68,68,0.22)";
+        ctx.fill();
+        ctx.fillStyle = "#FF6B6B";
+        ctx.font = `800 ${22 * s}px 'Inter', sans-serif`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(slide.docHeader || "✕ BEGINNER MISTAKE", rightX + 62 * s, by + 62 * s);
+
+        const items = slide.points.length
+          ? slide.points
+          : [{ id: "m1", text: "Daily Low-Quality Uploads" }];
+        items.slice(0, 4).forEach((pt, idx) => {
+          const iy = by + 132 * s + idx * 82 * s;
+          ctx.fillStyle = "#EF4444";
+          ctx.beginPath();
+          ctx.arc(rightX + 60 * s, iy + 20 * s, 18 * s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = `800 ${19 * s}px 'Inter', sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText("✕", rightX + 60 * s, iy + 21 * s);
+
+          ctx.fillStyle = "#F8FAFC";
+          ctx.font = `700 ${28 * bScale * s}px ${font}`;
+          ctx.textAlign = "left";
+          ctx.fillText(pt.text, rightX + 94 * s, iy + 21 * s, rightW - 122 * s);
+        });
+      });
+    } else if (slide.layout === "analyticsDash") {
+      // Dark-Glass YouTube Studio Analytics Dashboard + Glowing Gold Curve!
+      drawAnimatedElement(ctx, localTime, slide.duration, 0.2, speed, slide.transition, s, () => {
+        const dh = (isLand ? 540 : 600) * s;
+        const dy = isLand ? (height - dh) / 2 : 760 * s;
+        ctx.save();
+        ctx.shadowColor = "rgba(56,189,248,0.22)";
+        ctx.shadowBlur = 45 * s;
+        roundRect(ctx, rightX, dy, rightW, dh, 26 * s);
+        ctx.fillStyle = "rgba(8, 17, 36, 0.94)";
+        ctx.fill();
+        ctx.lineWidth = 3 * s;
+        ctx.strokeStyle = "rgba(56,189,248,0.5)";
+        ctx.stroke();
+        ctx.restore();
+
+        // Header Pill
+        roundRect(ctx, rightX + 34 * s, dy + 28 * s, 320 * s, 42 * s, 21 * s);
+        ctx.fillStyle = "rgba(56,189,248,0.18)";
+        ctx.fill();
+        ctx.fillStyle = "#38BDF8";
+        ctx.font = `800 ${18 * s}px 'Inter', sans-serif`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(slide.docHeader || "● STUDIO ANALYTICS", rightX + 56 * s, dy + 50 * s);
+
+        const metrics = (slide.points.length ? slide.points : [
+          { id: "a1", meta: "14.2K", text: "Impressions" },
+          { id: "a2", meta: "8.4%", text: "CTR" },
+          { id: "a3", meta: "4:18", text: "Avg Duration" },
+          { id: "a4", meta: "56%", text: "Retention" },
+        ]).slice(0, 4);
+        const tileColors = ["#38BDF8", "#F5C518", "#10B981", "#A855F7"];
+        const gap = 14 * s;
+        const tw = (rightW - 68 * s - gap * 3) / 4;
+        metrics.forEach((m, i) => {
+          const tx = rightX + 34 * s + i * (tw + gap);
+          const ty = dy + 94 * s;
+          roundRect(ctx, tx, ty, tw, 114 * s, 14 * s);
+          ctx.fillStyle = "rgba(255,255,255,0.06)";
+          ctx.fill();
+          ctx.fillStyle = "#94A3B8";
+          ctx.font = `600 ${15 * s}px 'Inter', sans-serif`;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.fillText(m.text, tx + 14 * s, ty + 18 * s, tw - 24 * s);
+          ctx.fillStyle = tileColors[i % tileColors.length];
+          ctx.font = `800 ${28 * s}px 'Inter', sans-serif`;
+          ctx.fillText(m.meta || "—", tx + 14 * s, ty + 54 * s, tw - 20 * s);
+        });
+
+        // Glowing Gold Retention Curve
+        const gx = rightX + 42 * s;
+        const gy = dy + 255 * s;
+        const gw = rightW - 84 * s;
+        const gh = dh - 310 * s;
+        const e = easeOutCubic(Math.min(1, progress * 1.5));
+
+        ctx.strokeStyle = "rgba(255,255,255,0.08)";
+        ctx.lineWidth = 2 * s;
+        ctx.beginPath();
+        ctx.moveTo(gx, gy + gh);
+        ctx.lineTo(gx + gw, gy + gh);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#F5C518";
+        ctx.lineWidth = 7 * s;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(gx, gy + gh * 0.16);
+        const endX = gx + gw * e;
+        ctx.bezierCurveTo(
+          gx + gw * 0.28,
+          gy + gh * 0.24,
+          gx + gw * 0.55,
+          gy + gh * 0.58,
+          endX,
+          gy + gh * 0.44 + (1 - e) * 20 * s
+        );
+        ctx.stroke();
+
+        // Highlight keyframe dot at tip
+        ctx.fillStyle = "#10B981";
+        ctx.beginPath();
+        ctx.arc(endX, gy + gh * 0.44 + (1 - e) * 20 * s, 11 * s, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else if (slide.layout === "blueprintFlow") {
+      // Flowchart / Roadmap Cards with Curved Dotted Yellow Connector Arrows!
+      const items = (slide.points.length ? slide.points : [
+        { id: "bf1", meta: "STEP 1", text: "Video ಮಾಡಿ" },
+        { id: "bf2", meta: "STEP 2", text: "Edit ಮಾಡಿ" },
+        { id: "bf3", meta: "STEP 3", text: "Upload & Grow" },
+      ]).slice(0, 4);
+      const stepH = (isLand ? 148 : 138) * s;
+      const startY = isLand ? Math.max(155 * s, (height - items.length * stepH) / 2) : 760 * s;
+
+      items.forEach((pt, idx) => {
+        drawAnimatedElement(ctx, localTime, slide.duration, 0.22 + idx * stagger, speed, slide.transition, s, () => {
+          const offset = idx % 2 === 0 ? 0 : 48 * s;
+          const bx = rightX + offset;
+          const by = startY + idx * stepH;
+          const bw = rightW - 56 * s;
+          const bh = 98 * s;
+
+          if (idx < items.length - 1) {
+            ctx.save();
+            ctx.strokeStyle = "#F5C518";
+            ctx.lineWidth = 4 * s;
+            ctx.setLineDash([8 * s, 7 * s]);
+            ctx.beginPath();
+            ctx.moveTo(bx + bw / 2, by + bh);
+            ctx.quadraticCurveTo(bx + bw * 0.5 + (idx % 2 === 0 ? 45 * s : -45 * s), by + bh + 25 * s, rightX + (idx % 2 === 0 ? 48 * s : 0) + bw / 2, by + stepH);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          roundRect(ctx, bx, by, bw, bh, 18 * s);
+          ctx.fillStyle = palette.cardBg;
+          ctx.fill();
+          ctx.lineWidth = 3 * s;
+          ctx.strokeStyle = idx === 0 ? "#10B981" : palette.accent;
+          ctx.stroke();
+
+          ctx.fillStyle = palette.accent;
+          ctx.font = `800 ${16 * s}px 'Inter', sans-serif`;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.fillText(pt.meta || `STEP ${idx + 1}`, bx + 24 * s, by + 18 * s);
+
+          ctx.fillStyle = palette.cardText;
+          ctx.font = `700 ${28 * bScale * s}px ${font}`;
+          ctx.fillText(pt.text, bx + 24 * s, by + 48 * s, bw - 44 * s);
+        });
+      });
     } else if (slide.layout === "subscribeCta") {
       drawAnimatedElement(ctx, localTime, slide.duration, 0.2, speed, slide.transition, s, () => {
         const cw = (isLand ? 620 : 720) * s;
@@ -1718,6 +2047,16 @@ export function renderMotionFrame(
     }
   }
 
+  // Top Horizontal Chapter Progress Stepper (Growthesh style!)
+  if (project.showStepper) {
+    drawChapterStepper(ctx, project.slides, slideIdx, width, s, palette, font);
+  }
+
+  // Optional Floating Host / Avatar Cutout PNG
+  if (project.hostImageUrl && slide.showHost !== false) {
+    drawHostAvatar(ctx, project, width, height, s, localTime);
+  }
+
   // Draw Free Draggable Custom Text Layers on top of ANY slide!
   drawCustomTextLayers(
     ctx,
@@ -1729,6 +2068,11 @@ export function renderMotionFrame(
     font,
     selectedCustomTextId
   );
+
+  // Dynamic Word-Highlight Bottom Subtitles (*word* -> Gold!)
+  if (slide.captionText) {
+    drawKeywordCaption(ctx, slide.captionText, width, height, s, font, localTime);
+  }
 
   // Documentary sleek bottom chapter progress bar
   if (project.showProgressBar !== false) {

@@ -43,6 +43,10 @@ import {
   CircleDot,
   Radio,
   BellRing,
+  XCircle,
+  TrendingUp,
+  Workflow,
+  UserCircle2,
 } from "lucide-react";
 import {
   AspectMode,
@@ -80,6 +84,9 @@ const LAYOUT_OPTIONS: { id: SlideLayout; label: string; icon: React.ComponentTyp
   { id: "odometer", label: "Odometer #", icon: Hash },
   { id: "graph", label: "Graph / Chart", icon: BarChart3 },
   { id: "highlightBox", label: "Alert Box", icon: AlertTriangle },
+  { id: "mistakeCard", label: "Mistake ✕", icon: XCircle },
+  { id: "analyticsDash", label: "Analytics", icon: TrendingUp },
+  { id: "blueprintFlow", label: "Flow Map", icon: Workflow },
   { id: "vsCompare", label: "VS Compare", icon: Scale },
   { id: "progressRings", label: "% Rings", icon: CircleDot },
   { id: "breakingNews", label: "News Ticker", icon: Radio },
@@ -137,6 +144,7 @@ export function MahitiMotionStudio() {
 
   const mediaInputRef = useRef<HTMLInputElement | null>(null);
   const customBgInputRef = useRef<HTMLInputElement | null>(null);
+  const hostInputRef = useRef<HTMLInputElement | null>(null);
   const voiceInputRef = useRef<HTMLInputElement | null>(null);
   const bgmInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -837,6 +845,74 @@ export function MahitiMotionStudio() {
               </div>
             </div>
 
+            {/* Host / Avatar Cutout PNG (Growthesh Statue Host style!) */}
+            <div className="pt-2 border-t border-white/10 space-y-1.5">
+              <div className="flex items-center justify-between text-[10px]">
+                <span className="text-amber-300 font-bold flex items-center gap-1">
+                  <UserCircle2 className="w-3.5 h-3.5" /> Host Avatar PNG
+                </span>
+                {project.hostImageUrl && (
+                  <button
+                    onClick={() =>
+                      setProject((p) => ({
+                        ...p,
+                        hostImageUrl: null,
+                        hostFileName: null,
+                      }))
+                    }
+                    className="text-red-400 hover:underline"
+                  >
+                    remove
+                  </button>
+                )}
+              </div>
+              <input
+                ref={hostInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  const url = URL.createObjectURL(f);
+                  setProject((p) => ({ ...p, hostImageUrl: url, hostFileName: f.name }));
+                }}
+              />
+              <button
+                onClick={() => hostInputRef.current?.click()}
+                className="w-full py-1.5 px-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-200 text-[10px] font-bold truncate"
+              >
+                {project.hostFileName ? `Host: ${project.hostFileName}` : "+ Upload Host Cutout (PNG)"}
+              </button>
+              {project.hostImageUrl && (
+                <div className="grid grid-cols-2 gap-1.5 items-center text-[10px]">
+                  <select
+                    value={project.hostSide || "right"}
+                    onChange={(e) =>
+                      setProject((p) => ({
+                        ...p,
+                        hostSide: e.target.value as "left" | "right",
+                      }))
+                    }
+                    className="rounded bg-black/50 border border-white/15 px-1.5 py-1"
+                  >
+                    <option value="right">Right Side</option>
+                    <option value="left">Left Side</option>
+                  </select>
+                  <input
+                    type="range"
+                    min={0.5}
+                    max={1.3}
+                    step={0.05}
+                    value={project.hostScale ?? 1}
+                    onChange={(e) =>
+                      setProject((p) => ({ ...p, hostScale: parseFloat(e.target.value) }))
+                    }
+                  />
+                </div>
+              )}
+            </div>
+
             {/* ElevenLabs Voiceover Upload */}
             <div className="pt-2 border-t border-white/10 space-y-1.5">
               <input
@@ -1154,7 +1230,19 @@ export function MahitiMotionStudio() {
             </div>
 
             {/* Documentary Global Toggles */}
-            <div className="grid grid-cols-3 gap-1.5 text-[10px]">
+            <div className="grid grid-cols-4 gap-1 text-[9px]">
+              <button
+                onClick={() =>
+                  setProject((p) => ({ ...p, showStepper: !p.showStepper }))
+                }
+                className={`py-1.5 rounded-lg border font-bold ${
+                  project.showStepper
+                    ? "bg-amber-400/25 border-amber-300 text-amber-200"
+                    : "bg-black/30 border-white/10 text-gray-500"
+                }`}
+              >
+                Stepper
+              </button>
               <button
                 onClick={() =>
                   setProject((p) => ({ ...p, showProgressBar: p.showProgressBar === false }))
@@ -1189,7 +1277,7 @@ export function MahitiMotionStudio() {
                     : "bg-black/30 border-white/10 text-gray-500"
                 }`}
               >
-                Chapter #
+                Chapter
               </button>
             </div>
 
@@ -1377,6 +1465,39 @@ export function MahitiMotionStudio() {
                   onChange={(e) => updateSlide(selectedSlide.id, { subtitle: e.target.value })}
                   className="w-full rounded-lg bg-black/40 border border-white/15 px-2.5 py-1.5 text-xs"
                 />
+              </div>
+              <div>
+                <label className="text-[10px] text-amber-300 block mb-1 font-semibold">
+                  Bottom Subtitle (*word* = Gold Highlight!)
+                </label>
+                <input
+                  type="text"
+                  value={selectedSlide.captionText || ""}
+                  onChange={(e) => updateSlide(selectedSlide.id, { captionText: e.target.value })}
+                  placeholder="ನಿಮ್ಮ *YouTube* ಚಾನೆಲ್‌ನಿಂದ *ಹಣ* ಗಳಿಸಿ"
+                  className="w-full rounded-lg bg-black/40 border border-amber-400/40 px-2.5 py-1.5 text-xs"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[10px] text-gray-400 block mb-1">Stepper Label</label>
+                  <input
+                    type="text"
+                    value={selectedSlide.stepLabel || ""}
+                    onChange={(e) => updateSlide(selectedSlide.id, { stepLabel: e.target.value })}
+                    placeholder="e.g. 1 Setup"
+                    className="w-full rounded-lg bg-black/40 border border-white/15 px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+                <label className="flex items-end pb-1.5 gap-2 text-[11px] text-gray-300">
+                  <input
+                    type="checkbox"
+                    checked={selectedSlide.showHost !== false}
+                    onChange={(e) => updateSlide(selectedSlide.id, { showHost: e.target.checked })}
+                    className="accent-amber-400"
+                  />
+                  Show Host PNG
+                </label>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
@@ -1734,6 +1855,9 @@ export function MahitiMotionStudio() {
               selectedSlide.layout === "graph" ||
               selectedSlide.layout === "highlightBox" ||
               selectedSlide.layout === "progressRings" ||
+              selectedSlide.layout === "mistakeCard" ||
+              selectedSlide.layout === "analyticsDash" ||
+              selectedSlide.layout === "blueprintFlow" ||
               selectedSlide.layout === "subscribeCta" ||
               selectedSlide.layout === "document") && (
               <div className="pt-2 border-t border-white/10 space-y-2">
@@ -1796,6 +1920,8 @@ export function MahitiMotionStudio() {
                     {(selectedSlide.layout === "timeline" ||
                       selectedSlide.layout === "statGrid" ||
                       selectedSlide.layout === "progressRings" ||
+                      selectedSlide.layout === "analyticsDash" ||
+                      selectedSlide.layout === "blueprintFlow" ||
                       selectedSlide.layout === "graph") && (
                       <input
                         type="text"

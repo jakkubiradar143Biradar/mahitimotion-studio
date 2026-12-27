@@ -3,6 +3,7 @@ import { SFXType } from "@/lib/sfxEngine";
 export type MotionTheme =
   | "creamGrid"
   | "forestGreen"
+  | "blueprintNavy"
   | "royalBlue"
   | "darkCharcoal"
   | "voxYellow"
@@ -28,7 +29,10 @@ export type SlideLayout =
   | "vsCompare"
   | "progressRings"
   | "breakingNews"
-  | "subscribeCta";
+  | "subscribeCta"
+  | "mistakeCard"
+  | "analyticsDash"
+  | "blueprintFlow";
 
 export type GraphType = "bar" | "line" | "donut";
 
@@ -131,6 +135,9 @@ export interface MotionSlide {
   mediaOffsetY?: number; // -0.5 to 0.5
   photoMotion?: PhotoMotion;
   customTexts?: CustomTextItem[];
+  captionText?: string; // Bottom keyword-highlighted subtitle (wrap words in *stars* for gold!)
+  stepLabel?: string; // Label shown in top horizontal stepper
+  showHost?: boolean; // Show floating host/avatar cutout on this slide
   points: PointItem[];
   // Odometer / Big Number Range Counter (From -> To)
   numberFrom?: number;
@@ -171,6 +178,11 @@ export interface MotionProject {
   showProgressBar?: boolean;
   showVignette?: boolean;
   showChapterTag?: boolean;
+  showStepper?: boolean; // Top horizontal chapter progress stepper (Growthesh style!)
+  hostImageUrl?: string | null;
+  hostFileName?: string | null;
+  hostSide?: "left" | "right";
+  hostScale?: number;
   sfxVolume?: number;
   customBgColor?: string;
   customBgImageUrl?: string | null;
@@ -246,6 +258,26 @@ export const THEME_PALETTES: Record<MotionTheme, ThemePalette> = {
     checkBg: "#1D542B",
     isDark: true,
     styleType: "stripes",
+  },
+  blueprintNavy: {
+    id: "blueprintNavy",
+    label: "Midnight Blueprint",
+    bgBase: "#030916",
+    bgAlt: "#071A33",
+    gridColor: "rgba(56, 189, 248, 0.11)",
+    textPrimary: "#F8FAFC",
+    textMuted: "#94A3B8",
+    accent: "#F5C518",
+    accentDark: "#0F294A",
+    alert: "#EF4444",
+    cardBg: "#0B1930",
+    cardText: "#F8FAFC",
+    pillDarkBg: "#050D1F",
+    watermarkColor: "#F5C518",
+    dotColor: "#F5C518",
+    checkBg: "#10B981",
+    isDark: true,
+    styleType: "grid",
   },
   voxYellow: {
     id: "voxYellow",
@@ -397,6 +429,22 @@ export function createDefaultSlide(layout: SlideLayout = "photo"): MotionSlide {
     highlightBox: [
       { id: "hb1", text: "ಕೊನೆಯ ದಿನಾಂಕ: 31 ಡಿಸೆಂಬರ್ 2026" },
       { id: "hb2", text: "ದಾಖಲೆಗಳು: ಆಧಾರ್, ಅಂಕಪಟ್ಟಿ, ಭಾವಚಿತ್ರ" },
+    ],
+    mistakeCard: [
+      { id: "mk1", text: "Daily Low-Quality Uploads" },
+      { id: "mk2", text: "Random Topic / No Niche" },
+      { id: "mk3", text: "Weak Title & Thumbnail" },
+    ],
+    analyticsDash: [
+      { id: "an1", meta: "14.2K", text: "Impressions" },
+      { id: "an2", meta: "8.4%", text: "CTR" },
+      { id: "an3", meta: "4:18", text: "Avg Duration" },
+      { id: "an4", meta: "56%", text: "Retention" },
+    ],
+    blueprintFlow: [
+      { id: "bf1", meta: "STEP 1", text: "Video ಮಾಡಿ" },
+      { id: "bf2", meta: "STEP 2", text: "Edit ಮಾಡಿ" },
+      { id: "bf3", meta: "STEP 3", text: "Title & Upload" },
     ],
     statGrid: [
       { id: "sg1", meta: "1,386", text: "ಒಟ್ಟು ಹುದ್ದೆಗಳು" },
