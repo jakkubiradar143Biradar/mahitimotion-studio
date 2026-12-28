@@ -267,6 +267,22 @@ export function MahitiMotionStudio() {
   const selectedSlide =
     project.slides.find((s) => s.id === selectedSlideId) || project.slides[0];
 
+  // Keep the hidden background <video> element synced whenever a BG clip is replaced or selected
+  useEffect(() => {
+    const vid = slideVideoRef.current;
+    if (!vid) return;
+    if (selectedSlide?.mediaType === "video" && selectedSlide.mediaUrl) {
+      if (vid.src !== selectedSlide.mediaUrl) {
+        vid.src = selectedSlide.mediaUrl;
+        vid.load();
+      }
+      vid.play().catch(() => {});
+    } else {
+      vid.pause();
+      if (vid.hasAttribute("src")) vid.removeAttribute("src");
+    }
+  }, [selectedSlide?.id, selectedSlide?.mediaType, selectedSlide?.mediaUrl]);
+
   const selectedWidget = useMemo(
     () => (selectedSlide?.widgets || []).find((w) => w.id === selectedWidgetId) || null,
     [selectedSlide, selectedWidgetId]
