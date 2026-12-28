@@ -171,8 +171,8 @@ export default function WidgetsPanel({
           </div>
         ) : (
           <div className="space-y-1.5">
-            {activeWidgets.map((w) => {
-              const tpl = WIDGET_TEMPLATES.find((t) => t.type === w.type);
+            {[...activeWidgets].reverse().map((w) => {
+              const tpl = [...WIDGET_TEMPLATES, ...WIDGET_3D_TEMPLATES].find((t) => t.type === w.type);
               const selected = w.id === selectedWidgetId;
               const icon =
                 w.type === "videoLayer"
