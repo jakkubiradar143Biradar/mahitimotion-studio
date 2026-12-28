@@ -772,6 +772,197 @@ export function drawSlideWidgets(
       ctx.fillStyle = "#FFFFFF";
       ctx.font = `900 ${Math.max(12, unit * 0.08)}px ${font}`;
       ctx.fillText("VS", half, rect.h * 0.52 + 1 * s);
+    } else if (w.type === "robot3d") {
+      const imgUrl = w.mediaUrl || "/assets/robot-3d.png";
+      const img = getWidgetImg(imgUrl);
+      const motion = w.robotMotion || "talk";
+      const talkOn = w.robotTalk !== false;
+      const talkSpeed = w.robotTalkSpeed ?? 1.4;
+      const glow = w.robotGlow || accent || "#22D3EE";
+      const flip = !!w.robotFlip;
+      const t = elapsed;
+
+      // 3D motion offsets
+      let mx = 0;
+      let my = 0;
+      let rot = 0;
+      let scX = 1;
+      let scY = 1;
+
+      if (motion === "float") {
+        my = Math.sin(t * 2.2) * unit * 0.032;
+        rot = Math.sin(t * 1.3) * 0.028;
+      } else if (motion === "talk") {
+        my = Math.sin(t * 4.5 * talkSpeed) * unit * 0.014;
+        rot = Math.sin(t * 2.1 * talkSpeed) * 0.025;
+        const breath = Math.sin(t * 3.8 * talkSpeed) * 0.018;
+        scX = 1 + breath * 0.5;
+        scY = 1 - breath * 0.4;
+      } else if (motion === "wave") {
+        rot = Math.sin(t * 3.2) * 0.075;
+        my = -Math.abs(Math.sin(t * 3.2)) * unit * 0.018;
+      } else if (motion === "bounce") {
+        const hop = Math.abs(Math.sin(t * 4.0));
+        my = -hop * unit * 0.055;
+        scX = 1 + (1 - hop) * 0.04;
+        scY = 1 - (1 - hop) * 0.035;
+      } else if (motion === "patrol") {
+        mx = Math.sin(t * 1.35) * rect.w * 0.14;
+        my = -Math.abs(Math.sin(t * 5.2)) * unit * 0.016;
+        rot = Math.cos(t * 1.35) * 0.045;
+      } else {
+        // idle
+        const b = Math.sin(t * 1.8) * 0.012;
+        scX = 1 + b;
+        scY = 1 - b * 0.5;
+      }
+
+      // Compute aspect-fit box for the robot
+      const aspect = img && img.complete && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : 1;
+      const speechReserve = w.robotSpeech?.trim() ? rect.h * 0.18 : 0;
+      const availH = Math.max(40, rect.h - speechReserve);
+      let drawW = rect.w * 0.92;
+      let drawH = drawW / aspect;
+      if (drawH > availH * 0.94) {
+        drawH = availH * 0.94;
+        drawW = drawH * aspect;
+      }
+      const centerX = rect.w / 2 + mx;
+      const centerY = speechReserve + availH * 0.52 + my;
+
+      // Ground shadow under feet
+      const shadowScale = clamp01(1 - (-my) / (unit * 0.25));
+      ctx.save();
+      ctx.fillStyle = `rgba(0, 0, 0, ${0.32 * shadowScale})`;
+      ctx.beginPath();
+      ctx.ellipse(
+        centerX,
+        speechReserve + availH * 0.94,
+        drawW * 0.28 * shadowScale,
+        drawH * 0.032 * shadowScale,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+      ctx.restore();
+
+      // Draw Robot Actor
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate(rot);
+      ctx.scale(flip ? -scX : scX, scY);
+
+      // Soft ambient neon aura behind robot
+      const aura = ctx.createRadialGradient(0, -drawH * 0.12, drawW * 0.05, 0, -drawH * 0.12, drawW * 0.42);
+      aura.addColorStop(0, `${glow}33`);
+      aura.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, -drawH * 0.12, drawW * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+      } else {
+        // Placeholder silhouette while loading
+        ctx.fillStyle = `${glow}44`;
+        roundRect(ctx, -drawW * 0.25, -drawH * 0.4, drawW * 0.5, drawH * 0.8, 24 * s);
+        ctx.fill();
+      }
+
+      // Dynamic chest core pulse
+      const chestPulse = 0.5 + 0.5 * Math.sin(t * (talkOn ? 5.2 : 2.2) * talkSpeed);
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      const chestR = drawW * (0.045 + chestPulse * 0.012);
+      const chestGrad = ctx.createRadialGradient(0, -drawH * 0.055, 0, 0, -drawH * 0.055, chestR * 1.9);
+      chestGrad.addColorStop(0, `${glow}CC`);
+      chestGrad.addColorStop(0.5, `${glow}44`);
+      chestGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = chestGrad;
+      ctx.beginPath();
+      ctx.arc(0, -drawH * 0.055, chestR * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Animated Lip-Sync digital visor mouth inside robot face screen
+      if (talkOn) {
+        const mouthY = -drawH * 0.205;
+        const mouthW = drawW * 0.13;
+        const bars = 7;
+        const barW = Math.max(2 * s, (mouthW / bars) * 0.56);
+        const gap = mouthW / bars;
+        ctx.save();
+        ctx.shadowColor = glow;
+        ctx.shadowBlur = 10 * s;
+        ctx.fillStyle = "#FFFFFF";
+        for (let i = 0; i < bars; i++) {
+          const distFromCenter = Math.abs(i - (bars - 1) / 2) / ((bars - 1) / 2);
+          const env = 1 - distFromCenter * 0.45;
+          const wave =
+            0.3 +
+            0.7 *
+              Math.abs(
+                Math.sin(t * 9.5 * talkSpeed + i * 1.15) *
+                  Math.cos(t * 4.2 * talkSpeed - i * 0.6)
+              );
+          const bh = Math.max(2.5 * s, drawH * 0.032 * wave * env);
+          const bx = -mouthW / 2 + i * gap + (gap - barW) / 2;
+          roundRect(ctx, bx, mouthY - bh / 2, barW, bh, barW / 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else {
+        // Calm glowing smile bar when muted/idle
+        ctx.save();
+        ctx.strokeStyle = glow;
+        ctx.lineWidth = Math.max(2 * s, drawW * 0.009);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(0, -drawH * 0.218, drawW * 0.042, 0.2 * Math.PI, 0.8 * Math.PI);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Subtle eye-blink visor overlay
+      const blinkCycle = t % 3.8;
+      if (blinkCycle > 3.64) {
+        const blinkAmt = Math.sin(((blinkCycle - 3.64) / 0.16) * Math.PI);
+        ctx.save();
+        ctx.fillStyle = `rgba(12, 18, 28, ${0.88 * blinkAmt})`;
+        const eyeY = -drawH * 0.28;
+        const eyeW = drawW * 0.088;
+        const eyeH = drawH * 0.055 * blinkAmt;
+        roundRect(ctx, -drawW * 0.12 - eyeW / 2, eyeY - eyeH / 2, eyeW, eyeH, 8 * s);
+        ctx.fill();
+        roundRect(ctx, drawW * 0.055 - eyeW / 2, eyeY - eyeH / 2, eyeW, eyeH, 8 * s);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      // Optional floating speech bubble above robot
+      if (w.robotSpeech && w.robotSpeech.trim()) {
+        const bubW = rect.w * 0.9;
+        const bubH = speechReserve * 0.82;
+        const bubX = (rect.w - bubW) / 2;
+        const bubY = 4 * s;
+        ctx.save();
+        ctx.fillStyle = "rgba(8, 16, 30, 0.88)";
+        ctx.strokeStyle = glow;
+        ctx.lineWidth = Math.max(2 * s, 2.2 * s);
+        roundRect(ctx, bubX, bubY, bubW, bubH, Math.min(18 * s, bubH * 0.45));
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = `800 ${Math.max(12, bubH * 0.36 * fs)}px ${font}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(w.robotSpeech.trim(), rect.w / 2, bubY + bubH / 2 + 1 * s, bubW - 18 * s);
+        ctx.restore();
+      }
     } else if (w.type === "timer") {
       const from = w.numberFrom ?? 10;
       const to = w.numberTo ?? 0;

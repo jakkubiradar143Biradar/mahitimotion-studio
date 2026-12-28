@@ -712,6 +712,7 @@ export type WidgetType =
   | "pulseRing"
   | "lowerThird"
   | "compare3d"
+  | "robot3d"
   | "imageLayer"
   | "videoLayer";
 
@@ -758,6 +759,13 @@ export interface SlideWidget {
   rightValue?: string;
   badgeText?: string;
   mediaUrl?: string;
+  // 3D Robot Actor customizable settings
+  robotMotion?: "float" | "talk" | "wave" | "bounce" | "idle" | "patrol";
+  robotTalk?: boolean;
+  robotTalkSpeed?: number;
+  robotGlow?: string;
+  robotFlip?: boolean;
+  robotSpeech?: string;
 }
 
 export interface WidgetTemplate {
@@ -1283,6 +1291,41 @@ export const WIDGET_3D_TEMPLATES: WidgetTemplate[] = [
         { label: "2025", value: 78 },
         { label: "2026", value: 100 },
       ],
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "robot3d",
+    label: "3D AI Robot",
+    desc: "Talking & Lip-Sync",
+    emoji: "🤖",
+    color: "#22D3EE",
+    defaultW: 0.34,
+    defaultH: 0.56,
+    create: (x = 0.5, y = 0.52, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "robot3d",
+      title: "AI Host",
+      subtitle: "ನಮಸ್ಕಾರ! ಇಂದಿನ ಪ್ರಮುಖ ಮಾಹಿತಿ",
+      x,
+      y,
+      width: 0.34,
+      height: 0.56,
+      startTime: 0,
+      endTime: slideDur,
+      accentColor: "#22D3EE",
+      bgColor: "#07111F",
+      textColor: "#FFFFFF",
+      noBg: true,
+      anim: "zoomIn",
+      animSpeed: 0.65,
+      robotMotion: "talk",
+      robotTalk: true,
+      robotTalkSpeed: 1.4,
+      robotGlow: "#22D3EE",
+      robotFlip: false,
+      robotSpeech: "",
+      mediaUrl: "/assets/robot-3d.png",
       fontSize: 1,
     }),
   },

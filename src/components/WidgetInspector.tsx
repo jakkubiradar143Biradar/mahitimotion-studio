@@ -2,7 +2,7 @@
 
 import React from "react";
 import { ArrowLeft, Copy, Trash2, Clock, Palette, Type, Sliders } from "lucide-react";
-import { FreeTextAnim, GraphType, SlideWidget, WIDGET_TEMPLATES } from "@/types/motion";
+import { FreeTextAnim, GraphType, SlideWidget, WIDGET_3D_TEMPLATES, WIDGET_TEMPLATES } from "@/types/motion";
 import { playSFX, SFX_OPTIONS, SFXType } from "@/lib/sfxEngine";
 
 interface WidgetInspectorProps {
@@ -22,7 +22,7 @@ export default function WidgetInspector({
   onDuplicate,
   onDelete,
 }: WidgetInspectorProps) {
-  const tpl = WIDGET_TEMPLATES.find((t) => t.type === widget.type);
+  const tpl = [...WIDGET_TEMPLATES, ...WIDGET_3D_TEMPLATES].find((t) => t.type === widget.type);
 
   return (
     <div className="flex flex-col h-full overflow-y-auto p-3 space-y-3.5">
@@ -55,6 +55,109 @@ export default function WidgetInspector({
           <Trash2 className="w-3 h-3" /> Delete
         </button>
       </div>
+
+      {/* 3D AI Robot Controls */}
+      {widget.type === "robot3d" && (
+        <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-400/35 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-extrabold text-cyan-300 uppercase tracking-wide">
+              🤖 3D Robot Actor Settings
+            </span>
+            <button
+              onClick={() => onUpdate({ robotFlip: !widget.robotFlip })}
+              className={`text-[9px] px-2 py-0.5 rounded font-bold border ${
+                widget.robotFlip
+                  ? "bg-cyan-400 text-black border-cyan-300"
+                  : "bg-black/40 text-cyan-200 border-cyan-400/30"
+              }`}
+            >
+              ↔ Flip
+            </button>
+          </div>
+
+          {/* Motion Mode */}
+          <div>
+            <label className="text-[9px] text-gray-300 block mb-1">Movement / Action</label>
+            <div className="grid grid-cols-3 gap-1">
+              {(
+                [
+                  { id: "talk", label: "Talk" },
+                  { id: "float", label: "Float" },
+                  { id: "wave", label: "Wave" },
+                  { id: "bounce", label: "Bounce" },
+                  { id: "patrol", label: "Walk" },
+                  { id: "idle", label: "Idle" },
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  onClick={() => onUpdate({ robotMotion: m.id })}
+                  className={`py-1 rounded-lg text-[10px] font-bold border transition ${
+                    (widget.robotMotion || "talk") === m.id
+                      ? "bg-cyan-400 text-black border-cyan-200"
+                      : "bg-black/40 text-gray-200 border-white/10 hover:bg-white/10"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Lip-Sync Toggle + Speed */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold text-white">🎤 Lip-Sync (Mouth Talk)</span>
+              <button
+                onClick={() => onUpdate({ robotTalk: widget.robotTalk === false ? true : false })}
+                className={`px-2.5 py-0.5 rounded-full text-[9px] font-extrabold ${
+                  widget.robotTalk !== false ? "bg-emerald-400 text-black" : "bg-white/15 text-gray-300"
+                }`}
+              >
+                {widget.robotTalk !== false ? "ON" : "OFF"}
+              </button>
+            </div>
+            <div>
+              <div className="flex justify-between text-[9px] text-gray-300 mb-0.5">
+                <span>Talk / Motion Speed</span>
+                <span className="text-cyan-300 font-bold">{(widget.robotTalkSpeed ?? 1.4).toFixed(1)}×</span>
+              </div>
+              <input
+                type="range"
+                min={0.5}
+                max={3.0}
+                step={0.1}
+                value={widget.robotTalkSpeed ?? 1.4}
+                onChange={(e) => onUpdate({ robotTalkSpeed: parseFloat(e.target.value) })}
+                className="w-full accent-cyan-400"
+              />
+            </div>
+          </div>
+
+          {/* Glow Color */}
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold text-gray-200">LED / Lip-Sync Glow</span>
+            <input
+              type="color"
+              value={widget.robotGlow || widget.accentColor || "#22D3EE"}
+              onChange={(e) => onUpdate({ robotGlow: e.target.value })}
+              className="w-8 h-6 rounded border border-white/20 bg-transparent cursor-pointer"
+            />
+          </div>
+
+          {/* Optional Speech Bubble */}
+          <div>
+            <label className="text-[9px] text-gray-300 block mb-0.5">Speech Bubble Text (Optional)</label>
+            <input
+              type="text"
+              placeholder="ಉದಾ: ನಮಸ್ಕಾರ ಸ್ನೇಹಿತರೆ!"
+              value={widget.robotSpeech || ""}
+              onChange={(e) => onUpdate({ robotSpeech: e.target.value })}
+              className="w-full rounded-lg bg-black/50 border border-white/15 px-2 py-1 text-xs text-white"
+            />
+          </div>
+        </div>
+      )}
 
       {/* KineMaster-style TIMING Section */}
       <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/30 space-y-2">
