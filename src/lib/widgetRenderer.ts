@@ -1294,6 +1294,140 @@ export function drawSlideWidgets(
         ctx.font = `800 ${Math.max(10, rect.h * 0.125 * fs)}px ${font}`;
         ctx.fillText(label, nx, cy + nr + 15 * s, Math.max(60, stepX * 0.9 || rect.w * 0.4));
       });
+    } else if (w.type === "map3d") {
+      const mx = pad * 0.35;
+      const my = pad * 0.35;
+      const mw = rect.w - pad * 0.7;
+      const mh = rect.h - pad * 0.7;
+
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.5)";
+      ctx.shadowBlur = 24 * s;
+      ctx.shadowOffsetY = 12 * s;
+      roundRect(ctx, mx, my, mw, mh, 18 * s);
+      ctx.clip();
+
+      // Custom Street View image if uploaded, else stylized 3D vector city map
+      const customImg = w.mediaUrl ? getWidgetImg(w.mediaUrl) : null;
+      if (customImg && customImg.complete && customImg.naturalWidth > 0) {
+        const zoom = 1 + 0.06 * Math.sin(elapsed * 0.8);
+        const iw = mw * zoom;
+        const ih = mh * zoom;
+        ctx.drawImage(customImg, mx - (iw - mw) / 2, my - (ih - mh) / 2, iw, ih);
+      } else {
+        // Dark sleek 3D map base
+        const mapGrad = ctx.createLinearGradient(mx, my, mx + mw, my + mh);
+        mapGrad.addColorStop(0, "#0F172A");
+        mapGrad.addColorStop(0.5, "#1E293B");
+        mapGrad.addColorStop(1, "#0B1742");
+        ctx.fillStyle = mapGrad;
+        ctx.fillRect(mx, my, mw, mh);
+
+        // City blocks / grid
+        ctx.strokeStyle = "rgba(148,163,184,0.16)";
+        ctx.lineWidth = Math.max(1.5 * s, 2 * s);
+        const step = Math.max(26 * s, mw * 0.11);
+        for (let x = mx; x < mx + mw + step; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, my);
+          ctx.lineTo(x - mw * 0.12, my + mh);
+          ctx.stroke();
+        }
+        for (let y = my; y < my + mh + step; y += step * 0.72) {
+          ctx.beginPath();
+          ctx.moveTo(mx, y);
+          ctx.lineTo(mx + mw, y + mh * 0.08);
+          ctx.stroke();
+        }
+
+        // Major glowing highway roads
+        ctx.strokeStyle = "rgba(245,197,66,0.55)";
+        ctx.lineWidth = Math.max(4 * s, mw * 0.015);
+        ctx.beginPath();
+        ctx.moveTo(mx, my + mh * 0.72);
+        ctx.quadraticCurveTo(mx + mw * 0.45, my + mh * 0.42, mx + mw, my + mh * 0.25);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(56,189,248,0.45)";
+        ctx.lineWidth = Math.max(3 * s, mw * 0.012);
+        ctx.beginPath();
+        ctx.moveTo(mx + mw * 0.2, my);
+        ctx.quadraticCurveTo(mx + mw * 0.55, my + mh * 0.5, mx + mw * 0.78, my + mh);
+        ctx.stroke();
+      }
+
+      // Subtle radar pulse around center location pin
+      const pcx = mx + mw * 0.5;
+      const pcy = my + mh * 0.46;
+      const radarP = (elapsed * 0.9) % 1;
+      ctx.beginPath();
+      ctx.arc(pcx, pcy, Math.max(12 * s, mw * 0.04) + radarP * mw * 0.18, 0, Math.PI * 2);
+      ctx.strokeStyle = `${accent}${Math.round((1 - radarP) * 180)
+        .toString(16)
+        .padStart(2, "0")}`;
+      ctx.lineWidth = 3 * s;
+      ctx.stroke();
+
+      // Bouncing 3D Location Pin
+      const bounce = Math.abs(Math.sin(elapsed * 3.8)) * 8 * s;
+      const pinR = Math.max(14 * s, Math.min(mw, mh) * 0.085);
+      const pinY = pcy - bounce - pinR * 0.6;
+      ctx.fillStyle = "rgba(0,0,0,0.42)";
+      ctx.beginPath();
+      ctx.ellipse(pcx, pcy + 2 * s, pinR * 0.65, pinR * 0.22, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(pcx, pinY, pinR, Math.PI, 0, false);
+      ctx.lineTo(pcx, pcy - bounce);
+      ctx.closePath();
+      ctx.fillStyle = accent || "#EF4444";
+      ctx.fill();
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 2.5 * s;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(pcx, pinY, pinR * 0.42, 0, Math.PI * 2);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+
+      // Top-left Street View badge
+      roundRect(ctx, mx + 12 * s, my + 12 * s, Math.min(138 * s, mw * 0.46), 26 * s, 13 * s);
+      ctx.fillStyle = "rgba(2,6,23,0.82)";
+      ctx.fill();
+      ctx.fillStyle = "#38BDF8";
+      ctx.font = `800 ${Math.max(9, 11 * s)}px ${font}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("📍 3D STREET VIEW", mx + 12 * s + Math.min(138 * s, mw * 0.46) / 2, my + 25 * s);
+
+      // Bottom location info bar
+      const barH = Math.max(46 * s, mh * 0.22);
+      const barGrad = ctx.createLinearGradient(0, my + mh - barH - 20 * s, 0, my + mh);
+      barGrad.addColorStop(0, "rgba(2,6,23,0)");
+      barGrad.addColorStop(0.4, "rgba(2,6,23,0.88)");
+      barGrad.addColorStop(1, "rgba(2,6,23,0.96)");
+      ctx.fillStyle = barGrad;
+      ctx.fillRect(mx, my + mh - barH - 20 * s, mw, barH + 20 * s);
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = fg || "#FFFFFF";
+      ctx.font = `900 ${Math.max(13, mh * 0.082 * fs)}px ${font}`;
+      ctx.fillText(w.title || "Tumakuru, Karnataka", mx + 14 * s, my + mh - barH * 0.6, mw - 28 * s);
+      if (w.subtitle) {
+        ctx.fillStyle = "rgba(245,197,66,0.95)";
+        ctx.font = `700 ${Math.max(10, mh * 0.052 * fs)}px ${font}`;
+        ctx.fillText(w.subtitle, mx + 14 * s, my + mh - barH * 0.25, mw - 28 * s);
+      }
+
+      // Outer border
+      ctx.restore();
+      roundRect(ctx, mx, my, mw, mh, 18 * s);
+      ctx.strokeStyle = `${accent}AA`;
+      ctx.lineWidth = 2.5 * s;
+      ctx.stroke();
     } else if (w.type === "robot3d") {
       const imgUrl = w.mediaUrl || "/assets/robot-3d.png";
       const img = getWidgetImg(imgUrl);

@@ -718,6 +718,7 @@ export type WidgetType =
   | "coins3d"
   | "portal3d"
   | "steps3d"
+  | "map3d"
   | "robot3d"
   | "imageLayer"
   | "videoLayer";
@@ -1480,6 +1481,34 @@ export const WIDGET_3D_TEMPLATES: WidgetTemplate[] = [
       anim: "slideUp",
       animSpeed: 0.65,
       points: ["ಅರ್ಜಿ", "ಪರೀಕ್ಷೆ", "ಸಂದರ್ಶನ", "ಆಯ್ಕೆ"],
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "map3d",
+    label: "3D Map / Street",
+    desc: "Location pin & view",
+    emoji: "🗺️",
+    color: "#38BDF8",
+    defaultW: 0.48,
+    defaultH: 0.42,
+    create: (x = 0.5, y = 0.5, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "map3d",
+      title: "Tumakuru, Karnataka",
+      subtitle: "13.3379° N, 77.1173° E",
+      x,
+      y,
+      width: 0.48,
+      height: 0.42,
+      startTime: 0,
+      endTime: Math.min(6, slideDur),
+      accentColor: "#EF4444",
+      bgColor: "#0B1742",
+      textColor: "#FFFFFF",
+      noBg: true,
+      anim: "zoomIn",
+      animSpeed: 0.65,
       fontSize: 1,
     }),
   },

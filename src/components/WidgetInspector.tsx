@@ -56,6 +56,43 @@ export default function WidgetInspector({
         </button>
       </div>
 
+      {/* 3D Map / Street View Controls */}
+      {widget.type === "map3d" && (
+        <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-400/35 space-y-2">
+          <div className="text-[10px] font-extrabold text-sky-300 uppercase tracking-wide">
+            🗺️ 3D Map / Street View
+          </div>
+          <a
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+              widget.title || "Tumakuru, Karnataka"
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full py-1.5 rounded-lg bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/40 text-sky-100 text-[10px] font-bold flex items-center justify-center gap-1 transition"
+          >
+            🌐 Open Real Google Street View
+          </a>
+          <div className="text-[9px] text-gray-300">
+            ನಿಜವಾದ Street View ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಅನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿದರೆ, ಅದು 3D ಪಿನ್ &amp; ರಾಡಾರ್ ಜೊತೆ ವಿಡಿಯೋದಲ್ಲಿ ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಆಗುತ್ತದೆ!
+          </div>
+          <label className="block w-full py-1.5 rounded-lg bg-black/45 hover:bg-white/10 border border-white/15 text-center text-[10px] font-bold text-white cursor-pointer">
+            📷 Upload Map / Street View Image
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const url = URL.createObjectURL(file);
+                onUpdate({ mediaUrl: url });
+                e.target.value = "";
+              }}
+            />
+          </label>
+        </div>
+      )}
+
       {/* 3D Verified Seal Controls */}
       {widget.type === "seal3d" && (
         <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/35 space-y-2">
