@@ -1132,9 +1132,79 @@ export function MahitiMotionStudio() {
           {/* All 6 Aspect Ratios Selector */}
           <select
             value={project.aspect}
-            onChange={(e) =>
-              setProject((p) => ({ ...p, aspect: e.target.value as AspectMode }))
-            }
+            onChange={(e) => {
+              const nextAspect = e.target.value as AspectMode;
+              setProject((p) => {
+                const wasPortrait = p.aspect === "9:16" || p.aspect === "4:5";
+                const isPortrait = nextAspect === "9:16" || nextAspect === "4:5";
+                if (wasPortrait === isPortrait) {
+                  return { ...p, aspect: nextAspect };
+                }
+                const nextSlides = p.slides.map((sl) => {
+                  const list = sl.widgets || [];
+                  if (list.length === 0) return sl;
+                  if (isPortrait) {
+                    const slotYs =
+                      list.length === 1
+                        ? [0.46]
+                        : list.length === 2
+                        ? [0.34, 0.64]
+                        : [0.16, 0.41, 0.68];
+                    return {
+                      ...sl,
+                      widgets: list.map((w, idx) => ({
+                        ...w,
+                        x: 0.5,
+                        y: slotYs[idx % slotYs.length],
+                        width:
+                          w.type === "badge"
+                            ? 0.7
+                            : w.type === "subscribeBar"
+                            ? 0.82
+                            : Math.min(0.88, Math.max(0.76, w.width * 1.45)),
+                        height:
+                          w.type === "badge"
+                            ? 0.065
+                            : w.type === "subscribeBar"
+                            ? 0.11
+                            : Math.min(0.32, Math.max(0.16, w.height * 0.72)),
+                        fontSize: Math.min(1.05, w.fontSize ?? 1),
+                      })),
+                    };
+                  } else {
+                    const slotXs =
+                      list.length === 1
+                        ? [0.5]
+                        : list.length === 2
+                        ? [0.3, 0.72]
+                        : [0.28, 0.28, 0.73];
+                    const slotYs =
+                      list.length === 1
+                        ? [0.48]
+                        : list.length === 2
+                        ? [0.48, 0.48]
+                        : [0.22, 0.52, 0.5];
+                    return {
+                      ...sl,
+                      widgets: list.map((w, idx) => ({
+                        ...w,
+                        x: slotXs[idx % slotXs.length],
+                        y: slotYs[idx % slotYs.length],
+                        width:
+                          w.type === "badge"
+                            ? 0.32
+                            : Math.min(0.56, Math.max(0.32, w.width * 0.55)),
+                        height:
+                          w.type === "badge"
+                            ? 0.085
+                            : Math.min(0.48, Math.max(0.22, w.height * 1.35)),
+                      })),
+                    };
+                  }
+                });
+                return { ...p, aspect: nextAspect, slides: nextSlides };
+              });
+            }}
             className="bg-black/50 border border-[#F26513]/60 rounded-lg px-1.5 lg:px-2 py-1 text-[10px] lg:text-[11px] font-bold text-white focus:outline-none cursor-pointer"
             title="Video Frame / Aspect Ratio"
           >
