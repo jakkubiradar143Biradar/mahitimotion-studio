@@ -443,7 +443,10 @@ export default function ProTimeline({
           </div>
 
           {/* Track 2+: SMART-PACKED HORIZONTAL LANES (side-by-side until row is full!) */}
-          <div className="flex-1 overflow-y-auto">
+          <div
+            onClick={() => onDeselectAll?.()}
+            className="flex-1 overflow-y-auto"
+          >
             {lanes.length === 0 ? (
               <div className="h-[44px] flex items-center px-3 text-[10px] text-gray-600 italic">
                 Layer Tracks — Drag any widget or add Image/Video Layer (packs side-by-side!)
@@ -476,7 +479,8 @@ export default function ProTimeline({
                     return (
                       <div
                         key={widget.id}
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           onSelectSlide(slideId);
                           onSelectWidget(widget.id);
                           onSeek(globalStart);
