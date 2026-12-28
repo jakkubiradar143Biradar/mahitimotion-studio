@@ -276,12 +276,16 @@ export function MahitiMotionStudio() {
         vid.src = selectedSlide.mediaUrl;
         vid.load();
       }
-      vid.play().catch(() => {});
+      if (isPlaying) {
+        vid.play().catch(() => {});
+      } else {
+        vid.pause();
+      }
     } else {
       vid.pause();
       if (vid.hasAttribute("src")) vid.removeAttribute("src");
     }
-  }, [selectedSlide?.id, selectedSlide?.mediaType, selectedSlide?.mediaUrl]);
+  }, [selectedSlide?.id, selectedSlide?.mediaType, selectedSlide?.mediaUrl, isPlaying]);
 
   const selectedWidget = useMemo(
     () => (selectedSlide?.widgets || []).find((w) => w.id === selectedWidgetId) || null,

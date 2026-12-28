@@ -1323,6 +1323,9 @@ export function renderMotionFrame(
       ctx.fillText(slide.subtitle || "", capX + 34 * s, capY + 116 * s, width - 200 * s);
     });
 
+    // Draw all widgets / 3D widgets ON TOP of full-screen photo/video BG!
+    drawSlideWidgets(ctx, slide.widgets, localTime, width, height, s, font);
+
     if (slide.captionText) {
       drawKeywordCaption(ctx, slide.captionText, width, height, s, font, localTime, slide.duration);
     }
