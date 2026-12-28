@@ -1369,7 +1369,18 @@ export function drawSlideWidgets(
         const by = my + mh * 0.36;
         const cpx = mx + mw * 0.5;
         const cpy = my + mh * 0.14;
-        const tRoute = easeOutCubic(clamp01(activeElapsed / Math.max(1.2, dur * 0.75)));
+        const tRoute = easeOutCubic(clamp01(activeElapsed / Math.max(1.5, dur * 0.85)));
+        const totalKm = Math.max(5, w.numberTo ?? 70);
+        const curKm = Math.round(totalKm * tRoute);
+        const droneZoom = 1 + Math.min(0.28, totalKm / 800) * Math.sin(tRoute * Math.PI);
+
+        // Live 3D drone camera transform tracking the flying head
+        const hxRaw = (1 - tRoute) * (1 - tRoute) * ax + 2 * (1 - tRoute) * tRoute * cpx + tRoute * tRoute * bx;
+        const hyRaw = (1 - tRoute) * (1 - tRoute) * ay + 2 * (1 - tRoute) * tRoute * cpy + tRoute * tRoute * by;
+        ctx.save();
+        ctx.translate(mx + mw * 0.5, my + mh * 0.5);
+        ctx.scale(droneZoom, droneZoom);
+        ctx.translate(-(mx + mw * 0.5) - (hxRaw - (mx + mw * 0.5)) * 0.14, -(my + mh * 0.5) - (hyRaw - (my + mh * 0.5)) * 0.14);
 
         // Dashed base arc
         ctx.save();
@@ -1439,6 +1450,21 @@ export function drawSlideWidgets(
           ctx.textBaseline = "middle";
           ctx.fillText(pt.label, pt.x, pt.y + 23 * s, lw - 10 * s);
         });
+        ctx.restore();
+
+        // Live Drone Shot KM Odometer Badge (top-right)
+        const kmW = Math.min(116 * s, mw * 0.36);
+        roundRect(ctx, mx + mw - kmW - 12 * s, my + 12 * s, kmW, 26 * s, 13 * s);
+        ctx.fillStyle = "rgba(2,6,23,0.88)";
+        ctx.fill();
+        ctx.strokeStyle = "#F5C542";
+        ctx.lineWidth = 1.5 * s;
+        ctx.stroke();
+        ctx.fillStyle = "#F5C542";
+        ctx.font = `900 ${Math.max(9, 11 * s)}px ${font}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`✈ ${curKm} / ${totalKm} KM`, mx + mw - kmW / 2 - 12 * s, my + 25 * s, kmW - 10 * s);
       } else {
         // Subtle radar pulse around center location pin
         const pcx = mx + mw * 0.5;

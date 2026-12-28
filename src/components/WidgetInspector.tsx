@@ -96,6 +96,21 @@ export default function WidgetInspector({
               </select>
             </div>
           </div>
+          <div>
+            <div className="flex justify-between text-[9px] text-gray-300 mb-0.5">
+              <span>Distance (KM) — Drone Fly Length</span>
+              <span className="text-amber-300 font-bold">{widget.numberTo ?? 70} KM</span>
+            </div>
+            <input
+              type="range"
+              min={5}
+              max={1000}
+              step={5}
+              value={widget.numberTo ?? 70}
+              onChange={(e) => onUpdate({ numberTo: parseInt(e.target.value, 10) })}
+              className="w-full accent-amber-400"
+            />
+          </div>
           <a
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
               widget.title || "Tumakuru, Karnataka"
