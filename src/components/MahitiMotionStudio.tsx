@@ -1717,6 +1717,36 @@ export function MahitiMotionStudio() {
             ),
           }));
         }}
+        onMoveWidgetToSlide={(fromSlideId, toSlideId, widgetId, newStartTime, newEndTime) => {
+          setProject((p) => {
+            const fromSlide = p.slides.find((s) => s.id === fromSlideId);
+            const movedWidget = fromSlide?.widgets?.find((w) => w.id === widgetId);
+            if (!movedWidget) return p;
+            const updatedWidget = {
+              ...movedWidget,
+              startTime: newStartTime,
+              endTime: newEndTime,
+            };
+            return {
+              ...p,
+              slides: p.slides.map((s) => {
+                if (s.id === fromSlideId) {
+                  return {
+                    ...s,
+                    widgets: (s.widgets || []).filter((w) => w.id !== widgetId),
+                  };
+                }
+                if (s.id === toSlideId) {
+                  return {
+                    ...s,
+                    widgets: [...(s.widgets || []), updatedWidget],
+                  };
+                }
+                return s;
+              }),
+            };
+          });
+        }}
         onMoveWidgetLayer={(slideId, widgetId, dir) => {
           setProject((p) => ({
             ...p,

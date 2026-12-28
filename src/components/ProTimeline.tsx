@@ -60,6 +60,13 @@ interface ProTimelineProps {
     startTime: number,
     endTime: number
   ) => void;
+  onMoveWidgetToSlide?: (
+    fromSlideId: string,
+    toSlideId: string,
+    widgetId: string,
+    newStartTime: number,
+    newEndTime: number
+  ) => void;
   onMoveWidgetLayer?: (slideId: string, widgetId: string, dir: -1 | 1) => void;
   onReorderWidgetLayer?: (
     slideId: string,
@@ -98,6 +105,7 @@ export default function ProTimeline({
   onSplitSlide,
   onSplitWidget,
   onUpdateWidgetTiming,
+  onMoveWidgetToSlide,
   onMoveWidgetLayer,
   onReorderWidgetLayer,
   onResizeSlideDuration,
@@ -493,9 +501,9 @@ export default function ProTimeline({
                           onSelectWidget(widget.id);
                           const startX = e.clientX;
                           let startY = e.clientY;
-                          const origS = widget.startTime;
-                          const origE = widget.endTime;
-                          const span = origE - origS;
+                          let curSlideId = slideId;
+                          const origGlobalStart = r.start + widget.startTime;
+                          const span = Math.max(0.3, widget.endTime - widget.startTime);
                           const onMove = (ev: PointerEvent) => {
                             if ((ev.buttons & 1) === 0) {
                               onUp();
@@ -503,21 +511,50 @@ export default function ProTimeline({
                             }
                             const dy = ev.clientY - startY;
                             if (onMoveWidgetLayer && Math.abs(dy) >= 34) {
-                              onMoveWidgetLayer(slideId, widget.id, dy > 0 ? 1 : -1);
+                              onMoveWidgetLayer(curSlideId, widget.id, dy > 0 ? 1 : -1);
                               startY = ev.clientY;
                             }
                             const dSec = (ev.clientX - startX) / pxPerSec;
-                            if (Math.abs(dSec) >= 0.1) {
-                              const ns = Math.max(
+                            if (Math.abs(dSec) >= 0.08) {
+                              const desiredGlobalStart = Math.max(
                                 0,
-                                Math.min(r.dur - span, Number((origS + dSec).toFixed(1)))
+                                Math.min(safeTotal - Math.min(span, safeTotal), origGlobalStart + dSec)
                               );
-                              onUpdateWidgetTiming(
-                                slideId,
-                                widget.id,
-                                ns,
-                                Number((ns + span).toFixed(1))
+                              // Find which BG clip contains the dragged layer's start (or center)
+                              const centerT = desiredGlobalStart + span / 2;
+                              const targetRange =
+                                slideRanges.find((sr) => centerT >= sr.start && centerT < sr.end) ||
+                                slideRanges.find(
+                                  (sr) => desiredGlobalStart >= sr.start && desiredGlobalStart < sr.end
+                                ) ||
+                                slideRanges[slideRanges.length - 1];
+                              if (!targetRange) return;
+
+                              const clampedDur = Math.min(span, targetRange.dur);
+                              const localS = Math.max(
+                                0,
+                                Math.min(
+                                  targetRange.dur - clampedDur,
+                                  Number((desiredGlobalStart - targetRange.start).toFixed(1))
+                                )
                               );
+                              const localE = Number(
+                                Math.min(targetRange.dur, localS + clampedDur).toFixed(1)
+                              );
+
+                              if (targetRange.slide.id !== curSlideId && onMoveWidgetToSlide) {
+                                onMoveWidgetToSlide(
+                                  curSlideId,
+                                  targetRange.slide.id,
+                                  widget.id,
+                                  localS,
+                                  localE
+                                );
+                                curSlideId = targetRange.slide.id;
+                                onSelectSlide(targetRange.slide.id);
+                              } else {
+                                onUpdateWidgetTiming(curSlideId, widget.id, localS, localE);
+                              }
                             }
                           };
                           const onUp = () => {
