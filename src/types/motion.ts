@@ -711,6 +711,7 @@ export type WidgetType =
   | "subscribeBar"
   | "pulseRing"
   | "lowerThird"
+  | "compare3d"
   | "imageLayer"
   | "videoLayer";
 
@@ -1243,6 +1244,45 @@ export const WIDGET_TEMPLATES: WidgetTemplate[] = [
       anim: "pop",
       numberFrom: 10,
       numberTo: 0,
+      fontSize: 1,
+    }),
+  },
+];
+
+/* =====================================================================
+ * 3D WIDGETS CATALOG (Pro-level isometric 3D visuals)
+ * ===================================================================== */
+export const WIDGET_3D_TEMPLATES: WidgetTemplate[] = [
+  {
+    type: "compare3d",
+    label: "3D Compare Graph",
+    desc: "Isometric 3D bars",
+    emoji: "🧊",
+    color: "#38BDF8",
+    defaultW: 0.48,
+    defaultH: 0.42,
+    create: (x = 0.5, y = 0.5, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "compare3d",
+      title: "3D Compare Graph",
+      subtitle: "Before vs After",
+      x,
+      y,
+      width: 0.48,
+      height: 0.42,
+      startTime: 0,
+      endTime: Math.min(6, slideDur),
+      accentColor: "#38BDF8",
+      bgColor: "#07111F",
+      textColor: "#FFFFFF",
+      anim: "slideUp",
+      animSpeed: 0.65,
+      items: [
+        { label: "2023", value: 35 },
+        { label: "2024", value: 58 },
+        { label: "2025", value: 78 },
+        { label: "2026", value: 100 },
+      ],
       fontSize: 1,
     }),
   },

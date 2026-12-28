@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { ChevronDown, ChevronRight, GripVertical, Layers, Plus, Sparkles } from "lucide-react";
-import { SlideWidget, WIDGET_TEMPLATES, WidgetType } from "@/types/motion";
+import { SlideWidget, WIDGET_3D_TEMPLATES, WIDGET_TEMPLATES, WidgetType } from "@/types/motion";
 
 interface WidgetsPanelProps {
   activeWidgets: SlideWidget[];
@@ -24,6 +24,7 @@ export default function WidgetsPanel({
   onDeleteWidget,
 }: WidgetsPanelProps) {
   const [widgetsOpen, setWidgetsOpen] = useState(false);
+  const [widgets3dOpen, setWidgets3dOpen] = useState(false);
 
   return (
     <div className="flex flex-col h-full overflow-y-auto p-3 space-y-3">
@@ -102,6 +103,56 @@ export default function WidgetsPanel({
                   >
                     <Plus className="w-2.5 h-2.5 text-black" />
                   </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 2b. Collapsible 3D Widgets Accordion */}
+      <div className="rounded-xl border border-sky-400/25 bg-[#07111f]/80 overflow-hidden shrink-0">
+        <button
+          onClick={() => setWidgets3dOpen((o) => !o)}
+          className="w-full px-3 py-2.5 flex items-center justify-between hover:bg-white/5 transition"
+        >
+          <span className="text-xs font-extrabold text-sky-200 flex items-center gap-1.5">
+            🧊 3D Widgets
+          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-sky-400/20 text-sky-300">
+              {WIDGET_3D_TEMPLATES.length}
+            </span>
+            {widgets3dOpen ? (
+              <ChevronDown className="w-4 h-4 text-sky-300" />
+            ) : (
+              <ChevronRight className="w-4 h-4 text-gray-400" />
+            )}
+          </div>
+        </button>
+
+        {widgets3dOpen && (
+          <div className="p-2.5 pt-1 border-t border-sky-400/15">
+            <div className="grid grid-cols-2 gap-1.5">
+              {WIDGET_3D_TEMPLATES.map((tpl) => (
+                <button
+                  key={tpl.type}
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData("application/mahiti-widget", tpl.type);
+                    e.dataTransfer.effectAllowed = "copy";
+                  }}
+                  onClick={() => onAddWidget(tpl.type)}
+                  className="group relative p-2 rounded-xl border border-sky-400/25 bg-black/40 hover:bg-sky-500/15 text-left transition cursor-grab active:cursor-grabbing flex flex-col gap-0.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-base leading-none">{tpl.emoji}</span>
+                    <GripVertical className="w-3 h-3 text-gray-500 group-hover:text-white transition" />
+                  </div>
+                  <div className="text-[10px] font-extrabold text-white leading-tight mt-0.5">
+                    {tpl.label}
+                  </div>
+                  <div className="text-[9px] text-sky-300/80 leading-tight">{tpl.desc}</div>
                 </button>
               ))}
             </div>

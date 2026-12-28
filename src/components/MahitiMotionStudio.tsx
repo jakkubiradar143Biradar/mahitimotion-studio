@@ -68,6 +68,7 @@ import {
   SlideWidget,
   THEME_PALETTES,
   TransitionStyle,
+  WIDGET_3D_TEMPLATES,
   WIDGET_TEMPLATES,
   WidgetType,
 } from "@/types/motion";
@@ -270,7 +271,7 @@ export function MahitiMotionStudio() {
 
   const addWidget = (type: WidgetType, x = 0.5, y = 0.5) => {
     if (!selectedSlide) return;
-    const tpl = WIDGET_TEMPLATES.find((t) => t.type === type);
+    const tpl = [...WIDGET_TEMPLATES, ...WIDGET_3D_TEMPLATES].find((t) => t.type === type);
     if (!tpl) return;
     const slideRange = slideStarts.find((r) => r.id === selectedSlide.id);
     const localPlayhead = slideRange

@@ -185,6 +185,94 @@ export function drawSlideWidgets(
       continue;
     }
 
+    if (w.type === "compare3d") {
+      if (!w.noBg) {
+        roundRect(ctx, 0, 0, rect.w, rect.h, radius);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.strokeStyle = `${accent}88`;
+        ctx.lineWidth = 2.5 * s;
+        ctx.stroke();
+      }
+      const items = w.items && w.items.length > 0 ? w.items : [
+        { label: "2023", value: 35 },
+        { label: "2024", value: 58 },
+        { label: "2025", value: 78 },
+        { label: "2026", value: 100 },
+      ];
+      const maxVal = Math.max(1, ...items.map((it) => it.value));
+      const growP = easeOutCubic(clamp01(activeElapsed / Math.max(0.4, speedDur * 1.6)));
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = fg;
+      ctx.font = `900 ${Math.max(14, rect.h * 0.095 * fs)}px ${font}`;
+      ctx.fillText(w.title || "3D Compare Graph", pad, pad * 0.75, rect.w - pad * 2);
+
+      const gx = pad * 1.1;
+      const gy = rect.h * 0.25;
+      const gw = rect.w - pad * 2.2;
+      const gh = rect.h * 0.62;
+      const depth = Math.min(24 * s, gw * 0.045);
+      const barGap = gw * 0.09;
+      const barW = (gw - barGap * (items.length - 1) - depth) / items.length;
+      const colors = [accent, "#22C55E", "#F5C518", "#EC4899"];
+
+      items.forEach((it, idx) => {
+        const bh = Math.max(8, (it.value / maxVal) * gh * 0.84 * growP);
+        const bx = gx + idx * (barW + barGap);
+        const by = gy + gh - bh;
+        const c = colors[idx % colors.length];
+
+        // 3D Right side face (darker)
+        ctx.beginPath();
+        ctx.moveTo(bx + barW, by);
+        ctx.lineTo(bx + barW + depth, by - depth * 0.65);
+        ctx.lineTo(bx + barW + depth, by + bh - depth * 0.65);
+        ctx.lineTo(bx + barW, by + bh);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
+        ctx.fill();
+        ctx.fillStyle = c + "99";
+        ctx.fill();
+
+        // 3D Top cap (bright highlight)
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + depth, by - depth * 0.65);
+        ctx.lineTo(bx + barW + depth, by - depth * 0.65);
+        ctx.lineTo(bx + barW, by);
+        ctx.closePath();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.globalAlpha = clamp01((w.opacity ?? 1) * anim.alpha * 0.92);
+        ctx.fill();
+        ctx.fillStyle = c;
+        ctx.globalAlpha = clamp01((w.opacity ?? 1) * anim.alpha * 0.65);
+        ctx.fill();
+        ctx.globalAlpha = clamp01((w.opacity ?? 1) * anim.alpha);
+
+        // Front face
+        ctx.fillStyle = c;
+        ctx.fillRect(bx, by, barW, bh);
+
+        // Value label floating above 3D cap
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = `900 ${Math.max(11, rect.h * 0.068 * fs)}px ${font}`;
+        ctx.fillText(String(Math.round(it.value * growP)), bx + barW / 2 + depth * 0.35, by - depth * 0.72);
+
+        // Axis label
+        ctx.textBaseline = "top";
+        ctx.fillStyle = "rgba(255,255,255,0.82)";
+        ctx.font = `700 ${Math.max(10, rect.h * 0.06 * fs)}px ${font}`;
+        ctx.fillText(it.label, bx + barW / 2, gy + gh + 6 * s);
+      });
+
+      ctx.restore();
+      continue;
+    }
+
     if (w.type === "newsTicker") {
       if (!w.noBg) {
         roundRect(ctx, 0, 0, rect.w, rect.h, 8 * s);
