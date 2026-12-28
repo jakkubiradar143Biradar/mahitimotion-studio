@@ -752,6 +752,7 @@ export interface SlideWidget {
   sfxEnabled?: boolean;
   opacity?: number; // 0.2..1
   fontSize?: number; // multiplier 0.6..2
+  rotation?: number; // degrees -180..180
   // Type-specific fields
   numberFrom?: number;
   numberTo?: number;

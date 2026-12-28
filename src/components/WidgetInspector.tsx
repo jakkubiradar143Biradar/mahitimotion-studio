@@ -712,8 +712,52 @@ export default function WidgetInspector({
 
       {/* Size & Opacity */}
       <div className="p-2.5 rounded-xl bg-black/30 border border-white/10 space-y-2">
-        <div className="text-[10px] font-extrabold text-gray-200 flex items-center gap-1 uppercase">
-          <Sliders className="w-3 h-3 text-[#F26513]" /> Size &amp; Opacity
+        <div className="flex items-center justify-between">
+          <div className="text-[10px] font-extrabold text-gray-200 flex items-center gap-1 uppercase">
+            <Sliders className="w-3 h-3 text-[#F26513]" /> Size, Rotate &amp; Fit
+          </div>
+          <button
+            onClick={() => onUpdate({ x: 0.5, y: 0.5, width: 1, height: 1, rotation: 0 })}
+            className="text-[9px] px-2 py-0.5 rounded bg-sky-500/25 hover:bg-sky-500/40 text-sky-200 border border-sky-400/35 font-extrabold"
+            title="Fit layer to full screen"
+          >
+            ⛶ Fit Screen
+          </button>
+        </div>
+        <div>
+          <div className="flex justify-between items-center text-[9px] text-gray-400 mb-0.5">
+            <span>Rotate (All Widgets &amp; Layers)</span>
+            <span className="text-amber-300 font-bold">{Math.round(widget.rotation ?? 0)}°</span>
+          </div>
+          <input
+            type="range"
+            min={-180}
+            max={180}
+            step={1}
+            value={widget.rotation ?? 0}
+            onChange={(e) => onUpdate({ rotation: parseInt(e.target.value, 10) })}
+            className="w-full accent-amber-400"
+          />
+          <div className="grid grid-cols-3 gap-1 mt-1">
+            <button
+              onClick={() => onUpdate({ rotation: ((widget.rotation ?? 0) - 90) % 360 })}
+              className="py-0.5 rounded bg-white/5 hover:bg-white/15 border border-white/10 text-[9px] font-bold text-gray-200"
+            >
+              ↺ -90°
+            </button>
+            <button
+              onClick={() => onUpdate({ rotation: 0 })}
+              className="py-0.5 rounded bg-white/5 hover:bg-white/15 border border-white/10 text-[9px] font-bold text-gray-200"
+            >
+              0°
+            </button>
+            <button
+              onClick={() => onUpdate({ rotation: ((widget.rotation ?? 0) + 90) % 360 })}
+              className="py-0.5 rounded bg-white/5 hover:bg-white/15 border border-white/10 text-[9px] font-bold text-gray-200"
+            >
+              ↻ +90°
+            </button>
+          </div>
         </div>
         <div>
           <div className="flex justify-between text-[9px] text-gray-400">
@@ -723,7 +767,7 @@ export default function WidgetInspector({
           <input
             type="range"
             min={0.12}
-            max={0.95}
+            max={1.5}
             step={0.01}
             value={widget.width}
             onChange={(e) => onUpdate({ width: parseFloat(e.target.value) })}

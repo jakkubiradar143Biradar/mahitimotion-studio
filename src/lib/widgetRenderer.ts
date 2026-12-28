@@ -46,8 +46,8 @@ function roundRect(
 }
 
 export function getWidgetRect(w: SlideWidget, canvasW: number, canvasH: number) {
-  const rw = Math.max(0.08, Math.min(0.96, w.width)) * canvasW;
-  const rh = Math.max(0.06, Math.min(0.92, w.height)) * canvasH;
+  const rw = Math.max(0.08, Math.min(2.0, w.width)) * canvasW;
+  const rh = Math.max(0.06, Math.min(2.0, w.height)) * canvasH;
   const rx = w.x * canvasW - rw / 2;
   const ry = w.y * canvasH - rh / 2;
   return { x: rx, y: ry, w: rw, h: rh };
@@ -149,6 +149,9 @@ export function drawSlideWidgets(
     ctx.save();
     ctx.globalAlpha = clamp01((w.opacity ?? 1) * anim.alpha);
     ctx.translate(cx + anim.dx, cy + anim.dy);
+    if (w.rotation) {
+      ctx.rotate((w.rotation * Math.PI) / 180);
+    }
     ctx.scale(anim.scale, anim.scale);
     ctx.translate(-rect.w / 2, -rect.h / 2);
 
