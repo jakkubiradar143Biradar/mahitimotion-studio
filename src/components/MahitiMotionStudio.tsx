@@ -1747,6 +1747,23 @@ export function MahitiMotionStudio() {
             };
           });
         }}
+        onReorderSlides={(fromIdx, toIdx) => {
+          setProject((p) => {
+            if (
+              fromIdx < 0 ||
+              toIdx < 0 ||
+              fromIdx >= p.slides.length ||
+              toIdx >= p.slides.length ||
+              fromIdx === toIdx
+            ) {
+              return p;
+            }
+            const next = [...p.slides];
+            const [moved] = next.splice(fromIdx, 1);
+            next.splice(toIdx, 0, moved);
+            return { ...p, slides: next };
+          });
+        }}
         onMoveWidgetLayer={(slideId, widgetId, dir) => {
           setProject((p) => ({
             ...p,

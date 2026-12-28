@@ -74,6 +74,7 @@ interface ProTimelineProps {
     toWidgetId: string
   ) => void;
   onResizeSlideDuration?: (slideId: string, newDuration: number) => void;
+  onReorderSlides?: (fromIndex: number, toIndex: number) => void;
   onDuplicateSlide: (sl: MotionSlide) => void;
   onDeleteSlide: (id: string) => void;
   onDeleteWidget: (id: string) => void;
@@ -109,6 +110,7 @@ export default function ProTimeline({
   onMoveWidgetLayer,
   onReorderWidgetLayer,
   onResizeSlideDuration,
+  onReorderSlides,
   onDuplicateSlide,
   onDeleteSlide,
   onDeleteWidget,
@@ -375,6 +377,28 @@ export default function ProTimeline({
               return (
                 <div
                   key={slide.id}
+                  draggable={Boolean(onReorderSlides)}
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData("application/mahiti-bg-idx", String(idx));
+                    e.dataTransfer.effectAllowed = "move";
+                  }}
+                  onDragOver={(e) => {
+                    if (onReorderSlides) {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = "move";
+                    }
+                  }}
+                  onDrop={(e) => {
+                    if (!onReorderSlides) return;
+                    const raw = e.dataTransfer.getData("application/mahiti-bg-idx");
+                    if (raw === "") return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const fromIdx = parseInt(raw, 10);
+                    if (!Number.isNaN(fromIdx) && fromIdx !== idx) {
+                      onReorderSlides(fromIdx, idx);
+                    }
+                  }}
                   onClick={() => {
                     onDeselectAll?.();
                     onSelectSlide(slide.id);
@@ -585,19 +609,41 @@ export default function ProTimeline({
                               onSelectSlide(slideId);
                               onSelectWidget(widget.id);
                               const startX = e.clientX;
-                              const origS = widget.startTime;
-                              const origE = widget.endTime;
+                              let curSlideId = slideId;
+                              let curStart = widget.startTime;
+                              let curEnd = widget.endTime;
+                              const origGlobalStart =
+                                (slideRanges.find((sr) => sr.slide.id === slideId)?.start || 0) +
+                                widget.startTime;
+                              const origGlobalEnd =
+                                (slideRanges.find((sr) => sr.slide.id === slideId)?.start || 0) +
+                                widget.endTime;
                               const onMove = (ev: PointerEvent) => {
                                 if ((ev.buttons & 1) === 0) {
                                   onUp();
                                   return;
                                 }
                                 const dSec = (ev.clientX - startX) / pxPerSec;
-                                const ns = Math.max(
+                                const desiredGlobalStart = Math.max(
                                   0,
-                                  Math.min(origE - 0.3, Number((origS + dSec).toFixed(1)))
+                                  Math.min(origGlobalEnd - 0.3, Number((origGlobalStart + dSec).toFixed(1)))
                                 );
-                                onUpdateWidgetTiming(slideId, widget.id, ns, origE);
+                                const targetRange =
+                                  slideRanges.find(
+                                    (sr) => desiredGlobalStart >= sr.start && desiredGlobalStart < sr.end
+                                  ) || slideRanges[0];
+                                if (!targetRange) return;
+                                const localS = Number((desiredGlobalStart - targetRange.start).toFixed(1));
+                                const localE = Number((origGlobalEnd - targetRange.start).toFixed(1));
+                                if (targetRange.slide.id !== curSlideId && onMoveWidgetToSlide) {
+                                  onMoveWidgetToSlide(curSlideId, targetRange.slide.id, widget.id, localS, localE);
+                                  curSlideId = targetRange.slide.id;
+                                  curStart = localS;
+                                  curEnd = localE;
+                                  onSelectSlide(targetRange.slide.id);
+                                } else {
+                                  onUpdateWidgetTiming(curSlideId, widget.id, Math.max(0, localS), curEnd);
+                                }
                               };
                               const onUp = () => {
                                 window.removeEventListener("pointermove", onMove);
