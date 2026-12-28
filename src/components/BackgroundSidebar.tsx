@@ -111,6 +111,15 @@ export default function BackgroundSidebar({
   };
 
   const handleApplyReadymadeTheme = (theme: MotionTheme) => {
+    if (selectedSlide) {
+      onUpdateSlide(selectedSlide.id, {
+        themeOverride: theme,
+        mediaUrl: null,
+        mediaType: "none",
+        mediaFileName: THEME_PALETTES[theme]?.label || theme,
+      });
+      return;
+    }
     const sl = createDefaultSlide("photo");
     sl.id = `bg-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
     sl.duration = 5;
