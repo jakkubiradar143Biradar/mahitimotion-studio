@@ -1594,6 +1594,10 @@ export function MahitiMotionStudio() {
           setSelectedWidgetId(id);
           setMobileTab("slides");
         }}
+        onDeselectAll={() => {
+          setSelectedWidgetId(null);
+          setSelectedAudio(false);
+        }}
         onSelectAudio={() => {
           setSelectedWidgetId(null);
           setSelectedAudio(true);

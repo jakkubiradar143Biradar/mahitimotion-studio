@@ -41,6 +41,7 @@ interface ProTimelineProps {
   onRestart: () => void;
   onSelectSlide: (id: string) => void;
   onSelectWidget: (id: string) => void;
+  onDeselectAll?: () => void;
   onSelectAudio?: () => void;
   selectedAudio?: boolean;
   audioTrimEnd?: number;
@@ -83,6 +84,7 @@ export default function ProTimeline({
   onRestart,
   onSelectSlide,
   onSelectWidget,
+  onDeselectAll,
   onSelectAudio,
   selectedAudio,
   audioTrimEnd,
@@ -138,6 +140,7 @@ export default function ProTimeline({
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left - GUTTER;
     const t = Math.max(0, Math.min(safeTotal, x / pxPerSec));
+    onDeselectAll?.();
     onSeek(t);
   };
 
@@ -365,6 +368,7 @@ export default function ProTimeline({
                 <div
                   key={slide.id}
                   onClick={() => {
+                    onDeselectAll?.();
                     onSelectSlide(slide.id);
                     onSeek(start);
                   }}
