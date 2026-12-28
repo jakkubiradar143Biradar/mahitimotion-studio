@@ -181,6 +181,140 @@ export function drawSlideWidgets(
       continue;
     }
 
+    if (w.type === "newsTicker") {
+      if (!w.noBg) {
+        roundRect(ctx, 0, 0, rect.w, rect.h, 8 * s);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2 * s;
+        ctx.stroke();
+      }
+      const badgeW = Math.min(rect.w * 0.18, 120 * s);
+      if (!w.noBg) {
+        roundRect(ctx, 0, 0, badgeW, rect.h, 8 * s);
+        ctx.fillStyle = accent;
+        ctx.fill();
+      }
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `900 ${Math.max(11, rect.h * 0.34 * fs)}px ${font}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(w.subtitle || "LIVE", badgeW / 2, rect.h / 2);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(badgeW + 10 * s, 0, rect.w - badgeW - 14 * s, rect.h);
+      ctx.clip();
+      ctx.font = `700 ${Math.max(12, rect.h * 0.36 * fs)}px ${font}`;
+      ctx.textAlign = "left";
+      ctx.fillStyle = fg;
+      const msg = `${w.title}   •   ${w.title}`;
+      const scrollX = badgeW + 24 * s - ((elapsed * 140 * s) % Math.max(200, ctx.measureText(w.title).width + 80 * s));
+      ctx.fillText(msg, scrollX, rect.h / 2);
+      ctx.restore();
+      ctx.restore();
+      continue;
+    }
+
+    if (w.type === "subscribeBar") {
+      if (!w.noBg) {
+        roundRect(ctx, 0, 0, rect.w, rect.h, rect.h / 2);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.2)";
+        ctx.lineWidth = 2 * s;
+        ctx.stroke();
+      }
+      ctx.fillStyle = fg;
+      ctx.font = `800 ${Math.max(13, rect.h * 0.34 * fs)}px ${font}`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(w.title, rect.h * 0.38, rect.h / 2, rect.w * 0.5);
+
+      const bw = rect.w * 0.38;
+      const bh = rect.h * 0.66;
+      const bx = rect.w - bw - rect.h * 0.17;
+      const by = (rect.h - bh) / 2;
+      const pulse = 1 + Math.sin(elapsed * 6) * 0.04;
+      ctx.save();
+      ctx.translate(bx + bw / 2, by + bh / 2);
+      ctx.scale(pulse, pulse);
+      roundRect(ctx, -bw / 2, -bh / 2, bw, bh, bh / 2);
+      ctx.fillStyle = accent;
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `900 ${Math.max(11, bh * 0.42 * fs)}px ${font}`;
+      ctx.textAlign = "center";
+      ctx.fillText(w.subtitle || "SUBSCRIBE", 0, 1 * s, bw - 12 * s);
+      ctx.restore();
+      ctx.restore();
+      continue;
+    }
+
+    if (w.type === "pulseRing") {
+      const pct = Math.max(0, Math.min(100, w.percent ?? 85));
+      const pAnim = pct * easeOutCubic(clamp01(elapsed / 1.3));
+      const r = Math.min(rect.w, rect.h) * 0.36;
+      const rcx = rect.w / 2;
+      const rcy = rect.h * 0.46;
+      if (!w.noBg) {
+        roundRect(ctx, 0, 0, rect.w, rect.h, radius);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.strokeStyle = `${accent}66`;
+        ctx.lineWidth = 2 * s;
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(rcx, rcy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255,255,255,0.14)";
+      ctx.lineWidth = Math.max(8, r * 0.22);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(rcx, rcy, r, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * pAnim) / 100);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = Math.max(8, r * 0.22);
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      ctx.fillStyle = fg;
+      ctx.font = `900 ${Math.max(14, r * 0.65 * fs)}px ${font}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`${Math.round(pAnim)}%`, rcx, rcy);
+      if (w.title) {
+        ctx.fillStyle = "rgba(255,255,255,0.8)";
+        ctx.font = `700 ${Math.max(11, rect.h * 0.1 * fs)}px ${font}`;
+        ctx.fillText(w.title, rcx, rect.h * 0.88);
+      }
+      ctx.restore();
+      continue;
+    }
+
+    if (w.type === "lowerThird") {
+      if (!w.noBg) {
+        roundRect(ctx, 0, 0, rect.w, rect.h, 10 * s);
+        ctx.fillStyle = bg;
+        ctx.fill();
+      }
+      ctx.fillStyle = accent;
+      ctx.fillRect(0, 0, Math.max(6 * s, rect.w * 0.02), rect.h);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = fg;
+      ctx.font = `900 ${Math.max(14, rect.h * 0.34 * fs)}px ${font}`;
+      ctx.fillText(w.title, 20 * s, rect.h * 0.36, rect.w - 30 * s);
+      if (w.subtitle) {
+        ctx.fillStyle = accent;
+        ctx.font = `700 ${Math.max(11, rect.h * 0.22 * fs)}px ${font}`;
+        ctx.fillText(w.subtitle, 20 * s, rect.h * 0.72, rect.w - 30 * s);
+      }
+      ctx.restore();
+      continue;
+    }
+
     if (w.type === "subtitle") {
       const style = w.badgeText || "cinema";
       if (!w.noBg) {

@@ -1,0 +1,34 @@
+[
+  {
+    "id": 1,
+    "title": "THE SILENT REVOLUTION",
+    "subtitle": "CHAPTER 01",
+    "text": "Every century, one invention quietly rewrites the rules of human civilization. Today, that invention is artificial intelligence. Behind silent rows of fiber optics and silicon, machines are learning not just to calculate, but to see, listen, and create.",
+    "wav": "c:\\Users\\ADMIN\\OneDrive\\Desktop\\REELS SOFTWARE\\AI Editor\\work\\scene1.wav",
+    "duration": 20.271
+  },
+  {
+    "id": 2,
+    "title": "FROM ANCIENT LOGIC TO SILICON",
+    "subtitle": "CHAPTER 02",
+    "text": "This story did not begin in a modern lab. For thousands of years, mathematicians and thinkers mapped patterns in the stars and numbers. Today, those same timeless ideas live inside microchips smaller than a fingernail, running billions of operations every second.",
+    "wav": "c:\\Users\\ADMIN\\OneDrive\\Desktop\\REELS SOFTWARE\\AI Editor\\work\\scene2.wav",
+    "duration": 19.531
+  },
+  {
+    "id": 3,
+    "title": "THE NEW CREATIVE PARTNER",
+    "subtitle": "CHAPTER 03",
+    "text": "Artificial intelligence is no longer just a tool for scientists. Across the world, engineers, filmmakers, and solo creators are building entire studios from a single laptop. One clear idea can now become a script, a visual world, and a finished film in minutes.",
+    "wav": "c:\\Users\\ADMIN\\OneDrive\\Desktop\\REELS SOFTWARE\\AI Editor\\work\\scene3.wav",
+    "duration": 20.416
+  },
+  {
+    "id": 4,
+    "title": "TOMORROW IS ALREADY HERE",
+    "subtitle": "CHAPTER 04",
+    "text": "From Bengaluru to Silicon Valley, the future belongs to the curious. The real question is no longer whether AI will change the world. The question is: what will you create with it?",
+    "wav": "c:\\Users\\ADMIN\\OneDrive\\Desktop\\REELS SOFTWARE\\AI Editor\\work\\scene4.wav",
+    "duration": 13.627
+  }
+]

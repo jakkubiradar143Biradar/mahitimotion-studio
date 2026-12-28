@@ -1,0 +1,6 @@
+file 'c:/Users/ADMIN/OneDrive/Desktop/REELS SOFTWARE/AI Editor/work/intro.mp4'
+file 'c:/Users/ADMIN/OneDrive/Desktop/REELS SOFTWARE/AI Editor/work/clip1.mp4'
+file 'c:/Users/ADMIN/OneDrive/Desktop/REELS SOFTWARE/AI Editor/work/clip2.mp4'
+file 'c:/Users/ADMIN/OneDrive/Desktop/REELS SOFTWARE/AI Editor/work/clip3.mp4'
+file 'c:/Users/ADMIN/OneDrive/Desktop/REELS SOFTWARE/AI Editor/work/clip4.mp4'
+file 'c:/Users/ADMIN/OneDrive/Desktop/REELS SOFTWARE/AI Editor/work/outro.mp4'

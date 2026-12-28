@@ -1527,7 +1527,18 @@ export function MahitiMotionStudio() {
             onAddMediaLayer={() => mediaInputRef.current?.click()}
             onAddAudioLayer={() => voiceInputRef.current?.click()}
             onSelectWidget={(id) => {
+              setSelectedAudio(false);
               setSelectedWidgetId(id);
+              const w = (selectedSlide?.widgets || []).find((x) => x.id === id);
+              const sr = slideStarts.find((r) => r.id === selectedSlide?.id);
+              if (w) {
+                const targetTime = (sr?.start || 0) + w.startTime;
+                timeRef.current = targetTime;
+                setCurrentTime(targetTime);
+                if (voiceRef.current && project.voiceUrl) {
+                  voiceRef.current.currentTime = targetTime;
+                }
+              }
               setMobileTab("slides");
             }}
             onDeleteWidget={deleteWidget}
