@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ChevronDown, ChevronRight, GripVertical, Layers, Plus, Sparkles } from "lucide-react";
 import { SlideWidget, WIDGET_3D_TEMPLATES, WIDGET_TEMPLATES, WidgetType } from "@/types/motion";
+import { DEFAULT_LIC_HFL_SCRIPT, JobTemplateInput } from "@/lib/jobTemplateGenerator";
 
 interface WidgetsPanelProps {
   activeWidgets: SlideWidget[];
@@ -10,6 +11,7 @@ interface WidgetsPanelProps {
   onAddWidget: (type: WidgetType) => void;
   onAddMediaLayer?: () => void;
   onAddAudioLayer?: () => void;
+  onGenerateJobTemplate?: (input: JobTemplateInput) => void;
   onSelectWidget: (id: string) => void;
   onDeleteWidget: (id: string) => void;
 }
@@ -20,12 +22,21 @@ export default function WidgetsPanel({
   onAddWidget,
   onAddMediaLayer,
   onAddAudioLayer,
+  onGenerateJobTemplate,
   onSelectWidget,
   onDeleteWidget,
 }: WidgetsPanelProps) {
   const [widgetsOpen, setWidgetsOpen] = useState(false);
   const [widgets3dOpen, setWidgets3dOpen] = useState(false);
   const [jobTplOpen, setJobTplOpen] = useState(false);
+  const [jtScript, setJtScript] = useState(DEFAULT_LIC_HFL_SCRIPT);
+  const [jtOrg, setJtOrg] = useState("LIC Housing Finance");
+  const [jtRole, setJtRole] = useState("Junior Assistant");
+  const [jtSalary, setJtSalary] = useState("41963");
+  const [jtPosts, setJtPosts] = useState("16");
+  const [jtLoc, setJtLoc] = useState("ತುಮಕೂರು (ಕರ್ನಾಟಕ)");
+  const [jtPct, setJtPct] = useState("55");
+  const [jtDur, setJtDur] = useState("56");
 
   return (
     <div className="flex flex-col h-full overflow-y-auto p-3 space-y-3">
@@ -183,10 +194,103 @@ export default function WidgetsPanel({
         </button>
 
         {jobTplOpen && (
-          <div className="p-2.5 pt-2 border-t border-amber-400/15">
-            <div className="text-[10px] text-amber-100/70 bg-black/35 border border-dashed border-amber-400/25 rounded-lg p-3 text-center">
-              Job Notification Templates ಇಲ್ಲಿ ಸೇರಿಸಲಾಗುತ್ತದೆ.
+          <div className="p-2.5 pt-2 border-t border-amber-400/15 space-y-2">
+            <div>
+              <label className="text-[9px] font-bold text-amber-200/80 block mb-0.5">
+                Script (Kannada / English)
+              </label>
+              <textarea
+                rows={4}
+                value={jtScript}
+                onChange={(e) => setJtScript(e.target.value)}
+                placeholder="Paste job notification script here..."
+                className="w-full rounded-lg bg-black/50 border border-amber-400/25 px-2 py-1.5 text-[10px] text-white resize-y"
+              />
             </div>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              <input
+                type="text"
+                value={jtOrg}
+                onChange={(e) => setJtOrg(e.target.value)}
+                placeholder="Organization"
+                className="rounded bg-black/50 border border-white/15 px-2 py-1 text-[10px] text-white"
+              />
+              <input
+                type="text"
+                value={jtRole}
+                onChange={(e) => setJtRole(e.target.value)}
+                placeholder="Role / Post"
+                className="rounded bg-black/50 border border-white/15 px-2 py-1 text-[10px] text-white"
+              />
+              <input
+                type="text"
+                value={jtSalary}
+                onChange={(e) => setJtSalary(e.target.value)}
+                placeholder="Salary (41963)"
+                className="rounded bg-black/50 border border-white/15 px-2 py-1 text-[10px] text-white"
+              />
+              <input
+                type="text"
+                value={jtPosts}
+                onChange={(e) => setJtPosts(e.target.value)}
+                placeholder="Posts (16)"
+                className="rounded bg-black/50 border border-white/15 px-2 py-1 text-[10px] text-white"
+              />
+              <input
+                type="text"
+                value={jtLoc}
+                onChange={(e) => setJtLoc(e.target.value)}
+                placeholder="Location"
+                className="rounded bg-black/50 border border-white/15 px-2 py-1 text-[10px] text-white"
+              />
+              <input
+                type="text"
+                value={jtPct}
+                onChange={(e) => setJtPct(e.target.value)}
+                placeholder="Min % (55)"
+                className="rounded bg-black/50 border border-white/15 px-2 py-1 text-[10px] text-white"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[9px] text-gray-300">Audio Length (sec)</span>
+              <input
+                type="number"
+                min={20}
+                max={180}
+                value={jtDur}
+                onChange={(e) => setJtDur(e.target.value)}
+                className="w-20 rounded bg-black/50 border border-white/15 px-2 py-0.5 text-[10px] text-white text-right"
+              />
+            </div>
+
+            {onAddAudioLayer && (
+              <button
+                onClick={onAddAudioLayer}
+                className="w-full py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/35 text-emerald-200 text-[10px] font-bold transition"
+              >
+                🎵 Upload Voiceover Audio
+              </button>
+            )}
+
+            <button
+              onClick={() =>
+                onGenerateJobTemplate?.({
+                  script: jtScript,
+                  orgName: jtOrg,
+                  roleName: jtRole,
+                  salary: jtSalary,
+                  posts: jtPosts,
+                  location: jtLoc,
+                  minPercent: jtPct,
+                  audioDuration: parseFloat(jtDur) || 56,
+                })
+              }
+              className="w-full py-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black text-[11px] font-extrabold shadow-lg transition"
+            >
+              ⚡ Generate 3D Job Video (6 Scenes)
+            </button>
           </div>
         )}
       </div>

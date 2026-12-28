@@ -72,6 +72,7 @@ import {
   WIDGET_TEMPLATES,
   WidgetType,
 } from "@/types/motion";
+import { buildJobTemplateProject } from "@/lib/jobTemplateGenerator";
 import WidgetsPanel from "@/components/WidgetsPanel";
 import WidgetInspector from "@/components/WidgetInspector";
 import BackgroundSidebar from "@/components/BackgroundSidebar";
@@ -1546,6 +1547,15 @@ export function MahitiMotionStudio() {
             onAddWidget={(type) => addWidget(type, 0.5, 0.5)}
             onAddMediaLayer={() => mediaInputRef.current?.click()}
             onAddAudioLayer={() => voiceInputRef.current?.click()}
+            onGenerateJobTemplate={(input) => {
+              const generated = buildJobTemplateProject(project, input);
+              setProject(generated);
+              setSelectedSlideId(generated.slides[0]?.id || "");
+              setSelectedWidgetId(null);
+              timeRef.current = 0;
+              setCurrentTime(0);
+              setShowLeftPanel(true);
+            }}
             onSelectWidget={(id) => {
               setSelectedAudio(false);
               setSelectedWidgetId(id);
