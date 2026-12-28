@@ -60,6 +60,7 @@ export default function BackgroundSidebar({
   const [readymadeOpen, setReadymadeOpen] = useState(false);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const multiFileRef = useRef<HTMLInputElement | null>(null);
+  const replaceFileRef = useRef<HTMLInputElement | null>(null);
 
   const selectedSlide =
     project.slides.find((s) => s.id === selectedSlideId) || project.slides[0];
@@ -92,6 +93,21 @@ export default function BackgroundSidebar({
       slides: [...p.slides, ...newSlides],
     }));
     if (newSlides[0]) onSelectSlide(newSlides[0].id);
+  };
+
+  const handleReplaceBgFile = (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file || !selectedSlide) return;
+    const isVideo = file.type.startsWith("video/");
+    const url = URL.createObjectURL(file);
+    onUpdateSlide(selectedSlide.id, {
+      mediaUrl: url,
+      mediaType: isVideo ? "video" : "image",
+      mediaFileName: file.name,
+      mediaFrame: "fullBleed",
+      layout: "fullPhoto",
+      photoMotion: isVideo ? "none" : selectedSlide.photoMotion || "zoomIn",
+    });
   };
 
   const handleApplyReadymadeTheme = (theme: MotionTheme) => {
@@ -326,6 +342,42 @@ export default function BackgroundSidebar({
                 <Plus className="w-4 h-4" />
               </button>
             </div>
+
+            {selectedSlide && (
+              <div className="flex gap-1.5">
+                <input
+                  ref={replaceFileRef}
+                  type="file"
+                  accept="image/*,video/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    handleReplaceBgFile(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  onClick={() => replaceFileRef.current?.click()}
+                  className="flex-1 py-2 px-3 rounded-xl bg-sky-500/15 hover:bg-sky-500/30 border border-sky-400/35 text-sky-200 text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition"
+                >
+                  🔄 Replace Selected BG
+                </button>
+                {selectedSlide.mediaUrl && (
+                  <button
+                    onClick={() =>
+                      onUpdateSlide(selectedSlide.id, {
+                        mediaUrl: null,
+                        mediaType: "none",
+                        mediaFileName: null,
+                      })
+                    }
+                    title="Clear image/video from selected BG"
+                    className="px-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/30 border border-red-400/30 text-red-200 text-[10px] font-bold transition"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Proportional Visual Timeline Bar */}
             {project.slides.length > 0 && (
