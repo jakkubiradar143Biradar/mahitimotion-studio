@@ -203,16 +203,19 @@ export function drawSlideWidgets(
       const maxVal = Math.max(1, ...items.map((it) => it.value));
       const growP = easeOutCubic(clamp01(activeElapsed / Math.max(0.4, speedDur * 1.6)));
 
-      ctx.textAlign = "left";
-      ctx.textBaseline = "top";
-      ctx.fillStyle = fg;
-      ctx.font = `900 ${Math.max(14, rect.h * 0.095 * fs)}px ${font}`;
-      ctx.fillText(w.title || "3D Compare Graph", pad, pad * 0.75, rect.w - pad * 2);
+      const hasTitle = Boolean(w.title && w.title.trim());
+      if (hasTitle) {
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = fg;
+        ctx.font = `900 ${Math.max(14, rect.h * 0.095 * fs)}px ${font}`;
+        ctx.fillText(w.title.trim(), pad, pad * 0.75, rect.w - pad * 2);
+      }
 
       const gx = pad * 1.1;
-      const gy = rect.h * 0.25;
+      const gy = hasTitle ? rect.h * 0.25 : rect.h * 0.14;
       const gw = rect.w - pad * 2.2;
-      const gh = rect.h * 0.62;
+      const gh = hasTitle ? rect.h * 0.62 : rect.h * 0.72;
       const depth = Math.min(24 * s, gw * 0.045);
       const barGap = gw * 0.09;
       const barW = (gw - barGap * (items.length - 1) - depth) / items.length;
@@ -772,6 +775,107 @@ export function drawSlideWidgets(
       ctx.fillStyle = "#FFFFFF";
       ctx.font = `900 ${Math.max(12, unit * 0.08)}px ${font}`;
       ctx.fillText("VS", half, rect.h * 0.52 + 1 * s);
+    } else if (w.type === "donut3d") {
+      if (!w.noBg) {
+        roundRect(ctx, 0, 0, rect.w, rect.h, radius);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.strokeStyle = `${accent}88`;
+        ctx.lineWidth = 2.5 * s;
+        ctx.stroke();
+      }
+      const items =
+        w.items && w.items.length > 0
+          ? w.items
+          : [
+              { label: "General", value: 45 },
+              { label: "OBC", value: 30 },
+              { label: "SC/ST", value: 25 },
+            ];
+      const total = Math.max(1, items.reduce((a, b) => a + Math.max(0, b.value), 0));
+      const growP = easeOutCubic(clamp01(activeElapsed / Math.max(0.45, speedDur * 1.7)));
+      const palette = [accent || "#A855F7", "#22D3EE", "#22C55E", "#F5C518", "#EC4899"];
+      const darkPalette = ["#581C87", "#0E7490", "#14532D", "#854D0E", "#831843"];
+
+      const hasTitle = Boolean(w.title && w.title.trim());
+      if (hasTitle) {
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = fg;
+        ctx.font = `900 ${Math.max(14, rect.h * 0.088 * fs)}px ${font}`;
+        ctx.fillText(w.title.trim(), pad, pad * 0.72, rect.w - pad * 2);
+      }
+
+      const cx = rect.w * 0.5;
+      const cy = hasTitle ? rect.h * 0.50 : rect.h * 0.44;
+      const rx = Math.min(rect.w * 0.34, rect.h * 0.34);
+      const ry = rx * 0.56;
+      const depth = Math.max(10 * s, rx * 0.24);
+      const startBase = -Math.PI / 2;
+
+      // 3D Extruded Side Rim (drawn downward for thickness)
+      for (let d = depth; d >= 1; d -= 2) {
+        let ang = startBase;
+        items.forEach((it, idx) => {
+          const frac = Math.max(0, it.value) / total;
+          const sweep = frac * Math.PI * 2 * growP;
+          if (sweep <= 0.005) return;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + d, rx, ry, 0, ang, ang + sweep);
+          ctx.ellipse(cx, cy + d, rx * 0.52, ry * 0.52, 0, ang + sweep, ang, true);
+          ctx.closePath();
+          ctx.fillStyle = darkPalette[idx % darkPalette.length];
+          ctx.fill();
+          ang += sweep;
+        });
+      }
+
+      // Glossy Top Surface
+      let ang = startBase;
+      items.forEach((it, idx) => {
+        const frac = Math.max(0, it.value) / total;
+        const sweep = frac * Math.PI * 2 * growP;
+        if (sweep <= 0.005) return;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, ang, ang + sweep);
+        ctx.ellipse(cx, cy, rx * 0.52, ry * 0.52, 0, ang + sweep, ang, true);
+        ctx.closePath();
+        ctx.fillStyle = palette[idx % palette.length];
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.28)";
+        ctx.lineWidth = 1.5 * s;
+        ctx.stroke();
+        ang += sweep;
+      });
+
+      // Center KPI total
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = fg;
+      ctx.font = `900 ${Math.max(14, rx * 0.34 * fs)}px ${font}`;
+      ctx.fillText(String(Math.round(total * growP)), cx, cy - 2 * s);
+      if (w.subtitle && w.subtitle.trim()) {
+        ctx.fillStyle = "rgba(255,255,255,0.65)";
+        ctx.font = `700 ${Math.max(9, rx * 0.14 * fs)}px ${font}`;
+        ctx.fillText(w.subtitle.trim(), cx, cy + rx * 0.18);
+      }
+
+      // Clean horizontal legend at bottom
+      const legY = rect.h - pad * 0.85;
+      const colW = (rect.w - pad * 1.4) / items.length;
+      items.forEach((it, idx) => {
+        const lx = pad * 0.7 + colW * idx + colW / 2;
+        const pct = Math.round((Math.max(0, it.value) / total) * 100);
+        ctx.fillStyle = palette[idx % palette.length];
+        ctx.beginPath();
+        ctx.arc(lx - 26 * s, legY, 5 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = fg;
+        ctx.font = `800 ${Math.max(10, rect.h * 0.055 * fs)}px ${font}`;
+        ctx.fillText(`${it.label} ${pct}%`, lx - 17 * s, legY + 1 * s, colW - 14 * s);
+      });
     } else if (w.type === "robot3d") {
       const imgUrl = w.mediaUrl || "/assets/robot-3d.png";
       const img = getWidgetImg(imgUrl);

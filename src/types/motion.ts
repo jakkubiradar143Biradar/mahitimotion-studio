@@ -712,6 +712,7 @@ export type WidgetType =
   | "pulseRing"
   | "lowerThird"
   | "compare3d"
+  | "donut3d"
   | "robot3d"
   | "imageLayer"
   | "videoLayer";
@@ -1290,6 +1291,39 @@ export const WIDGET_3D_TEMPLATES: WidgetTemplate[] = [
         { label: "2024", value: 58 },
         { label: "2025", value: 78 },
         { label: "2026", value: 100 },
+      ],
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "donut3d",
+    label: "3D Donut Chart",
+    desc: "Extruded 3D ring",
+    emoji: "🍩",
+    color: "#A855F7",
+    defaultW: 0.42,
+    defaultH: 0.44,
+    create: (x = 0.5, y = 0.5, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "donut3d",
+      title: "3D Stats",
+      subtitle: "Breakdown",
+      x,
+      y,
+      width: 0.42,
+      height: 0.44,
+      startTime: 0,
+      endTime: Math.min(6, slideDur),
+      accentColor: "#A855F7",
+      bgColor: "#0B0D18",
+      textColor: "#FFFFFF",
+      noBg: false,
+      anim: "zoomIn",
+      animSpeed: 0.7,
+      items: [
+        { label: "General", value: 45 },
+        { label: "OBC", value: 30 },
+        { label: "SC/ST", value: 25 },
       ],
       fontSize: 1,
     }),
