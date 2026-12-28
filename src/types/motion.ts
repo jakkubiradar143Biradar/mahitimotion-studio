@@ -769,6 +769,7 @@ export interface SlideWidget {
   rightValue?: string;
   badgeText?: string;
   mediaUrl?: string;
+  mediaMotion?: PhotoMotion;
   // 3D Robot Actor customizable settings
   robotMotion?: "float" | "talk" | "wave" | "bounce" | "idle" | "patrol" | "walk" | "point";
   robotTalk?: boolean;

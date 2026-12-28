@@ -168,10 +168,35 @@ export function drawSlideWidgets(
       if (w.type === "imageLayer" && w.mediaUrl) {
         const img = getWidgetImg(w.mediaUrl);
         if (img && img.complete && img.naturalWidth > 0) {
+          const motion = w.mediaMotion || "none";
+          const p = clamp01(activeElapsed / Math.max(0.5, dur));
+          let zoom = 1;
+          let ox = 0;
+          let oy = 0;
+          if (motion === "zoomIn") {
+            zoom = 1 + 0.16 * p;
+          } else if (motion === "zoomOut") {
+            zoom = 1.16 - 0.16 * p;
+          } else if (motion === "panLeft") {
+            zoom = 1.14;
+            ox = (0.5 - p) * rect.w * 0.12;
+          } else if (motion === "panRight") {
+            zoom = 1.14;
+            ox = (p - 0.5) * rect.w * 0.12;
+          } else if (motion === "float3d") {
+            zoom = 1.08 + 0.03 * Math.sin(elapsed * 1.4);
+            ox = Math.sin(elapsed * 1.1) * rect.w * 0.02;
+            oy = Math.cos(elapsed * 0.9) * rect.h * 0.02;
+          } else if (motion === "rotateZoom") {
+            zoom = 1.06 + 0.12 * p;
+            ox = Math.sin(p * Math.PI) * rect.w * 0.035;
+          }
           ctx.save();
-          roundRect(ctx, 0, 0, rect.w, rect.h, 12 * s);
+          roundRect(ctx, 0, 0, rect.w, rect.h, w.noBg ? 0 : 12 * s);
           ctx.clip();
-          ctx.drawImage(img, 0, 0, rect.w, rect.h);
+          const dw = rect.w * zoom;
+          const dh = rect.h * zoom;
+          ctx.drawImage(img, (rect.w - dw) / 2 + ox, (rect.h - dh) / 2 + oy, dw, dh);
           ctx.restore();
         }
       } else {
