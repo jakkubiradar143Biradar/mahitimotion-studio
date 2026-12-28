@@ -11,7 +11,7 @@ interface WidgetsPanelProps {
   onAddWidget: (type: WidgetType) => void;
   onAddMediaLayer?: () => void;
   onAddAudioLayer?: () => void;
-  onGenerateJobTemplate?: (input: JobTemplateInput) => void;
+  onGenerateJobTemplate?: (input: JobTemplateInput, mode: "reels" | "video") => void;
   onSelectWidget: (id: string) => void;
   onDeleteWidget: (id: string) => void;
 }
@@ -274,23 +274,48 @@ export default function WidgetsPanel({
               </button>
             )}
 
-            <button
-              onClick={() =>
-                onGenerateJobTemplate?.({
-                  script: jtScript,
-                  orgName: jtOrg,
-                  roleName: jtRole,
-                  salary: jtSalary,
-                  posts: jtPosts,
-                  location: jtLoc,
-                  minPercent: jtPct,
-                  audioDuration: parseFloat(jtDur) || 56,
-                })
-              }
-              className="w-full py-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black text-[11px] font-extrabold shadow-lg transition"
-            >
-              ⚡ Generate 3D Job Video (6 Scenes)
-            </button>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                onClick={() =>
+                  onGenerateJobTemplate?.(
+                    {
+                      script: jtScript,
+                      orgName: jtOrg,
+                      roleName: jtRole,
+                      salary: jtSalary,
+                      posts: jtPosts,
+                      location: jtLoc,
+                      minPercent: jtPct,
+                      audioDuration: parseFloat(jtDur) || 56,
+                    },
+                    "reels"
+                  )
+                }
+                className="py-2 rounded-lg bg-gradient-to-r from-fuchsia-500 to-orange-500 hover:brightness-110 text-white text-[10px] font-extrabold shadow-lg transition"
+              >
+                📱 Reels (9:16)
+              </button>
+              <button
+                onClick={() =>
+                  onGenerateJobTemplate?.(
+                    {
+                      script: jtScript,
+                      orgName: jtOrg,
+                      roleName: jtRole,
+                      salary: jtSalary,
+                      posts: jtPosts,
+                      location: jtLoc,
+                      minPercent: jtPct,
+                      audioDuration: parseFloat(jtDur) || 56,
+                    },
+                    "video"
+                  )
+                }
+                className="py-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black text-[10px] font-extrabold shadow-lg transition"
+              >
+                📺 Video (16:9)
+              </button>
+            </div>
           </div>
         )}
       </div>

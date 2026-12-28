@@ -1617,8 +1617,12 @@ export function MahitiMotionStudio() {
             onAddWidget={(type) => addWidget(type, 0.5, 0.5)}
             onAddMediaLayer={() => mediaInputRef.current?.click()}
             onAddAudioLayer={() => voiceInputRef.current?.click()}
-            onGenerateJobTemplate={(input) => {
-              const generated = buildJobTemplateProject(project, input);
+            onGenerateJobTemplate={(input, mode) => {
+              const targetAspect: AspectMode = mode === "reels" ? "9:16" : "16:9";
+              const generated = buildJobTemplateProject(
+                { ...project, aspect: targetAspect },
+                input
+              );
               setProject(generated);
               setSelectedSlideId(generated.slides[0]?.id || "");
               setSelectedWidgetId(null);
