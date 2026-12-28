@@ -1538,6 +1538,109 @@ export function drawSlideWidgets(
       ctx.strokeStyle = `${accent}AA`;
       ctx.lineWidth = 2.5 * s;
       ctx.stroke();
+    } else if (w.type === "route3d") {
+      // Pure transparent background — floating 3D glowing drone route line (NO map, NO card)
+      const fromCity = w.leftLabel?.trim() || "Start";
+      const toCity = w.rightLabel?.trim() || "End";
+      const totalKm = Math.max(5, w.numberTo ?? 70);
+      const tRoute = easeOutCubic(clamp01(activeElapsed / Math.max(1.2, dur * 0.85)));
+      const curKm = Math.round(totalKm * tRoute);
+
+      const ax = pad * 1.4;
+      const ay = rect.h * 0.68;
+      const bx = rect.w - pad * 1.4;
+      const by = rect.h * 0.42;
+      const cpx = rect.w * 0.5;
+      const cpy = rect.h * 0.04;
+
+      // Subtle dashed guide path
+      ctx.save();
+      ctx.setLineDash([7 * s, 7 * s]);
+      ctx.strokeStyle = "rgba(255,255,255,0.32)";
+      ctx.lineWidth = Math.max(2.5 * s, 3 * s);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.quadraticCurveTo(cpx, cpy, bx, by);
+      ctx.stroke();
+      ctx.restore();
+
+      // Glowing animated 3D arc trail
+      const segs = 36;
+      ctx.save();
+      ctx.shadowColor = accent || "#F5C542";
+      ctx.shadowBlur = 16 * s;
+      ctx.strokeStyle = accent || "#F5C542";
+      ctx.lineWidth = Math.max(4 * s, 5 * s);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      for (let i = 0; i <= segs; i++) {
+        const u = (i / segs) * tRoute;
+        const x = (1 - u) * (1 - u) * ax + 2 * (1 - u) * u * cpx + u * u * bx;
+        const y = (1 - u) * (1 - u) * ay + 2 * (1 - u) * u * cpy + u * u * by;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Flying glowing drone head dot
+      const hx = (1 - tRoute) * (1 - tRoute) * ax + 2 * (1 - tRoute) * tRoute * cpx + tRoute * tRoute * bx;
+      const hy = (1 - tRoute) * (1 - tRoute) * ay + 2 * (1 - tRoute) * tRoute * cpy + tRoute * tRoute * by;
+      const radarR = 10 * s + ((elapsed * 22 * s) % (22 * s));
+      ctx.save();
+      ctx.strokeStyle = `rgba(56,189,248,${(1 - (radarR - 10 * s) / (22 * s)) * 0.85})`;
+      ctx.lineWidth = 2.5 * s;
+      ctx.beginPath();
+      ctx.arc(hx, hy, radarR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowColor = "#38BDF8";
+      ctx.shadowBlur = 18 * s;
+      ctx.fillStyle = "#38BDF8";
+      ctx.beginPath();
+      ctx.arc(hx, hy, 8 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.arc(hx, hy, 3.8 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Start & Destination Pins + floating labels
+      [
+        { x: ax, y: ay, label: fromCity, col: "#22C55E" },
+        { x: bx, y: by, label: toCity, col: "#EF4444" },
+      ].forEach((pt) => {
+        ctx.save();
+        ctx.shadowColor = pt.col;
+        ctx.shadowBlur = 12 * s;
+        ctx.fillStyle = pt.col;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 9 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineWidth = 2.5 * s;
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = fg || "#FFFFFF";
+        ctx.shadowColor = "rgba(0,0,0,0.85)";
+        ctx.shadowBlur = 8 * s;
+        ctx.font = `900 ${Math.max(12, rect.h * 0.1 * fs)}px ${font}`;
+        ctx.fillText(pt.label, pt.x, pt.y + 14 * s);
+        ctx.shadowBlur = 0;
+      });
+
+      // Live floating KM counter above curve peak
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = accent || "#F5C542";
+      ctx.shadowColor = "rgba(0,0,0,0.85)";
+      ctx.shadowBlur = 10 * s;
+      ctx.font = `900 ${Math.max(13, rect.h * 0.12 * fs)}px ${font}`;
+      ctx.fillText(`✈ ${curKm} / ${totalKm} KM`, rect.w / 2, Math.max(18 * s, rect.h * 0.18));
+      ctx.shadowBlur = 0;
     } else if (w.type === "robot3d") {
       const imgUrl = w.mediaUrl || "/assets/robot-3d.png";
       const img = getWidgetImg(imgUrl);

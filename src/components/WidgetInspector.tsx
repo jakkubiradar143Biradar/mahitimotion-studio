@@ -56,8 +56,8 @@ export default function WidgetInspector({
         </button>
       </div>
 
-      {/* 3D Map / Street View Controls */}
-      {widget.type === "map3d" && (
+      {/* 3D Map / Street View & Clear Route Line Controls */}
+      {(widget.type === "map3d" || widget.type === "route3d") && (
         <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-400/35 space-y-2">
           <div className="text-[10px] font-extrabold text-sky-300 uppercase tracking-wide">
             🗺️ 3D Map / Street View

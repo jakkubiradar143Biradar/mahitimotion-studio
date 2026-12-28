@@ -719,6 +719,7 @@ export type WidgetType =
   | "portal3d"
   | "steps3d"
   | "map3d"
+  | "route3d"
   | "robot3d"
   | "imageLayer"
   | "videoLayer";
@@ -1513,6 +1514,38 @@ export const WIDGET_3D_TEMPLATES: WidgetTemplate[] = [
       noBg: true,
       anim: "zoomIn",
       animSpeed: 0.65,
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "route3d",
+    label: "3D Route Line",
+    desc: "Clear BG drone line",
+    emoji: "✈️",
+    color: "#F5C542",
+    defaultW: 0.68,
+    defaultH: 0.3,
+    create: (x = 0.5, y = 0.5, slideDur = 10) => ({
+      id: makeWidgetId(),
+      type: "route3d",
+      title: "",
+      subtitle: "",
+      x,
+      y,
+      width: 0.68,
+      height: 0.3,
+      startTime: 0,
+      endTime: Math.min(10, slideDur),
+      numberFrom: 0,
+      numberTo: 70,
+      leftLabel: "Bengaluru",
+      rightLabel: "Tumakuru",
+      accentColor: "#F5C542",
+      bgColor: "#000000",
+      textColor: "#FFFFFF",
+      noBg: true,
+      anim: "blurFade",
+      animSpeed: 0.4,
       fontSize: 1,
     }),
   },
