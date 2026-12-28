@@ -633,9 +633,10 @@ export default function ProTimeline({
                                   return;
                                 }
                                 const dSec = (ev.clientX - startX) / pxPerSec;
+                                const maxLocalEnd = Math.max(r.dur, safeTotal - r.start);
                                 const ne = Math.max(
                                   origS + 0.3,
-                                  Math.min(r.dur, Number((origE + dSec).toFixed(1)))
+                                  Math.min(maxLocalEnd, Number((origE + dSec).toFixed(1)))
                                 );
                                 onUpdateWidgetTiming(slideId, widget.id, origS, ne);
                               };
