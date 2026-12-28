@@ -720,6 +720,7 @@ export type WidgetType =
   | "steps3d"
   | "map3d"
   | "route3d"
+  | "indiaMap3d"
   | "human3d"
   | "robot3d"
   | "imageLayer"
@@ -1549,6 +1550,35 @@ export const WIDGET_3D_TEMPLATES: WidgetTemplate[] = [
       noBg: true,
       anim: "blurFade",
       animSpeed: 0.4,
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "indiaMap3d",
+    label: "3D India Map",
+    desc: "State highlight map",
+    emoji: "🇮🇳",
+    color: "#F59E0B",
+    defaultW: 0.44,
+    defaultH: 0.56,
+    create: (x = 0.5, y = 0.5, slideDur = 10) => ({
+      id: makeWidgetId(),
+      type: "indiaMap3d",
+      title: "Karnataka",
+      subtitle: "STATE HIGHLIGHT • 2026",
+      x,
+      y,
+      width: 0.44,
+      height: 0.56,
+      startTime: 0,
+      endTime: Math.min(10, slideDur),
+      leftLabel: "Karnataka",
+      accentColor: "#F5C542",
+      bgColor: "#0B1742",
+      textColor: "#FFFFFF",
+      noBg: true,
+      anim: "zoomIn",
+      animSpeed: 0.65,
       fontSize: 1,
     }),
   },

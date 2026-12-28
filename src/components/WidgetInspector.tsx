@@ -56,6 +56,58 @@ export default function WidgetInspector({
         </button>
       </div>
 
+      {/* 3D India Map State Highlight Selector */}
+      {widget.type === "indiaMap3d" && (
+        <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/35 space-y-2">
+          <div className="text-[10px] font-extrabold text-amber-300 uppercase tracking-wide">
+            🇮🇳 Select State to Highlight
+          </div>
+          <select
+            value={widget.leftLabel || "Karnataka"}
+            onChange={(e) => onUpdate({ leftLabel: e.target.value, title: e.target.value })}
+            className="w-full rounded-lg bg-black/55 border border-amber-400/30 px-2 py-1.5 text-xs text-white"
+          >
+            {[
+              "Karnataka",
+              "Andhra Pradesh",
+              "Arunachal Pradesh",
+              "Assam",
+              "Bihar",
+              "Chhattisgarh",
+              "Delhi",
+              "Goa",
+              "Gujarat",
+              "Haryana",
+              "Himachal Pradesh",
+              "Jammu & Kashmir",
+              "Jharkhand",
+              "Kerala",
+              "Ladakh",
+              "Madhya Pradesh",
+              "Maharashtra",
+              "Manipur",
+              "Meghalaya",
+              "Mizoram",
+              "Nagaland",
+              "Odisha",
+              "Punjab",
+              "Rajasthan",
+              "Sikkim",
+              "Tamil Nadu",
+              "Telangana",
+              "Tripura",
+              "Uttar Pradesh",
+              "Uttarakhand",
+              "West Bengal",
+            ].map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       {/* Live Movement Settings for Image / Video Layers */}
       {(widget.type === "imageLayer" || widget.type === "videoLayer") && (
         <div className="p-2.5 rounded-xl bg-fuchsia-500/10 border border-fuchsia-400/35 space-y-2">

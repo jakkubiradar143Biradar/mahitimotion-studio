@@ -1670,6 +1670,161 @@ export function drawSlideWidgets(
       ctx.font = `900 ${Math.max(13, rect.h * 0.12 * fs)}px ${font}`;
       ctx.fillText(`✈ ${curKm} / ${totalKm} KM`, rect.w / 2, Math.max(18 * s, rect.h * 0.18));
       ctx.shadowBlur = 0;
+    } else if (w.type === "indiaMap3d") {
+      // Accurate normalized silhouette outline of India + 28 states / UT coordinates
+      const INDIA_POLY: [number, number][] = [
+        [0.37, 0.04], [0.43, 0.03], [0.49, 0.08], [0.54, 0.14], [0.58, 0.18],
+        [0.64, 0.24], [0.72, 0.28], [0.80, 0.27], [0.88, 0.25], [0.95, 0.29],
+        [0.91, 0.36], [0.85, 0.41], [0.83, 0.47], [0.78, 0.45], [0.74, 0.39],
+        [0.68, 0.41], [0.69, 0.47], [0.64, 0.52], [0.58, 0.58], [0.53, 0.66],
+        [0.49, 0.75], [0.46, 0.85], [0.42, 0.94], [0.39, 0.96], [0.36, 0.89],
+        [0.33, 0.79], [0.29, 0.68], [0.26, 0.57], [0.22, 0.49], [0.16, 0.46],
+        [0.10, 0.42], [0.14, 0.36], [0.19, 0.34], [0.16, 0.27], [0.23, 0.21],
+        [0.29, 0.17], [0.32, 0.11],
+      ];
+
+      const STATE_COORDS: Record<string, [number, number]> = {
+        "Jammu & Kashmir": [0.38, 0.10],
+        Ladakh: [0.44, 0.09],
+        "Himachal Pradesh": [0.41, 0.17],
+        Punjab: [0.33, 0.20],
+        Uttarakhand: [0.46, 0.21],
+        Haryana: [0.36, 0.25],
+        Delhi: [0.39, 0.27],
+        Rajasthan: [0.26, 0.32],
+        "Uttar Pradesh": [0.48, 0.31],
+        Bihar: [0.62, 0.35],
+        Sikkim: [0.71, 0.29],
+        "Arunachal Pradesh": [0.87, 0.28],
+        Assam: [0.82, 0.34],
+        Nagaland: [0.88, 0.36],
+        Manipur: [0.86, 0.40],
+        Mizoram: [0.84, 0.45],
+        Tripura: [0.79, 0.43],
+        Meghalaya: [0.77, 0.36],
+        "West Bengal": [0.67, 0.42],
+        Jharkhand: [0.60, 0.42],
+        Odisha: [0.58, 0.51],
+        Chhattisgarh: [0.50, 0.49],
+        "Madhya Pradesh": [0.39, 0.42],
+        Gujarat: [0.18, 0.42],
+        Maharashtra: [0.32, 0.56],
+        Goa: [0.28, 0.66],
+        Telangana: [0.43, 0.62],
+        "Andhra Pradesh": [0.45, 0.70],
+        Karnataka: [0.34, 0.71],
+        "Tamil Nadu": [0.42, 0.84],
+        Kerala: [0.35, 0.85],
+      };
+
+      const selectedState = w.leftLabel || w.title || "Karnataka";
+      const coords = STATE_COORDS[selectedState] || [0.34, 0.71];
+      const mapSize = Math.min(rect.w * 0.9, rect.h * 0.84);
+      const ox = (rect.w - mapSize) / 2;
+      const oy = rect.h * 0.06;
+      const depth = Math.max(8 * s, mapSize * 0.032);
+      const swayX = Math.sin(elapsed * 0.9) * 3 * s;
+
+      const traceIndia = (dx: number, dy: number) => {
+        ctx.beginPath();
+        INDIA_POLY.forEach(([px, py], i) => {
+          const x = ox + px * mapSize + dx;
+          const y = oy + py * mapSize + dy;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+      };
+
+      // 3D Extruded thickness layers
+      for (let d = depth; d >= 1; d -= 2) {
+        traceIndia(swayX, d);
+        ctx.fillStyle = `rgba(15, 23, 42, ${0.42 + (1 - d / depth) * 0.3})`;
+        ctx.fill();
+      }
+
+      // Main glowing map surface
+      ctx.save();
+      traceIndia(swayX, 0);
+      const mGrad = ctx.createLinearGradient(ox, oy, ox + mapSize, oy + mapSize);
+      mGrad.addColorStop(0, "#1E3A8A");
+      mGrad.addColorStop(0.5, bg || "#0B1742");
+      mGrad.addColorStop(1, "#0F172A");
+      ctx.fillStyle = mGrad;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(56,189,248,0.85)";
+      ctx.lineWidth = Math.max(2 * s, mapSize * 0.009);
+      ctx.shadowColor = "#38BDF8";
+      ctx.shadowBlur = 14 * s;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.restore();
+
+      // Subtle state beacon dots across India
+      Object.entries(STATE_COORDS).forEach(([name, [px, py]]) => {
+        const sx = ox + px * mapSize + swayX;
+        const sy = oy + py * mapSize;
+        if (name === selectedState) return;
+        ctx.fillStyle = "rgba(255,255,255,0.28)";
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(2.2 * s, mapSize * 0.009), 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Highlighted selected state with glowing 3D radar pulse
+      const hx = ox + coords[0] * mapSize + swayX;
+      const hy = oy + coords[1] * mapSize;
+      const pulseP = (elapsed * 0.95) % 1;
+      const glowR = mapSize * (0.04 + pulseP * 0.12);
+
+      const stateGlow = ctx.createRadialGradient(hx, hy, 2 * s, hx, hy, mapSize * 0.16);
+      stateGlow.addColorStop(0, `${accent || "#F5C542"}DD`);
+      stateGlow.addColorStop(0.4, `${accent || "#F5C542"}55`);
+      stateGlow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = stateGlow;
+      ctx.beginPath();
+      ctx.arc(hx, hy, mapSize * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = `${accent || "#F5C542"}${Math.round((1 - pulseP) * 220)
+        .toString(16)
+        .padStart(2, "0")}`;
+      ctx.lineWidth = Math.max(2.5 * s, 3 * s);
+      ctx.beginPath();
+      ctx.arc(hx, hy, glowR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = accent || "#F5C542";
+      ctx.beginPath();
+      ctx.arc(hx, hy, Math.max(6 * s, mapSize * 0.025), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 2 * s;
+      ctx.stroke();
+
+      // Callout pill at bottom showing highlighted state
+      const pillW = Math.min(rect.w * 0.88, Math.max(150 * s, rect.w * 0.62));
+      const pillH = Math.max(42 * s, rect.h * 0.13);
+      const pillX = (rect.w - pillW) / 2;
+      const pillY = rect.h - pillH - 6 * s;
+      ctx.save();
+      ctx.fillStyle = "rgba(2,6,23,0.9)";
+      ctx.strokeStyle = accent || "#F5C542";
+      ctx.lineWidth = 2.2 * s;
+      roundRect(ctx, pillX, pillY, pillW, pillH, pillH * 0.35);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = accent || "#F5C542";
+      ctx.font = `900 ${Math.max(13, pillH * 0.4 * fs)}px ${font}`;
+      ctx.fillText(selectedState.toUpperCase(), rect.w / 2, pillY + pillH * (w.subtitle ? 0.36 : 0.52), pillW - 18 * s);
+      if (w.subtitle) {
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.font = `700 ${Math.max(9, pillH * 0.24 * fs)}px ${font}`;
+        ctx.fillText(w.subtitle, rect.w / 2, pillY + pillH * 0.72, pillW - 18 * s);
+      }
+      ctx.restore();
     } else if (w.type === "human3d") {
       // Real Three.js WebGL 3D articulated human character with transparent background
       const threeCanvas = renderHuman3DCanvas({
