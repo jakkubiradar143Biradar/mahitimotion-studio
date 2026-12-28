@@ -193,6 +193,65 @@ export default function WidgetInspector({
         </div>
       )}
 
+      {/* 3D Human Actor Controls */}
+      {widget.type === "human3d" && (
+        <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-400/35 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-extrabold text-sky-300 uppercase tracking-wide">
+              🧑 3D Human Movement
+            </span>
+            <button
+              onClick={() => onUpdate({ robotFlip: !widget.robotFlip })}
+              className={`text-[9px] px-2 py-0.5 rounded font-bold border ${
+                widget.robotFlip
+                  ? "bg-sky-400 text-black border-sky-300"
+                  : "bg-black/40 text-sky-200 border-sky-400/30"
+              }`}
+            >
+              ↔ Flip
+            </button>
+          </div>
+          <div className="grid grid-cols-3 gap-1">
+            {(
+              [
+                { id: "wave", label: "Wave" },
+                { id: "walk", label: "Walk" },
+                { id: "talk", label: "Talk" },
+                { id: "point", label: "Point" },
+                { id: "idle", label: "Idle" },
+              ] as const
+            ).map((m) => (
+              <button
+                key={m.id}
+                onClick={() => onUpdate({ robotMotion: m.id })}
+                className={`py-1 rounded-lg text-[10px] font-bold border transition ${
+                  (widget.robotMotion || "wave") === m.id
+                    ? "bg-sky-400 text-black border-sky-200"
+                    : "bg-black/40 text-gray-200 border-white/10 hover:bg-white/10"
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          <div>
+            <div className="flex justify-between text-[9px] text-gray-300 mb-0.5">
+              <span>Movement Speed</span>
+              <span className="text-sky-300 font-bold">{(widget.robotTalkSpeed ?? 1.2).toFixed(1)}×</span>
+            </div>
+            <input
+              type="range"
+              min={0.5}
+              max={2.5}
+              step={0.1}
+              value={widget.robotTalkSpeed ?? 1.2}
+              onChange={(e) => onUpdate({ robotTalkSpeed: parseFloat(e.target.value) })}
+              className="w-full accent-sky-400"
+            />
+          </div>
+        </div>
+      )}
+
       {/* 3D AI Robot Controls */}
       {widget.type === "robot3d" && (
         <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-400/35 space-y-2.5">

@@ -720,6 +720,7 @@ export type WidgetType =
   | "steps3d"
   | "map3d"
   | "route3d"
+  | "human3d"
   | "robot3d"
   | "imageLayer"
   | "videoLayer";
@@ -769,7 +770,7 @@ export interface SlideWidget {
   badgeText?: string;
   mediaUrl?: string;
   // 3D Robot Actor customizable settings
-  robotMotion?: "float" | "talk" | "wave" | "bounce" | "idle" | "patrol";
+  robotMotion?: "float" | "talk" | "wave" | "bounce" | "idle" | "patrol" | "walk" | "point";
   robotTalk?: boolean;
   robotTalkSpeed?: number;
   robotGlow?: string;
@@ -1547,6 +1548,37 @@ export const WIDGET_3D_TEMPLATES: WidgetTemplate[] = [
       noBg: true,
       anim: "blurFade",
       animSpeed: 0.4,
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "human3d",
+    label: "3D Human",
+    desc: "Animated 3D actor",
+    emoji: "🧑",
+    color: "#38BDF8",
+    defaultW: 0.28,
+    defaultH: 0.58,
+    create: (x = 0.5, y = 0.52, slideDur = 10) => ({
+      id: makeWidgetId(),
+      type: "human3d",
+      title: "3D Host",
+      subtitle: "",
+      x,
+      y,
+      width: 0.28,
+      height: 0.58,
+      startTime: 0,
+      endTime: Math.min(10, slideDur),
+      accentColor: "#2563EB",
+      bgColor: "#1E293B",
+      textColor: "#F1C27D",
+      noBg: true,
+      anim: "zoomIn",
+      animSpeed: 0.6,
+      robotMotion: "wave",
+      robotTalkSpeed: 1.2,
+      robotFlip: false,
       fontSize: 1,
     }),
   },
