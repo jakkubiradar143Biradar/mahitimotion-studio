@@ -234,6 +234,8 @@ export function MahitiMotionStudio() {
 
   const selectedFreeTextRef = useRef<string | null>(null);
   selectedFreeTextRef.current = selectedFreeTextId;
+  const selectedWidgetIdRef = useRef<string | null>(null);
+  selectedWidgetIdRef.current = selectedWidgetId;
   const dragTextRef = useRef<{ id: string; startX: number; startY: number; ox: number; oy: number } | null>(null);
   const widgetBoxRef = useRef<HTMLDivElement | null>(null);
   const widgetDragRef = useRef<{
@@ -515,6 +517,23 @@ export function MahitiMotionStudio() {
           nextT = isExportingRef.current ? tot : 0;
           if (!isExportingRef.current && vEl) {
             vEl.currentTime = 0;
+          }
+        }
+        // Loop ONLY the selected layer continuously while editing/previewing!
+        if (!isExportingRef.current && selectedWidgetIdRef.current) {
+          let accW = 0;
+          for (const sl of proj.slides) {
+            const w = (sl.widgets || []).find((x) => x.id === selectedWidgetIdRef.current);
+            if (w) {
+              const ws = accW + w.startTime;
+              const we = accW + w.endTime;
+              if (nextT >= we || nextT < ws - 0.05) {
+                nextT = ws;
+                if (vEl && proj.voiceUrl) vEl.currentTime = ws;
+              }
+              break;
+            }
+            accW += sl.duration;
           }
         }
         timeRef.current = nextT;
