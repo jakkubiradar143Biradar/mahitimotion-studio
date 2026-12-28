@@ -124,12 +124,12 @@ export function drawSlideWidgets(
 
     const elapsed = localTime - w.startTime;
     const delay = Math.max(0, w.animDelay ?? 0);
-    if (elapsed < delay) continue;
-    const activeElapsed = elapsed - delay;
+    // Widget stays visible immediately; reaction/animation starts after delay!
+    const activeElapsed = Math.max(0, elapsed - delay);
     const speedDur = Math.max(0.15, w.animSpeed ?? 0.45);
     const dur = Math.max(0.2, w.endTime - w.startTime);
-    const enterP = clamp01(activeElapsed / speedDur);
-    const animIn = getAnimTransform(w.anim, enterP, s);
+    const enterP = elapsed < delay ? 1 : clamp01(activeElapsed / speedDur);
+    const animIn = elapsed < delay ? { alpha: 1, dx: 0, dy: 0, scale: 1 } : getAnimTransform(w.anim, enterP, s);
     const remaining = w.endTime - localTime;
     const exitAnimType = w.animOut && w.animOut !== "none" ? w.animOut : null;
     const exitP = exitAnimType && remaining < speedDur ? clamp01(remaining / speedDur) : 1;
