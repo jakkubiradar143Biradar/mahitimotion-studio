@@ -499,6 +499,67 @@ export default function WidgetInspector({
           </div>
         )}
 
+        {(widget.type === "donut3d" ||
+          widget.type === "compare3d" ||
+          widget.type === "graph" ||
+          widget.type === "analytics") && (
+          <div className="space-y-1.5 pt-1 border-t border-white/10">
+            <div className="flex items-center justify-between">
+              <label className="text-[9px] font-extrabold text-purple-300 uppercase tracking-wide">
+                📊 Data Labels &amp; Values
+              </label>
+              <button
+                onClick={() => {
+                  const list = widget.items ? [...widget.items] : [];
+                  list.push({ label: `Item ${list.length + 1}`, value: 20 });
+                  onUpdate({ items: list });
+                }}
+                className="text-[9px] px-2 py-0.5 rounded bg-purple-500/25 hover:bg-purple-500/40 text-purple-200 border border-purple-400/35 font-bold"
+              >
+                + Add Row
+              </button>
+            </div>
+            {(widget.items || []).map((item, idx) => (
+              <div key={idx} className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={item.label}
+                  onChange={(e) => {
+                    const next = (widget.items || []).map((it, i) =>
+                      i === idx ? { ...it, label: e.target.value } : it
+                    );
+                    onUpdate({ items: next });
+                  }}
+                  placeholder="Label"
+                  className="flex-1 min-w-0 rounded bg-black/50 border border-white/15 px-2 py-1 text-[11px] text-white"
+                />
+                <input
+                  type="number"
+                  value={item.value}
+                  onChange={(e) => {
+                    const next = (widget.items || []).map((it, i) =>
+                      i === idx ? { ...it, value: parseFloat(e.target.value) || 0 } : it
+                    );
+                    onUpdate({ items: next });
+                  }}
+                  placeholder="Val"
+                  className="w-16 rounded bg-black/50 border border-white/15 px-2 py-1 text-[11px] text-white"
+                />
+                <button
+                  onClick={() => {
+                    const next = (widget.items || []).filter((_, i) => i !== idx);
+                    onUpdate({ items: next });
+                  }}
+                  className="w-6 h-6 rounded bg-red-500/15 hover:bg-red-500/35 text-red-300 text-xs font-bold shrink-0"
+                  title="Remove row"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
         {widget.type === "checklist" && (
           <div>
             <label className="text-[9px] text-gray-400 block mb-0.5">Points (one per line)</label>
