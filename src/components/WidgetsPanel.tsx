@@ -25,6 +25,7 @@ export default function WidgetsPanel({
 }: WidgetsPanelProps) {
   const [widgetsOpen, setWidgetsOpen] = useState(false);
   const [widgets3dOpen, setWidgets3dOpen] = useState(false);
+  const [jobTplOpen, setJobTplOpen] = useState(false);
 
   return (
     <div className="flex flex-col h-full overflow-y-auto p-3 space-y-3">
@@ -155,6 +156,36 @@ export default function WidgetsPanel({
                   <div className="text-[9px] text-sky-300/80 leading-tight">{tpl.desc}</div>
                 </button>
               ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 2c. Collapsible Job Template Accordion */}
+      <div className="rounded-xl border border-amber-400/25 bg-[#171207]/80 overflow-hidden shrink-0">
+        <button
+          onClick={() => setJobTplOpen((o) => !o)}
+          className="w-full px-3 py-2.5 flex items-center justify-between hover:bg-white/5 transition"
+        >
+          <span className="text-xs font-extrabold text-amber-200 flex items-center gap-1.5">
+            💼 Job Template
+          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300">
+              NEW
+            </span>
+            {jobTplOpen ? (
+              <ChevronDown className="w-4 h-4 text-amber-300" />
+            ) : (
+              <ChevronRight className="w-4 h-4 text-gray-400" />
+            )}
+          </div>
+        </button>
+
+        {jobTplOpen && (
+          <div className="p-2.5 pt-2 border-t border-amber-400/15">
+            <div className="text-[10px] text-amber-100/70 bg-black/35 border border-dashed border-amber-400/25 rounded-lg p-3 text-center">
+              Job Notification Templates ಇಲ್ಲಿ ಸೇರಿಸಲಾಗುತ್ತದೆ.
             </div>
           </div>
         )}
