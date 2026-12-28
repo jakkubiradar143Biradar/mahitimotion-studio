@@ -1670,175 +1670,105 @@ export function drawSlideWidgets(
       ctx.fillText(`✈ ${curKm} / ${totalKm} KM`, rect.w / 2, Math.max(18 * s, rect.h * 0.18));
       ctx.shadowBlur = 0;
     } else if (w.type === "human3d") {
-      const motion = w.robotMotion || "wave";
+      const motion = w.robotMotion || "talk";
       const spd = w.robotTalkSpeed ?? 1.2;
       const t = elapsed * spd;
-      const suit = accent || "#2563EB";
-      const pants = bg || "#1E293B";
-      const skin = w.textColor || "#F1C27D";
       const flip = Boolean(w.robotFlip);
+      const imgUrl = w.mediaUrl || "/assets/host-3d.jpg";
+      const img = getWidgetImg(imgUrl);
 
-      const sc = Math.min(rect.w * 0.9, rect.h * 0.9) / 220;
-      const cx = rect.w / 2;
-      const footY = rect.h * 0.93;
-      const bob = motion === "walk" ? Math.abs(Math.sin(t * 5.2)) * 8 * sc : Math.sin(t * 2.4) * 2.5 * sc;
+      // Smooth presenter body motion
+      let mx = 0;
+      let my = 0;
+      let rot = 0;
+      let scX = 1;
+      let scY = 1;
+      if (motion === "talk") {
+        my = Math.sin(t * 3.8) * unit * 0.01;
+        rot = Math.sin(t * 2.0) * 0.018;
+        const b = Math.sin(t * 3.2) * 0.015;
+        scX = 1 + b * 0.4;
+        scY = 1 - b * 0.35;
+      } else if (motion === "wave") {
+        rot = Math.sin(t * 3.2) * 0.045;
+        my = -Math.abs(Math.sin(t * 3.2)) * unit * 0.014;
+      } else if (motion === "walk") {
+        mx = Math.sin(t * 1.4) * rect.w * 0.14;
+        my = -Math.abs(Math.sin(t * 5.2)) * unit * 0.022;
+        rot = Math.cos(t * 1.4) * 0.032;
+      } else if (motion === "point") {
+        rot = 0.045 * Math.sin(t * 2.4);
+        scX = 1.02;
+        scY = 1.02;
+      } else {
+        const b = Math.sin(t * 1.8) * 0.01;
+        scX = 1 + b * 0.5;
+        scY = 1 - b * 0.4;
+      }
+
+      const aspect =
+        img && img.complete && img.naturalHeight > 0
+          ? img.naturalWidth / img.naturalHeight
+          : 0.65;
+      let drawH = rect.h * 0.94;
+      let drawW = drawH * aspect;
+      if (drawW > rect.w * 0.92) {
+        drawW = rect.w * 0.92;
+        drawH = drawW / aspect;
+      }
+      const centerX = rect.w / 2 + mx;
+      const centerY = rect.h * 0.52 + my;
 
       // Ground shadow
       ctx.save();
       ctx.fillStyle = "rgba(0,0,0,0.34)";
       ctx.beginPath();
-      ctx.ellipse(cx, footY + 2 * sc, 36 * sc, 8 * sc, 0, 0, Math.PI * 2);
+      ctx.ellipse(centerX, rect.h * 0.95, drawW * 0.32, drawH * 0.032, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      const drawLimb = (x: number, y: number, ang: number, len: number, thick: number, color: string) => {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(ang);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = thick;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(0, len);
-        ctx.stroke();
-        // Highlight specular stripe for 3D cylindrical volume
-        ctx.strokeStyle = "rgba(255,255,255,0.22)";
-        ctx.lineWidth = thick * 0.28;
-        ctx.beginPath();
-        ctx.moveTo(-thick * 0.16, thick * 0.15);
-        ctx.lineTo(-thick * 0.16, len - thick * 0.15);
-        ctx.stroke();
-        ctx.restore();
-        return { x: x - Math.sin(ang) * len, y: y + Math.cos(ang) * len };
-      };
-
-      const walkSwing = motion === "walk" ? Math.sin(t * 5.2) * 0.45 : 0;
-      const sway = motion === "talk" ? Math.sin(t * 2.6) * 0.04 : 0;
-
+      // Subtle rim glow behind host
       ctx.save();
-      ctx.translate(cx, footY - bob - 96 * sc);
-      ctx.scale(flip ? -1 : 1, 1);
-      ctx.rotate(sway);
-
-      // Legs
-      const hipY = 12 * sc;
-      const lKnee = drawLimb(-11 * sc, hipY, walkSwing, 42 * sc, 18 * sc, pants);
-      const lFoot = drawLimb(lKnee.x, lKnee.y, motion === "walk" ? Math.max(0, -walkSwing * 0.7) : 0, 40 * sc, 15 * sc, pants);
-      const rKnee = drawLimb(11 * sc, hipY, -walkSwing, 42 * sc, 18 * sc, pants);
-      const rFoot = drawLimb(rKnee.x, rKnee.y, motion === "walk" ? Math.max(0, walkSwing * 0.7) : 0, 40 * sc, 15 * sc, pants);
-
-      // Shoes
-      [lFoot, rFoot].forEach((ft) => {
-        ctx.fillStyle = "#0F172A";
-        ctx.beginPath();
-        ctx.ellipse(ft.x + 5 * sc, ft.y + 3 * sc, 12 * sc, 6 * sc, 0, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // Back arm
-      const lArmAng = motion === "walk" ? -walkSwing * 0.85 : motion === "talk" ? 0.18 + Math.sin(t * 3.8) * 0.16 : 0.12;
-      const lElbow = drawLimb(-24 * sc, -42 * sc, lArmAng, 34 * sc, 14 * sc, suit);
-      const lHand = drawLimb(lElbow.x, lElbow.y, lArmAng * 0.5 - 0.15, 28 * sc, 12 * sc, skin);
-      ctx.fillStyle = skin;
+      const aura = ctx.createRadialGradient(
+        centerX,
+        centerY - drawH * 0.12,
+        drawW * 0.08,
+        centerX,
+        centerY - drawH * 0.12,
+        drawW * 0.58
+      );
+      aura.addColorStop(0, `${accent || "#38BDF8"}44`);
+      aura.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.arc(lHand.x, lHand.y, 7 * sc, 0, Math.PI * 2);
+      ctx.arc(centerX, centerY - drawH * 0.12, drawW * 0.58, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
-      // 3D Volumetric Torso
-      const torsoGrad = ctx.createLinearGradient(-28 * sc, -48 * sc, 28 * sc, 18 * sc);
-      torsoGrad.addColorStop(0, suit);
-      torsoGrad.addColorStop(0.55, suit);
-      torsoGrad.addColorStop(1, "rgba(0,0,0,0.45)");
-      roundRect(ctx, -26 * sc, -48 * sc, 52 * sc, 66 * sc, 18 * sc);
-      ctx.fillStyle = torsoGrad;
-      ctx.fill();
-      // Glossy rim highlight
-      ctx.strokeStyle = "rgba(255,255,255,0.22)";
-      ctx.lineWidth = 2 * sc;
+      // Rounded studio portrait cutout frame
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate(rot);
+      ctx.scale(flip ? -scX : scX, scY);
+      roundRect(ctx, -drawW / 2, -drawH / 2, drawW, drawH, Math.min(26 * s, drawW * 0.12));
+      ctx.clip();
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+      } else {
+        ctx.fillStyle = "rgba(56,189,248,0.22)";
+        ctx.fillRect(-drawW / 2, -drawH / 2, drawW, drawH);
+      }
+      ctx.restore();
+
+      // Subtle luminous border around the 3D host card
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate(rot);
+      ctx.scale(flip ? -scX : scX, scY);
+      roundRect(ctx, -drawW / 2, -drawH / 2, drawW, drawH, Math.min(26 * s, drawW * 0.12));
+      ctx.strokeStyle = `${accent || "#38BDF8"}88`;
+      ctx.lineWidth = Math.max(2 * s, 2.5 * s);
       ctx.stroke();
-
-      // Neck
-      ctx.fillStyle = skin;
-      roundRect(ctx, -8 * sc, -62 * sc, 16 * sc, 18 * sc, 6 * sc);
-      ctx.fill();
-
-      // 3D Shaded Head
-      const headY = -82 * sc;
-      const headGrad = ctx.createRadialGradient(-8 * sc, headY - 8 * sc, 4 * sc, 0, headY, 26 * sc);
-      headGrad.addColorStop(0, "#FFE5C8");
-      headGrad.addColorStop(0.45, skin);
-      headGrad.addColorStop(1, "rgba(0,0,0,0.28)");
-      ctx.fillStyle = headGrad;
-      ctx.beginPath();
-      ctx.arc(0, headY, 24 * sc, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Hair cap
-      ctx.fillStyle = "#1E293B";
-      ctx.beginPath();
-      ctx.arc(0, headY - 4 * sc, 24.5 * sc, Math.PI * 0.96, Math.PI * 2.04);
-      ctx.fill();
-
-      // Eyes (with blinking!)
-      const blink = (elapsed % 3.6) > 3.45;
-      ctx.fillStyle = "#0F172A";
-      if (!blink) {
-        ctx.beginPath();
-        ctx.arc(-8 * sc, headY - 2 * sc, 3 * sc, 0, Math.PI * 2);
-        ctx.arc(8 * sc, headY - 2 * sc, 3 * sc, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.strokeStyle = "#0F172A";
-        ctx.lineWidth = 2 * sc;
-        ctx.beginPath();
-        ctx.moveTo(-11 * sc, headY - 2 * sc);
-        ctx.lineTo(-5 * sc, headY - 2 * sc);
-        ctx.moveTo(5 * sc, headY - 2 * sc);
-        ctx.lineTo(11 * sc, headY - 2 * sc);
-        ctx.stroke();
-      }
-
-      // Friendly animated mouth
-      ctx.strokeStyle = "#7C2D12";
-      ctx.lineWidth = 2.2 * sc;
-      ctx.lineCap = "round";
-      if (motion === "talk") {
-        const mh = 2 * sc + Math.abs(Math.sin(t * 9)) * 4 * sc;
-        ctx.fillStyle = "#7C2D12";
-        ctx.beginPath();
-        ctx.ellipse(0, headY + 9 * sc, 6 * sc, mh, 0, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.beginPath();
-        ctx.arc(0, headY + 6 * sc, 7 * sc, 0.2 * Math.PI, 0.8 * Math.PI);
-        ctx.stroke();
-      }
-
-      // Front arm (Wave / Point / Walk / Talk)
-      const rUpperAng =
-        motion === "wave"
-          ? -1.85
-          : motion === "point"
-          ? -1.45
-          : motion === "walk"
-          ? walkSwing * 0.85
-          : motion === "talk"
-          ? -0.35 - Math.sin(t * 4.2) * 0.18
-          : -0.14;
-      const rForeAng =
-        motion === "wave"
-          ? -2.35 + Math.sin(t * 7.5) * 0.42
-          : motion === "point"
-          ? -1.55
-          : rUpperAng * 0.4 - 0.18;
-      const rElbow = drawLimb(24 * sc, -42 * sc, rUpperAng, 34 * sc, 14 * sc, suit);
-      const rHand = drawLimb(rElbow.x, rElbow.y, rForeAng, 28 * sc, 12 * sc, skin);
-      ctx.fillStyle = skin;
-      ctx.beginPath();
-      ctx.arc(rHand.x, rHand.y, 7.5 * sc, 0, Math.PI * 2);
-      ctx.fill();
-
       ctx.restore();
     } else if (w.type === "robot3d") {
       const imgUrl = w.mediaUrl || "/assets/robot-3d.png";
