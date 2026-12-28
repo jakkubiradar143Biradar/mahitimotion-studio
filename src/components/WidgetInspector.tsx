@@ -62,6 +62,40 @@ export default function WidgetInspector({
           <div className="text-[10px] font-extrabold text-sky-300 uppercase tracking-wide">
             🗺️ 3D Map / Street View
           </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <div>
+              <label className="text-[9px] text-gray-300 block mb-0.5">From City</label>
+              <select
+                value={widget.leftLabel || ""}
+                onChange={(e) => onUpdate({ leftLabel: e.target.value })}
+                className="w-full rounded bg-black/50 border border-white/15 px-1.5 py-1 text-[10px] text-white"
+              >
+                <option value="">Single Pin</option>
+                {["Bengaluru", "Tumakuru", "Mysuru", "Belagavi", "Hubballi", "Kalaburagi", "Mangaluru", "Shivamogga", "Vijayapura", "Ballari"].map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-[9px] text-gray-300 block mb-0.5">To City</label>
+              <select
+                value={widget.rightLabel || ""}
+                onChange={(e) => {
+                  const nextTo = e.target.value;
+                  onUpdate({
+                    rightLabel: nextTo,
+                    title: widget.leftLabel && nextTo ? `${widget.leftLabel} → ${nextTo}` : widget.title,
+                  });
+                }}
+                className="w-full rounded bg-black/50 border border-white/15 px-1.5 py-1 text-[10px] text-white"
+              >
+                <option value="">Single Pin</option>
+                {["Tumakuru", "Bengaluru", "Mysuru", "Belagavi", "Hubballi", "Kalaburagi", "Mangaluru", "Shivamogga", "Vijayapura", "Ballari"].map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+          </div>
           <a
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
               widget.title || "Tumakuru, Karnataka"

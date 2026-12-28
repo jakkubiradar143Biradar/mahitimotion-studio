@@ -1356,41 +1356,125 @@ export function drawSlideWidgets(
         ctx.stroke();
       }
 
-      // Subtle radar pulse around center location pin
-      const pcx = mx + mw * 0.5;
-      const pcy = my + mh * 0.46;
-      const radarP = (elapsed * 0.9) % 1;
-      ctx.beginPath();
-      ctx.arc(pcx, pcy, Math.max(12 * s, mw * 0.04) + radarP * mw * 0.18, 0, Math.PI * 2);
-      ctx.strokeStyle = `${accent}${Math.round((1 - radarP) * 180)
-        .toString(16)
-        .padStart(2, "0")}`;
-      ctx.lineWidth = 3 * s;
-      ctx.stroke();
+      // City-to-City 3D curved animated route
+      const fromCity = w.leftLabel?.trim() || "";
+      const toCity = w.rightLabel?.trim() || "";
+      const hasRoute = Boolean(fromCity && toCity);
+      const pinR = Math.max(12 * s, Math.min(mw, mh) * 0.072);
 
-      // Bouncing 3D Location Pin
-      const bounce = Math.abs(Math.sin(elapsed * 3.8)) * 8 * s;
-      const pinR = Math.max(14 * s, Math.min(mw, mh) * 0.085);
-      const pinY = pcy - bounce - pinR * 0.6;
-      ctx.fillStyle = "rgba(0,0,0,0.42)";
-      ctx.beginPath();
-      ctx.ellipse(pcx, pcy + 2 * s, pinR * 0.65, pinR * 0.22, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (hasRoute) {
+        const ax = mx + mw * 0.22;
+        const ay = my + mh * 0.56;
+        const bx = mx + mw * 0.78;
+        const by = my + mh * 0.36;
+        const cpx = mx + mw * 0.5;
+        const cpy = my + mh * 0.14;
+        const tRoute = easeOutCubic(clamp01(activeElapsed / Math.max(1.2, dur * 0.75)));
 
-      ctx.beginPath();
-      ctx.arc(pcx, pinY, pinR, Math.PI, 0, false);
-      ctx.lineTo(pcx, pcy - bounce);
-      ctx.closePath();
-      ctx.fillStyle = accent || "#EF4444";
-      ctx.fill();
-      ctx.strokeStyle = "#FFFFFF";
-      ctx.lineWidth = 2.5 * s;
-      ctx.stroke();
+        // Dashed base arc
+        ctx.save();
+        ctx.setLineDash([6 * s, 6 * s]);
+        ctx.strokeStyle = "rgba(255,255,255,0.28)";
+        ctx.lineWidth = Math.max(2.5 * s, 3 * s);
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.quadraticCurveTo(cpx, cpy, bx, by);
+        ctx.stroke();
+        ctx.restore();
 
-      ctx.beginPath();
-      ctx.arc(pcx, pinY, pinR * 0.42, 0, Math.PI * 2);
-      ctx.fillStyle = "#FFFFFF";
-      ctx.fill();
+        // Glowing animated route path
+        const segs = 28;
+        ctx.save();
+        ctx.shadowColor = accent || "#F5C542";
+        ctx.shadowBlur = 12 * s;
+        ctx.strokeStyle = "#F5C542";
+        ctx.lineWidth = Math.max(3.5 * s, 4 * s);
+        ctx.beginPath();
+        for (let i = 0; i <= segs; i++) {
+          const u = (i / segs) * tRoute;
+          const x = (1 - u) * (1 - u) * ax + 2 * (1 - u) * u * cpx + u * u * bx;
+          const y = (1 - u) * (1 - u) * ay + 2 * (1 - u) * u * cpy + u * u * by;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Moving traveler pulse dot at head of arc
+        const hx = (1 - tRoute) * (1 - tRoute) * ax + 2 * (1 - tRoute) * tRoute * cpx + tRoute * tRoute * bx;
+        const hy = (1 - tRoute) * (1 - tRoute) * ay + 2 * (1 - tRoute) * tRoute * cpy + tRoute * tRoute * by;
+        ctx.save();
+        ctx.shadowColor = "#38BDF8";
+        ctx.shadowBlur = 14 * s;
+        ctx.fillStyle = "#38BDF8";
+        ctx.beginPath();
+        ctx.arc(hx, hy, Math.max(6 * s, pinR * 0.48), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath();
+        ctx.arc(hx, hy, Math.max(3 * s, pinR * 0.22), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Start & Destination Pins
+        [
+          { x: ax, y: ay, label: fromCity, col: "#22C55E" },
+          { x: bx, y: by, label: toCity, col: accent || "#EF4444" },
+        ].forEach((pt) => {
+          ctx.fillStyle = pt.col;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, Math.max(7 * s, pinR * 0.45), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.lineWidth = 2 * s;
+          ctx.stroke();
+
+          ctx.fillStyle = "rgba(2,6,23,0.86)";
+          const lw = Math.max(64 * s, pt.label.length * 8.5 * s + 16 * s);
+          roundRect(ctx, pt.x - lw / 2, pt.y + 12 * s, lw, 22 * s, 11 * s);
+          ctx.fill();
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = `800 ${Math.max(9, 11 * s)}px ${font}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(pt.label, pt.x, pt.y + 23 * s, lw - 10 * s);
+        });
+      } else {
+        // Subtle radar pulse around center location pin
+        const pcx = mx + mw * 0.5;
+        const pcy = my + mh * 0.46;
+        const radarP = (elapsed * 0.9) % 1;
+        ctx.beginPath();
+        ctx.arc(pcx, pcy, Math.max(12 * s, mw * 0.04) + radarP * mw * 0.18, 0, Math.PI * 2);
+        ctx.strokeStyle = `${accent}${Math.round((1 - radarP) * 180)
+          .toString(16)
+          .padStart(2, "0")}`;
+        ctx.lineWidth = 3 * s;
+        ctx.stroke();
+
+        // Bouncing 3D Location Pin
+        const bounce = Math.abs(Math.sin(elapsed * 3.8)) * 8 * s;
+        const pinY = pcy - bounce - pinR * 0.6;
+        ctx.fillStyle = "rgba(0,0,0,0.42)";
+        ctx.beginPath();
+        ctx.ellipse(pcx, pcy + 2 * s, pinR * 0.65, pinR * 0.22, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(pcx, pinY, pinR, Math.PI, 0, false);
+        ctx.lineTo(pcx, pcy - bounce);
+        ctx.closePath();
+        ctx.fillStyle = accent || "#EF4444";
+        ctx.fill();
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineWidth = 2.5 * s;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(pcx, pinY, pinR * 0.42, 0, Math.PI * 2);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fill();
+      }
 
       // Top-left Street View badge
       roundRect(ctx, mx + 12 * s, my + 12 * s, Math.min(138 * s, mw * 0.46), 26 * s, 13 * s);
