@@ -3,6 +3,7 @@
 import React from "react";
 import { ArrowLeft, Copy, Trash2, Clock, Palette, Type, Sliders } from "lucide-react";
 import { FreeTextAnim, GraphType, SlideWidget, WIDGET_TEMPLATES } from "@/types/motion";
+import { playSFX, SFX_OPTIONS, SFXType } from "@/lib/sfxEngine";
 
 interface WidgetInspectorProps {
   widget: SlideWidget;
@@ -139,6 +140,77 @@ export default function WidgetInspector({
               <option value="bounce">Bounce</option>
             </select>
           </div>
+        </div>
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <div>
+            <div className="flex justify-between text-[9px] text-gray-300">
+              <span>Speed</span>
+              <span>{(widget.animSpeed ?? 0.45).toFixed(2)}s</span>
+            </div>
+            <input
+              type="range"
+              min={0.15}
+              max={2.0}
+              step={0.05}
+              value={widget.animSpeed ?? 0.45}
+              onChange={(e) => onUpdate({ animSpeed: parseFloat(e.target.value) })}
+              className="w-full"
+            />
+          </div>
+          <div>
+            <div className="flex justify-between text-[9px] text-gray-300">
+              <span>Delay</span>
+              <span>{(widget.animDelay ?? 0).toFixed(1)}s</span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={5}
+              step={0.1}
+              value={widget.animDelay ?? 0}
+              onChange={(e) => onUpdate({ animDelay: parseFloat(e.target.value) })}
+              className="w-full"
+            />
+          </div>
+        </div>
+
+        <div className="pt-1 border-t border-white/10 space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[9px] font-bold text-gray-200">Widget Sound (SFX)</span>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => playSFX(widget.sfx || "pop", 0.7)}
+                className="text-[9px] px-1.5 py-0.5 rounded bg-amber-400 text-black font-extrabold"
+              >
+                ▶ Test
+              </button>
+              <button
+                onClick={() => onUpdate({ sfxEnabled: !(widget.sfxEnabled ?? false) })}
+                className={`text-[9px] px-1.5 py-0.5 rounded font-bold border ${
+                  widget.sfxEnabled
+                    ? "bg-emerald-500/30 border-emerald-400 text-emerald-200"
+                    : "bg-black/40 border-white/15 text-gray-400"
+                }`}
+              >
+                {widget.sfxEnabled ? "ON" : "OFF"}
+              </button>
+            </div>
+          </div>
+          <select
+            value={widget.sfx || "pop"}
+            onChange={(e) => {
+              const sfx = e.target.value as SFXType;
+              onUpdate({ sfx });
+              if (sfx !== "none") playSFX(sfx, 0.7);
+            }}
+            className="w-full rounded bg-black/50 border border-white/15 px-2 py-1 text-[10px]"
+          >
+            {SFX_OPTIONS.map((opt) => (
+              <option key={opt.id} value={opt.id}>
+                {opt.emoji} {opt.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 

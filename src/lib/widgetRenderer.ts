@@ -123,12 +123,16 @@ export function drawSlideWidgets(
     if (localTime < w.startTime || localTime > w.endTime) continue;
 
     const elapsed = localTime - w.startTime;
+    const delay = Math.max(0, w.animDelay ?? 0);
+    if (elapsed < delay) continue;
+    const activeElapsed = elapsed - delay;
+    const speedDur = Math.max(0.15, w.animSpeed ?? 0.45);
     const dur = Math.max(0.2, w.endTime - w.startTime);
-    const enterP = clamp01(elapsed / 0.45);
+    const enterP = clamp01(activeElapsed / speedDur);
     const animIn = getAnimTransform(w.anim, enterP, s);
     const remaining = w.endTime - localTime;
     const exitAnimType = w.animOut && w.animOut !== "none" ? w.animOut : null;
-    const exitP = exitAnimType && remaining < 0.45 ? clamp01(remaining / 0.45) : 1;
+    const exitP = exitAnimType && remaining < speedDur ? clamp01(remaining / speedDur) : 1;
     const animOut = exitAnimType ? getAnimTransform(exitAnimType, exitP, s) : { alpha: 1, dx: 0, dy: 0, scale: 1 };
     const anim = {
       alpha: animIn.alpha * animOut.alpha,

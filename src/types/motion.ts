@@ -736,6 +736,10 @@ export interface SlideWidget {
   noBg?: boolean;
   anim: FreeTextAnim;
   animOut?: FreeTextAnim;
+  animSpeed?: number; // seconds for entrance/exit animation (0.2..2.5)
+  animDelay?: number; // seconds delay before reacting/animating in
+  sfx?: SFXType;
+  sfxEnabled?: boolean;
   opacity?: number; // 0.2..1
   fontSize?: number; // multiplier 0.6..2
   // Type-specific fields
