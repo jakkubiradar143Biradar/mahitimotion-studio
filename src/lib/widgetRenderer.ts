@@ -1022,6 +1022,278 @@ export function drawSlideWidgets(
       ctx.fill();
 
       ctx.restore();
+    } else if (w.type === "doc3d") {
+      const cx = rect.w / 2;
+      const cy = rect.h / 2;
+      const dw = rect.w * 0.72;
+      const dh = rect.h * 0.86;
+      const tilt = Math.sin(elapsed * 1.4) * 0.025;
+
+      // Back copy sheet sliding out
+      ctx.save();
+      ctx.translate(cx + dw * 0.08, cy + dh * 0.03);
+      ctx.rotate(-0.07 + tilt * 0.5);
+      roundRect(ctx, -dw / 2, -dh / 2, dw, dh, 14 * s);
+      ctx.fillStyle = "rgba(148,163,184,0.35)";
+      ctx.fill();
+      ctx.restore();
+
+      // Main 3D tilted white notification document
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(0.025 + tilt);
+      ctx.shadowColor = "rgba(0,0,0,0.45)";
+      ctx.shadowBlur = 24 * s;
+      ctx.shadowOffsetY = 12 * s;
+      roundRect(ctx, -dw / 2, -dh / 2, dw, dh, 16 * s);
+      ctx.fillStyle = bg || "#F8FAFC";
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+
+      // Header bar
+      roundRect(ctx, -dw / 2, -dh / 2, dw, dh * 0.22, 14 * s);
+      ctx.fillStyle = accent;
+      ctx.fill();
+      ctx.fillRect(-dw / 2, -dh / 2 + dh * 0.14, dw, dh * 0.08);
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `900 ${Math.max(12, dh * 0.075 * fs)}px ${font}`;
+      ctx.fillText(w.title || "OFFICIAL NOTICE", 0, -dh / 2 + dh * 0.11, dw - 18 * s);
+
+      if (w.subtitle) {
+        ctx.fillStyle = fg || "#0F172A";
+        ctx.font = `800 ${Math.max(10, dh * 0.05 * fs)}px ${font}`;
+        ctx.fillText(w.subtitle, 0, -dh / 2 + dh * 0.32, dw - 24 * s);
+      }
+
+      // Clean skeleton document lines
+      const lineStartY = -dh / 2 + dh * 0.44;
+      for (let i = 0; i < 6; i++) {
+        const lw = (i === 2 || i === 5 ? 0.56 : 0.78) * dw;
+        const ly = lineStartY + i * (dh * 0.08);
+        roundRect(ctx, -dw * 0.39, ly, lw, Math.max(5 * s, dh * 0.032), 4 * s);
+        ctx.fillStyle = i % 3 === 0 ? `${accent}55` : "rgba(15,23,42,0.14)";
+        ctx.fill();
+      }
+
+      // Animated glowing scan line sweeping down the document
+      const scanP = (elapsed * 0.55) % 1;
+      const scanY = -dh / 2 + dh * (0.24 + scanP * 0.7);
+      const scanGrad = ctx.createLinearGradient(0, scanY - 12 * s, 0, scanY + 12 * s);
+      scanGrad.addColorStop(0, "rgba(56,189,248,0)");
+      scanGrad.addColorStop(0.5, `${accent}AA`);
+      scanGrad.addColorStop(1, "rgba(56,189,248,0)");
+      ctx.fillStyle = scanGrad;
+      ctx.fillRect(-dw / 2 + 4 * s, scanY - 12 * s, dw - 8 * s, 24 * s);
+      ctx.restore();
+    } else if (w.type === "coins3d") {
+      if (!w.noBg) {
+        roundRect(ctx, 0, 0, rect.w, rect.h, radius);
+        ctx.fillStyle = bg || "#0B1742";
+        ctx.fill();
+        ctx.strokeStyle = `${accent}77`;
+        ctx.lineWidth = 2.5 * s;
+        ctx.stroke();
+      }
+      const from = w.numberFrom ?? 0;
+      const to = w.numberTo ?? 41963;
+      const p = easeOutCubic(clamp01(activeElapsed / Math.max(0.5, speedDur * 1.9)));
+      const cur = Math.round(from + (to - from) * p);
+      const formatted = `${w.prefix || ""}${cur.toLocaleString("en-IN")}${w.suffix || ""}`;
+
+      if (w.title) {
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = fg;
+        ctx.font = `800 ${Math.max(12, rect.h * 0.085 * fs)}px ${font}`;
+        ctx.fillText(w.title, pad, pad * 0.72, rect.w - pad * 2);
+      }
+
+      // Draw growing 3D golden coin stack on the right
+      const coinCx = rect.w * 0.74;
+      const coinBaseY = rect.h * 0.82;
+      const coinRx = Math.min(rect.w * 0.14, rect.h * 0.14);
+      const coinRy = coinRx * 0.36;
+      const maxCoins = 7;
+      const showCoins = Math.max(1, Math.round(maxCoins * p));
+      const coinH = Math.max(8 * s, rect.h * 0.055);
+      for (let i = 0; i < showCoins; i++) {
+        const cy = coinBaseY - i * coinH;
+        // Side rim
+        ctx.fillStyle = "#B45309";
+        ctx.beginPath();
+        ctx.ellipse(coinCx, cy + coinH * 0.45, coinRx, coinRy, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Top glossy gold face
+        const g = ctx.createLinearGradient(coinCx - coinRx, cy - coinRy, coinCx + coinRx, cy + coinRy);
+        g.addColorStop(0, "#FEF08A");
+        g.addColorStop(0.5, accent || "#F5C542");
+        g.addColorStop(1, "#D97706");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.ellipse(coinCx, cy, coinRx, coinRy, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.45)";
+        ctx.lineWidth = 1.2 * s;
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#0F172A";
+      ctx.font = `900 ${Math.max(11, coinRx * 0.52)}px ${font}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("₹", coinCx, coinBaseY - (showCoins - 1) * coinH);
+
+      // Rolling big number on the left
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = accent || "#F5C542";
+      ctx.font = `900 ${Math.max(20, rect.h * 0.22 * fs)}px ${font}`;
+      ctx.fillText(formatted, pad, rect.h * 0.54, rect.w * 0.54);
+      if (w.subtitle) {
+        ctx.fillStyle = "rgba(255,255,255,0.68)";
+        ctx.font = `700 ${Math.max(10, rect.h * 0.068 * fs)}px ${font}`;
+        ctx.fillText(w.subtitle, pad, rect.h * 0.72, rect.w * 0.54);
+      }
+    } else if (w.type === "portal3d") {
+      const bx = pad * 0.4;
+      const by = pad * 0.4;
+      const bw = rect.w - pad * 0.8;
+      const bh = rect.h - pad * 0.8;
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.5)";
+      ctx.shadowBlur = 24 * s;
+      ctx.shadowOffsetY = 12 * s;
+      roundRect(ctx, bx, by, bw, bh, 18 * s);
+      ctx.fillStyle = bg || "#0F172A";
+      ctx.fill();
+      ctx.strokeStyle = `${accent}AA`;
+      ctx.lineWidth = 2.5 * s;
+      ctx.stroke();
+      ctx.restore();
+
+      // Browser top bar + macOS dots
+      const barH = bh * 0.19;
+      roundRect(ctx, bx, by, bw, barH, 16 * s);
+      ctx.fillStyle = "#1E293B";
+      ctx.fill();
+      ctx.fillRect(bx, by + barH * 0.6, bw, barH * 0.4);
+      ["#EF4444", "#F59E0B", "#22C55E"].forEach((c, idx) => {
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.arc(bx + (18 + idx * 16) * s, by + barH * 0.5, 5 * s, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // URL address bar
+      roundRect(ctx, bx + 72 * s, by + barH * 0.22, bw - 90 * s, barH * 0.56, 8 * s);
+      ctx.fillStyle = "#020617";
+      ctx.fill();
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#E2E8F0";
+      ctx.font = `700 ${Math.max(10, barH * 0.3 * fs)}px ${font}`;
+      ctx.fillText(`🔒 ${w.title || "mahitichakra.in"}`, bx + 84 * s, by + barH * 0.51, bw - 114 * s);
+
+      // Skeleton form lines
+      for (let i = 0; i < 3; i++) {
+        roundRect(ctx, bx + bw * 0.1, by + barH + bh * (0.12 + i * 0.14), bw * (i === 2 ? 0.52 : 0.8), bh * 0.065, 6 * s);
+        ctx.fillStyle = "rgba(148,163,184,0.22)";
+        ctx.fill();
+      }
+
+      // Pulsing glowing CTA button
+      const pulse = 1 + 0.04 * Math.sin(elapsed * 5.2);
+      const btnW = bw * 0.52;
+      const btnH = bh * 0.18;
+      const btnCx = bx + bw / 2;
+      const btnCy = by + bh * 0.78;
+      ctx.save();
+      ctx.translate(btnCx, btnCy);
+      ctx.scale(pulse, pulse);
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 16 * s;
+      roundRect(ctx, -btnW / 2, -btnH / 2, btnW, btnH, btnH / 2);
+      ctx.fillStyle = accent || "#F5C542";
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#0A1128";
+      ctx.font = `900 ${Math.max(11, btnH * 0.42 * fs)}px ${font}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(w.subtitle || "APPLY NOW", 0, 1 * s, btnW - 18 * s);
+      ctx.restore();
+    } else if (w.type === "steps3d") {
+      if (!w.noBg) {
+        roundRect(ctx, 0, 0, rect.w, rect.h, radius);
+        ctx.fillStyle = bg || "#0B1742";
+        ctx.fill();
+        ctx.strokeStyle = `${accent}66`;
+        ctx.lineWidth = 2.5 * s;
+        ctx.stroke();
+      }
+      const pts =
+        w.points && w.points.length > 0
+          ? w.points
+          : ["ಅರ್ಜಿ", "ಪರೀಕ್ಷೆ", "ಸಂದರ್ಶನ", "ಆಯ್ಕೆ"];
+      if (w.title) {
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = fg;
+        ctx.font = `900 ${Math.max(12, rect.h * 0.16 * fs)}px ${font}`;
+        ctx.fillText(w.title, pad, pad * 0.65, rect.w - pad * 2);
+      }
+      const cy = w.title ? rect.h * 0.56 : rect.h * 0.46;
+      const startX = pad * 1.4;
+      const endX = rect.w - pad * 1.4;
+      const stepX = pts.length > 1 ? (endX - startX) / (pts.length - 1) : 0;
+      const activeIdx = Math.floor((elapsed * 0.9) % pts.length);
+
+      // Connecting line
+      ctx.strokeStyle = "rgba(255,255,255,0.2)";
+      ctx.lineWidth = Math.max(4 * s, rect.h * 0.032);
+      ctx.beginPath();
+      ctx.moveTo(startX, cy);
+      ctx.lineTo(endX, cy);
+      ctx.stroke();
+
+      // Glowing progress line
+      ctx.strokeStyle = accent;
+      ctx.beginPath();
+      ctx.moveTo(startX, cy);
+      ctx.lineTo(startX + stepX * activeIdx, cy);
+      ctx.stroke();
+
+      pts.forEach((label, idx) => {
+        const nx = pts.length > 1 ? startX + stepX * idx : rect.w / 2;
+        const done = idx <= activeIdx;
+        const nr = Math.max(13 * s, rect.h * 0.14);
+        ctx.save();
+        if (idx === activeIdx) {
+          ctx.shadowColor = accent;
+          ctx.shadowBlur = 14 * s;
+        }
+        ctx.beginPath();
+        ctx.arc(nx, cy, nr, 0, Math.PI * 2);
+        ctx.fillStyle = done ? accent : "#1E293B";
+        ctx.fill();
+        ctx.strokeStyle = done ? "#FFFFFF" : "rgba(255,255,255,0.35)";
+        ctx.lineWidth = 2.5 * s;
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = done ? "#0A1128" : "#FFFFFF";
+        ctx.font = `900 ${Math.max(10, nr * 0.8)}px ${font}`;
+        ctx.fillText(done ? "✓" : String(idx + 1), nx, cy + 1 * s);
+
+        ctx.fillStyle = done ? fg : "rgba(255,255,255,0.65)";
+        ctx.font = `800 ${Math.max(10, rect.h * 0.125 * fs)}px ${font}`;
+        ctx.fillText(label, nx, cy + nr + 15 * s, Math.max(60, stepX * 0.9 || rect.w * 0.4));
+      });
     } else if (w.type === "robot3d") {
       const imgUrl = w.mediaUrl || "/assets/robot-3d.png";
       const img = getWidgetImg(imgUrl);
