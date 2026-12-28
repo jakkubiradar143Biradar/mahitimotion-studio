@@ -2198,8 +2198,35 @@ export function renderMotionFrame(
     selectedCustomTextId
   );
 
-  // Draw Drag-and-Drop Widgets on top of ANY slide!
-  drawSlideWidgets(ctx, slide.widgets, localTime, width, height, s, font);
+  // Draw Drag-and-Drop Widgets on top of ANY slide (including widgets stretched from earlier BG clips)!
+  let slideGlobalStart = 0;
+  const curIdx = project.slides.findIndex((sl) => sl.id === slide.id);
+  const spilloverWidgets: typeof slide.widgets = [];
+  if (curIdx > 0) {
+    for (let i = 0; i < curIdx; i++) {
+      slideGlobalStart += Math.max(1, project.slides[i].duration);
+    }
+    let otherStart = 0;
+    for (let i = 0; i < curIdx; i++) {
+      const prev = project.slides[i];
+      const offset = slideGlobalStart - otherStart;
+      for (const w of prev.widgets || []) {
+        if (w.endTime > offset) {
+          spilloverWidgets.push({
+            ...w,
+            startTime: w.startTime - offset,
+            endTime: w.endTime - offset,
+          });
+        }
+      }
+      otherStart += Math.max(1, prev.duration);
+    }
+  }
+  const combinedWidgets =
+    spilloverWidgets.length > 0
+      ? [...spilloverWidgets, ...(slide.widgets || [])]
+      : slide.widgets;
+  drawSlideWidgets(ctx, combinedWidgets, localTime, width, height, s, font);
 
   // Dynamic Word-Highlight Multi-Beat Bottom Subtitles (*word* -> Gold, || -> Next Beat!)
   if (slide.captionText) {
