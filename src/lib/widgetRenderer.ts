@@ -876,6 +876,152 @@ export function drawSlideWidgets(
         ctx.font = `800 ${Math.max(10, rect.h * 0.055 * fs)}px ${font}`;
         ctx.fillText(`${it.label} ${pct}%`, lx - 17 * s, legY + 1 * s, colW - 14 * s);
       });
+    } else if (w.type === "seal3d") {
+      const cx = rect.w / 2;
+      const cy = rect.h / 2;
+      const rOuter = Math.min(rect.w, rect.h) * 0.44;
+      const rMid = rOuter * 0.84;
+      const rInner = rOuter * 0.68;
+      const showTick = w.sealTick !== false;
+      const glowOn = w.sealGlow !== false;
+      const slamP = easeOutBack(clamp01(activeElapsed / Math.max(0.28, speedDur * 0.9)));
+      const pulse = 0.88 + 0.12 * Math.sin(elapsed * 3.8);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(0.85 + 0.15 * slamP, 0.85 + 0.15 * slamP);
+
+      // Ambient glowing halo
+      if (glowOn) {
+        const halo = ctx.createRadialGradient(0, 0, rInner * 0.5, 0, 0, rOuter * 1.32);
+        halo.addColorStop(0, `${accent}55`);
+        halo.addColorStop(0.55, `${accent}22`);
+        halo.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, rOuter * 1.32, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3D Bottom extrusion shadow
+      ctx.save();
+      ctx.translate(0, Math.max(5 * s, rOuter * 0.09));
+      ctx.fillStyle = "rgba(0,0,0,0.45)";
+      ctx.beginPath();
+      ctx.arc(0, 0, rOuter, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Metallic scalloped outer 3D rim
+      const teeth = 28;
+      ctx.beginPath();
+      for (let i = 0; i < teeth * 2; i++) {
+        const ang = (i * Math.PI) / teeth + elapsed * 0.25;
+        const rad = i % 2 === 0 ? rOuter : rOuter * 0.92;
+        const px = Math.cos(ang) * rad;
+        const py = Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      const rimGrad = ctx.createLinearGradient(-rOuter, -rOuter, rOuter, rOuter);
+      rimGrad.addColorStop(0, "#FFFFFF");
+      rimGrad.addColorStop(0.22, accent);
+      rimGrad.addColorStop(0.65, bg || "#062115");
+      rimGrad.addColorStop(1, accent);
+      if (glowOn) {
+        ctx.shadowColor = accent;
+        ctx.shadowBlur = 18 * s * pulse;
+      }
+      ctx.fillStyle = rimGrad;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Dark glossy inner disc
+      const discGrad = ctx.createRadialGradient(-rMid * 0.25, -rMid * 0.3, rMid * 0.08, 0, 0, rMid);
+      discGrad.addColorStop(0, "#1E293B");
+      discGrad.addColorStop(0.45, bg || "#062115");
+      discGrad.addColorStop(1, "#020617");
+      ctx.beginPath();
+      ctx.arc(0, 0, rMid, 0, Math.PI * 2);
+      ctx.fillStyle = discGrad;
+      ctx.fill();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = Math.max(2 * s, rOuter * 0.032);
+      ctx.stroke();
+
+      // Rotating dashed precision ring
+      ctx.save();
+      ctx.rotate(-elapsed * 0.45);
+      ctx.setLineDash([6 * s, 5 * s]);
+      ctx.beginPath();
+      ctx.arc(0, 0, rInner, 0, Math.PI * 2);
+      ctx.strokeStyle = `${accent}AA`;
+      ctx.lineWidth = Math.max(1.5 * s, rOuter * 0.018);
+      ctx.stroke();
+      ctx.restore();
+
+      // Tick mark (toggleable)
+      if (showTick) {
+        const ty = w.title?.trim() ? -rInner * 0.34 : 0;
+        const tr = rInner * (w.title?.trim() ? 0.24 : 0.42);
+        ctx.save();
+        if (glowOn) {
+          ctx.shadowColor = accent;
+          ctx.shadowBlur = 12 * s;
+        }
+        ctx.beginPath();
+        ctx.arc(0, ty, tr, 0, Math.PI * 2);
+        ctx.fillStyle = accent;
+        ctx.fill();
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineWidth = Math.max(2.5 * s, tr * 0.22);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(-tr * 0.44, ty + tr * 0.02);
+        ctx.lineTo(-tr * 0.12, ty + tr * 0.36);
+        ctx.lineTo(tr * 0.48, ty - tr * 0.32);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Main editable Title
+      if (w.title && w.title.trim()) {
+        const titleY = showTick ? rInner * 0.14 : -rInner * 0.06;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = fg;
+        if (glowOn) {
+          ctx.shadowColor = accent;
+          ctx.shadowBlur = 10 * s;
+        }
+        ctx.font = `900 ${Math.max(12, rOuter * 0.23 * fs)}px ${font}`;
+        ctx.fillText(w.title.trim(), 0, titleY, rInner * 1.75);
+        ctx.shadowBlur = 0;
+      }
+
+      // Editable Subtitle
+      if (w.subtitle && w.subtitle.trim()) {
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = accent;
+        ctx.font = `800 ${Math.max(9, rOuter * 0.115 * fs)}px ${font}`;
+        ctx.fillText(w.subtitle.trim(), 0, rInner * 0.48, rInner * 1.6);
+      }
+
+      // Subtle glass sheen across upper half
+      ctx.beginPath();
+      ctx.arc(0, 0, rMid * 0.96, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.quadraticCurveTo(0, -rMid * 0.08, -rMid * 0.92, -rMid * 0.24);
+      ctx.closePath();
+      const sheen = ctx.createLinearGradient(0, -rMid, 0, 0);
+      sheen.addColorStop(0, "rgba(255,255,255,0.22)");
+      sheen.addColorStop(1, "rgba(255,255,255,0.0)");
+      ctx.fillStyle = sheen;
+      ctx.fill();
+
+      ctx.restore();
     } else if (w.type === "robot3d") {
       const imgUrl = w.mediaUrl || "/assets/robot-3d.png";
       const img = getWidgetImg(imgUrl);

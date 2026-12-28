@@ -713,6 +713,7 @@ export type WidgetType =
   | "lowerThird"
   | "compare3d"
   | "donut3d"
+  | "seal3d"
   | "robot3d"
   | "imageLayer"
   | "videoLayer";
@@ -767,6 +768,9 @@ export interface SlideWidget {
   robotGlow?: string;
   robotFlip?: boolean;
   robotSpeech?: string;
+  // 3D Stamp / Verified Seal settings
+  sealTick?: boolean;
+  sealGlow?: boolean;
 }
 
 export interface WidgetTemplate {
@@ -1325,6 +1329,36 @@ export const WIDGET_3D_TEMPLATES: WidgetTemplate[] = [
         { label: "OBC", value: 30 },
         { label: "SC/ST", value: 25 },
       ],
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "seal3d",
+    label: "3D Verified Seal",
+    desc: "Glowing 3D stamp",
+    emoji: "🛡️",
+    color: "#22C55E",
+    defaultW: 0.28,
+    defaultH: 0.36,
+    create: (x = 0.5, y = 0.5, slideDur = 8) => ({
+      id: makeWidgetId(),
+      type: "seal3d",
+      title: "OFFICIAL",
+      subtitle: "VERIFIED • 2026",
+      x,
+      y,
+      width: 0.28,
+      height: 0.36,
+      startTime: 0,
+      endTime: Math.min(6, slideDur),
+      accentColor: "#22C55E",
+      bgColor: "#062115",
+      textColor: "#FFFFFF",
+      noBg: true,
+      anim: "pop",
+      animSpeed: 0.55,
+      sealTick: true,
+      sealGlow: true,
       fontSize: 1,
     }),
   },

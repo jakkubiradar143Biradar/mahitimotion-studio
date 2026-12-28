@@ -56,6 +56,57 @@ export default function WidgetInspector({
         </button>
       </div>
 
+      {/* 3D Verified Seal Controls */}
+      {widget.type === "seal3d" && (
+        <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/35 space-y-2">
+          <div className="text-[10px] font-extrabold text-emerald-300 uppercase tracking-wide">
+            🛡️ 3D Verified Seal Settings
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold text-white">✓ Tick Mark</span>
+            <button
+              onClick={() => onUpdate({ sealTick: widget.sealTick === false ? true : false })}
+              className={`px-2.5 py-0.5 rounded-full text-[9px] font-extrabold ${
+                widget.sealTick !== false ? "bg-emerald-400 text-black" : "bg-white/15 text-gray-300"
+              }`}
+            >
+              {widget.sealTick !== false ? "ON" : "OFF"}
+            </button>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold text-white">✨ Glow Effect</span>
+            <button
+              onClick={() => onUpdate({ sealGlow: widget.sealGlow === false ? true : false })}
+              className={`px-2.5 py-0.5 rounded-full text-[9px] font-extrabold ${
+                widget.sealGlow !== false ? "bg-amber-400 text-black" : "bg-white/15 text-gray-300"
+              }`}
+            >
+              {widget.sealGlow !== false ? "ON" : "OFF"}
+            </button>
+          </div>
+          <div>
+            <label className="text-[9px] text-gray-300 block mb-1">Quick Presets</label>
+            <div className="flex flex-wrap gap-1">
+              {[
+                { label: "OFFICIAL", color: "#22C55E" },
+                { label: "NO EXAM", color: "#F5C542" },
+                { label: "VERIFIED", color: "#38BDF8" },
+                { label: "FREE", color: "#A855F7" },
+                { label: "LAST DATE", color: "#EF4444" },
+              ].map((pr) => (
+                <button
+                  key={pr.label}
+                  onClick={() => onUpdate({ title: pr.label, accentColor: pr.color })}
+                  className="px-2 py-0.5 rounded bg-black/50 hover:bg-white/15 border border-white/15 text-[9px] font-bold text-white"
+                >
+                  {pr.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 3D AI Robot Controls */}
       {widget.type === "robot3d" && (
         <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-400/35 space-y-2.5">
