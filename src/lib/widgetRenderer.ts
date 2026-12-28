@@ -1,4 +1,5 @@
 import { FreeTextAnim, SlideWidget } from "@/types/motion";
+import { renderHuman3DCanvas } from "@/lib/human3dEngine";
 
 const widgetImgCache = new Map<string, HTMLImageElement>();
 function getWidgetImg(url: string): HTMLImageElement | null {
@@ -1670,106 +1671,23 @@ export function drawSlideWidgets(
       ctx.fillText(`✈ ${curKm} / ${totalKm} KM`, rect.w / 2, Math.max(18 * s, rect.h * 0.18));
       ctx.shadowBlur = 0;
     } else if (w.type === "human3d") {
-      const motion = w.robotMotion || "talk";
-      const spd = w.robotTalkSpeed ?? 1.2;
-      const t = elapsed * spd;
-      const flip = Boolean(w.robotFlip);
-      const imgUrl = w.mediaUrl || "/assets/host-3d.jpg";
-      const img = getWidgetImg(imgUrl);
-
-      // Smooth presenter body motion
-      let mx = 0;
-      let my = 0;
-      let rot = 0;
-      let scX = 1;
-      let scY = 1;
-      if (motion === "talk") {
-        my = Math.sin(t * 3.8) * unit * 0.01;
-        rot = Math.sin(t * 2.0) * 0.018;
-        const b = Math.sin(t * 3.2) * 0.015;
-        scX = 1 + b * 0.4;
-        scY = 1 - b * 0.35;
-      } else if (motion === "wave") {
-        rot = Math.sin(t * 3.2) * 0.045;
-        my = -Math.abs(Math.sin(t * 3.2)) * unit * 0.014;
-      } else if (motion === "walk") {
-        mx = Math.sin(t * 1.4) * rect.w * 0.14;
-        my = -Math.abs(Math.sin(t * 5.2)) * unit * 0.022;
-        rot = Math.cos(t * 1.4) * 0.032;
-      } else if (motion === "point") {
-        rot = 0.045 * Math.sin(t * 2.4);
-        scX = 1.02;
-        scY = 1.02;
-      } else {
-        const b = Math.sin(t * 1.8) * 0.01;
-        scX = 1 + b * 0.5;
-        scY = 1 - b * 0.4;
+      // Real Three.js WebGL 3D articulated human character with transparent background
+      const threeCanvas = renderHuman3DCanvas({
+        width: rect.w,
+        height: rect.h,
+        time: elapsed,
+        motion: w.robotMotion || "talk",
+        speed: w.robotTalkSpeed ?? 1.2,
+        suitColor: accent || "#1d4ed8",
+        pantColor: bg || "#1e293b",
+        skinColor: w.textColor || "#dca574",
+        flip: Boolean(w.robotFlip),
+      });
+      if (threeCanvas) {
+        ctx.save();
+        ctx.drawImage(threeCanvas, 0, 0, rect.w, rect.h);
+        ctx.restore();
       }
-
-      const aspect =
-        img && img.complete && img.naturalHeight > 0
-          ? img.naturalWidth / img.naturalHeight
-          : 0.65;
-      let drawH = rect.h * 0.94;
-      let drawW = drawH * aspect;
-      if (drawW > rect.w * 0.92) {
-        drawW = rect.w * 0.92;
-        drawH = drawW / aspect;
-      }
-      const centerX = rect.w / 2 + mx;
-      const centerY = rect.h * 0.52 + my;
-
-      // Ground shadow
-      ctx.save();
-      ctx.fillStyle = "rgba(0,0,0,0.34)";
-      ctx.beginPath();
-      ctx.ellipse(centerX, rect.h * 0.95, drawW * 0.32, drawH * 0.032, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Subtle rim glow behind host
-      ctx.save();
-      const aura = ctx.createRadialGradient(
-        centerX,
-        centerY - drawH * 0.12,
-        drawW * 0.08,
-        centerX,
-        centerY - drawH * 0.12,
-        drawW * 0.58
-      );
-      aura.addColorStop(0, `${accent || "#38BDF8"}44`);
-      aura.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = aura;
-      ctx.beginPath();
-      ctx.arc(centerX, centerY - drawH * 0.12, drawW * 0.58, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Rounded studio portrait cutout frame
-      ctx.save();
-      ctx.translate(centerX, centerY);
-      ctx.rotate(rot);
-      ctx.scale(flip ? -scX : scX, scY);
-      roundRect(ctx, -drawW / 2, -drawH / 2, drawW, drawH, Math.min(26 * s, drawW * 0.12));
-      ctx.clip();
-      if (img && img.complete && img.naturalWidth > 0) {
-        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
-      } else {
-        ctx.fillStyle = "rgba(56,189,248,0.22)";
-        ctx.fillRect(-drawW / 2, -drawH / 2, drawW, drawH);
-      }
-      ctx.restore();
-
-      // Subtle luminous border around the 3D host card
-      ctx.save();
-      ctx.translate(centerX, centerY);
-      ctx.rotate(rot);
-      ctx.scale(flip ? -scX : scX, scY);
-      roundRect(ctx, -drawW / 2, -drawH / 2, drawW, drawH, Math.min(26 * s, drawW * 0.12));
-      ctx.strokeStyle = `${accent || "#38BDF8"}88`;
-      ctx.lineWidth = Math.max(2 * s, 2.5 * s);
-      ctx.stroke();
-      ctx.restore();
     } else if (w.type === "robot3d") {
       const imgUrl = w.mediaUrl || "/assets/robot-3d.png";
       const img = getWidgetImg(imgUrl);
