@@ -13,6 +13,7 @@ interface WidgetsPanelProps {
   onAddAudioLayer?: () => void;
   onGenerateJobTemplate?: (input: JobTemplateInput, mode: "reels" | "video") => void;
   onSelectWidget: (id: string) => void;
+  onMoveWidget?: (id: string, dir: -1 | 1) => void;
   onDeleteWidget: (id: string) => void;
 }
 
@@ -24,6 +25,7 @@ export default function WidgetsPanel({
   onAddAudioLayer,
   onGenerateJobTemplate,
   onSelectWidget,
+  onMoveWidget,
   onDeleteWidget,
 }: WidgetsPanelProps) {
   const [widgetsOpen, setWidgetsOpen] = useState(false);
@@ -361,15 +363,41 @@ export default function WidgetsPanel({
                       </div>
                     </div>
                   </div>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteWidget(w.id);
-                    }}
-                    className="text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 hover:bg-red-500/40 text-red-200 shrink-0"
-                  >
-                    ✕
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {onMoveWidget && (
+                      <>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onMoveWidget(w.id, 1);
+                          }}
+                          title="Bring Forward (Move Up)"
+                          className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/25 text-white"
+                        >
+                          ↑
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onMoveWidget(w.id, -1);
+                          }}
+                          title="Send Backward (Move Down)"
+                          className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/25 text-white"
+                        >
+                          ↓
+                        </button>
+                      </>
+                    )}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteWidget(w.id);
+                      }}
+                      className="text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 hover:bg-red-500/40 text-red-200"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
               );
             })}

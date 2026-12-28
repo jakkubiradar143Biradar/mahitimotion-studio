@@ -1650,6 +1650,22 @@ export function MahitiMotionStudio() {
               setCurrentTime(0);
               setShowLeftPanel(true);
             }}
+            onMoveWidget={(widgetId, dir) => {
+              if (!selectedSlide) return;
+              setProject((p) => ({
+                ...p,
+                slides: p.slides.map((s) => {
+                  if (s.id !== selectedSlide.id) return s;
+                  const list = [...(s.widgets || [])];
+                  const idx = list.findIndex((w) => w.id === widgetId);
+                  const nextIdx = idx + dir;
+                  if (idx < 0 || nextIdx < 0 || nextIdx >= list.length) return s;
+                  const [moved] = list.splice(idx, 1);
+                  list.splice(nextIdx, 0, moved);
+                  return { ...s, widgets: list };
+                }),
+              }));
+            }}
             onSelectWidget={(id) => {
               setSelectedAudio(false);
               setSelectedWidgetId(id);
