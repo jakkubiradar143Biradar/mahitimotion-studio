@@ -73,13 +73,75 @@ import {
   WidgetType,
 } from "@/types/motion";
 import { buildJobTemplateProject } from "@/lib/jobTemplateGenerator";
-import {
-  clearStudioDb,
-  getMediaBlob,
-  getStudioState,
-  saveMediaBlob,
-  saveStudioState,
-} from "@/lib/mediaDb";
+import { clearStudioDb, getMediaBlob, getStudioState, saveMediaBlob, saveStudioState } from "@/lib/mediaDb";
+
+function VideoLayerElement({
+  src,
+  targetTime,
+  isPlaying,
+  volume,
+  muted,
+  opacity,
+  rotation,
+  noBg,
+}: {
+  src: string;
+  targetTime: number;
+  isPlaying: boolean;
+  volume: number;
+  muted: boolean;
+  opacity: number;
+  rotation: number;
+  noBg?: boolean;
+}) {
+  const ref = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.muted = muted || !isPlaying;
+    el.volume = Math.max(0, Math.min(1, volume));
+    if (isFinite(el.duration) && el.duration > 0) {
+      const clamped = Math.max(0, targetTime % el.duration);
+      if (!isPlaying) {
+        if (Math.abs(el.currentTime - clamped) > 0.04) {
+          el.currentTime = clamped;
+        }
+      } else if (Math.abs(el.currentTime - clamped) > 0.25) {
+        el.currentTime = clamped;
+      }
+    }
+    if (isPlaying) {
+      if (el.paused) el.play().catch(() => {});
+    } else {
+      if (!el.paused) el.pause();
+    }
+  }, [targetTime, isPlaying, volume, muted]);
+
+  useEffect(() => {
+    const el = ref.current;
+    return () => {
+      if (el) {
+        el.pause();
+        el.muted = true;
+      }
+    };
+  }, []);
+
+  return (
+    <video
+      ref={ref}
+      src={src}
+      loop
+      playsInline
+      className={`w-full h-full object-cover pointer-events-none ${noBg ? "" : "rounded-lg"}`}
+      style={{
+        opacity,
+        transform: rotation ? `rotate(${rotation}deg)` : undefined,
+      }}
+    />
+  );
+}
 import WidgetsPanel from "@/components/WidgetsPanel";
 import WidgetInspector from "@/components/WidgetInspector";
 import BackgroundSidebar from "@/components/BackgroundSidebar";
@@ -1721,24 +1783,22 @@ export function MahitiMotionStudio() {
                         }}
                       />
                     )}
-                    {w.type === "videoLayer" && w.mediaUrl && (
-                      <video
-                        src={w.mediaUrl}
-                        loop
-                        playsInline
-                        ref={(el) => {
-                          if (!el) return;
-                          el.muted = !!w.videoMuted || !isPlaying;
-                          el.volume = Math.max(0, Math.min(1, w.videoVolume ?? 1));
-                          if (isPlaying) {
-                            if (el.paused) el.play().catch(() => {});
-                          } else {
-                            if (!el.paused) el.pause();
-                          }
-                        }}
-                        className="w-full h-full object-cover pointer-events-none"
-                      />
-                    )}
+                    {w.type === "videoLayer" && w.mediaUrl && (() => {
+                      const sr = slideStarts.find((r) => r.id === selectedSlide?.id);
+                      const localT = sr ? currentTime - sr.start : currentTime;
+                      return (
+                        <VideoLayerElement
+                          src={w.mediaUrl}
+                          targetTime={Math.max(0, localT - w.startTime)}
+                          isPlaying={isPlaying}
+                          volume={w.videoVolume ?? 1}
+                          muted={!!w.videoMuted}
+                          opacity={w.opacity ?? 1}
+                          rotation={w.rotation ?? 0}
+                          noBg={w.noBg}
+                        />
+                      );
+                    })()}
                     {isSel && (
                       <>
                         <div className="absolute -top-5 left-0 px-1.5 py-0.5 rounded bg-[#F5C518] text-black text-[9px] font-extrabold whitespace-nowrap">
