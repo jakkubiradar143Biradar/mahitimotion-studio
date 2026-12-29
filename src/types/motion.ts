@@ -773,6 +773,8 @@ export interface SlideWidget {
   badgeText?: string;
   mediaUrl?: string;
   mediaMotion?: PhotoMotion;
+  motionDuration?: number; // seconds to run layer motion (0 = full layer)
+  motionSpeed?: number; // multiplier 0.2..3.0 (default 1.0)
   // 3D Robot Actor customizable settings
   robotMotion?: "float" | "talk" | "wave" | "bounce" | "idle" | "patrol" | "walk" | "point";
   robotTalk?: boolean;

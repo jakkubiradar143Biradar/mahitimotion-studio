@@ -138,6 +138,44 @@ export default function WidgetInspector({
             </button>
           ))}
         </div>
+        {(widget.mediaMotion || "none") !== "none" && (
+          <div className="pt-1.5 border-t border-fuchsia-400/20 space-y-2">
+            <div>
+              <div className="flex justify-between text-[10px] font-bold text-fuchsia-200 mb-0.5">
+                <span>Motion Duration</span>
+                <span>
+                  {widget.motionDuration && widget.motionDuration > 0
+                    ? `${widget.motionDuration.toFixed(1)}s`
+                    : "Full Layer"}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={30}
+                step={0.5}
+                value={widget.motionDuration ?? 0}
+                onChange={(e) => onUpdate({ motionDuration: Number(e.target.value) })}
+                className="w-full accent-fuchsia-400"
+              />
+            </div>
+            <div>
+              <div className="flex justify-between text-[10px] font-bold text-fuchsia-200 mb-0.5">
+                <span>Motion Speed</span>
+                <span>{(widget.motionSpeed ?? 1.0).toFixed(1)}×</span>
+              </div>
+              <input
+                type="range"
+                min={0.2}
+                max={3.0}
+                step={0.1}
+                value={widget.motionSpeed ?? 1.0}
+                onChange={(e) => onUpdate({ motionSpeed: Number(e.target.value) })}
+                className="w-full accent-fuchsia-400"
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 3D Calendar Checklist Controls */}

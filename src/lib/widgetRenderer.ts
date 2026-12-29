@@ -154,23 +154,27 @@ export function drawSlideWidgets(
     let mRot = 0;
     if (w.type !== "imageLayer" && w.type !== "videoLayer") {
       const m = w.mediaMotion || "none";
-      const mp = clamp01(elapsed / Math.max(0.5, dur));
+      const mDur = w.motionDuration && w.motionDuration > 0 ? w.motionDuration : Math.max(0.5, dur);
+      const mSpd = Math.max(0.2, w.motionSpeed ?? 1.0);
+      const mActive = elapsed <= mDur ? elapsed : mDur;
+      const mp = clamp01(mActive / mDur);
+      const mt = mActive * mSpd;
       if (m === "float3d") {
-        mDy = Math.sin(elapsed * 2.2) * unit * 0.032;
-        mDx = Math.cos(elapsed * 1.4) * unit * 0.015;
-        mRot = Math.sin(elapsed * 1.3) * 0.028;
+        mDy = Math.sin(mt * 2.2) * unit * 0.032;
+        mDx = Math.cos(mt * 1.4) * unit * 0.015;
+        mRot = Math.sin(mt * 1.3) * 0.028;
       } else if (m === "zoomIn") {
-        mScale = 1 + mp * 0.16;
+        mScale = 1 + clamp01(mp * mSpd) * 0.18;
       } else if (m === "zoomOut") {
-        mScale = 1.16 - mp * 0.16;
+        mScale = 1.18 - clamp01(mp * mSpd) * 0.18;
       } else if (m === "panLeft") {
-        mDx = (0.5 - mp) * rect.w * 0.14;
+        mDx = (0.5 - clamp01(mp * mSpd)) * rect.w * 0.16;
       } else if (m === "panRight") {
-        mDx = (mp - 0.5) * rect.w * 0.14;
+        mDx = (clamp01(mp * mSpd) - 0.5) * rect.w * 0.16;
       } else if (m === "rotateZoom") {
-        mScale = 1 + Math.sin(mp * Math.PI) * 0.1;
-        mRot = Math.sin(elapsed * 1.5) * 0.04;
-        mDy = Math.sin(elapsed * 2.0) * unit * 0.018;
+        mScale = 1 + Math.sin(clamp01(mp * mSpd) * Math.PI) * 0.1;
+        mRot = Math.sin(mt * 1.5) * 0.04;
+        mDy = Math.sin(mt * 2.0) * unit * 0.018;
       }
     }
 
