@@ -78,6 +78,7 @@ interface ProTimelineProps {
   onDuplicateSlide: (sl: MotionSlide) => void;
   onDeleteSlide: (id: string) => void;
   onDeleteWidget: (id: string) => void;
+  onDropNewWidget?: (type: string, globalTimeSec: number) => void;
 }
 
 export default function ProTimeline({
@@ -114,8 +115,10 @@ export default function ProTimeline({
   onDuplicateSlide,
   onDeleteSlide,
   onDeleteWidget,
+  onDropNewWidget,
 }: ProTimelineProps) {
   const [pxPerSec, setPxPerSec] = useState(28);
+  const [widgetDropOver, setWidgetDropOver] = useState(false);
   const trackScrollRef = useRef<HTMLDivElement | null>(null);
 
   const safeTotal = Math.max(1, totalDuration);
@@ -477,7 +480,28 @@ export default function ProTimeline({
           {/* Track 2+: SMART-PACKED HORIZONTAL LANES (side-by-side until row is full!) */}
           <div
             onClick={() => onDeselectAll?.()}
-            className="flex-1 overflow-y-auto"
+            onDragOver={(e) => {
+              if (e.dataTransfer.types.includes("application/mahiti-widget")) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "copy";
+                if (!widgetDropOver) setWidgetDropOver(true);
+              }
+            }}
+            onDragLeave={() => setWidgetDropOver(false)}
+            onDrop={(e) => {
+              const wType = e.dataTransfer.getData("application/mahiti-widget");
+              setWidgetDropOver(false);
+              if (!wType || !onDropNewWidget) return;
+              e.preventDefault();
+              e.stopPropagation();
+              const rect = e.currentTarget.getBoundingClientRect();
+              const xInTrack = e.clientX - rect.left - GUTTER;
+              const dropSec = Math.max(0, Math.min(safeTotal, xInTrack / pxPerSec));
+              onDropNewWidget(wType, dropSec);
+            }}
+            className={`flex-1 overflow-y-auto transition-colors ${
+              widgetDropOver ? "bg-amber-400/10 ring-2 ring-inset ring-amber-400/70" : ""
+            }`}
           >
             {lanes.length === 0 ? (
               <div className="h-[44px] flex items-center px-3 text-[10px] text-gray-600 italic">

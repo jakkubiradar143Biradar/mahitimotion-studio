@@ -1984,6 +1984,38 @@ export function MahitiMotionStudio() {
         onDuplicateSlide={duplicateSlide}
         onDeleteSlide={deleteSlide}
         onDeleteWidget={deleteWidget}
+        onDropNewWidget={(wType, globalTimeSec) => {
+          const allTpls = [...WIDGET_TEMPLATES, ...WIDGET_3D_TEMPLATES];
+          const tpl = allTpls.find((t) => t.type === wType);
+          if (!tpl) return;
+          const sr =
+            slideStarts.find((r) => globalTimeSec >= r.start && globalTimeSec < r.end) ||
+            slideStarts.find((r) => r.id === selectedSlideId) ||
+            slideStarts[0];
+          const targetSlide = project.slides.find((s) => s.id === sr?.id) || selectedSlide;
+          if (!targetSlide || !sr) return;
+          const localStart = Math.max(0, Math.min(targetSlide.duration - 0.5, globalTimeSec - sr.start));
+          const w = tpl.create(0.5, 0.5, targetSlide.duration);
+          const defaultLen = Math.min(5, Math.max(1, targetSlide.duration - localStart));
+          const placed: SlideWidget = {
+            ...w,
+            startTime: Math.round(localStart * 10) / 10,
+            endTime: Math.round(Math.min(targetSlide.duration, localStart + defaultLen) * 10) / 10,
+          };
+          setProject((p) => ({
+            ...p,
+            slides: p.slides.map((s) =>
+              s.id === targetSlide.id
+                ? { ...s, widgets: [...(s.widgets || []), placed] }
+                : s
+            ),
+          }));
+          setSelectedSlideId(targetSlide.id);
+          setSelectedWidgetId(placed.id);
+          setShowLeftPanel(true);
+          timeRef.current = sr.start + placed.startTime;
+          setCurrentTime(sr.start + placed.startTime);
+        }}
       />
 
       {/* Auto Job / Scheme Motion Video Generator Modal */}
