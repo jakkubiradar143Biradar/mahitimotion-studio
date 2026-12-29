@@ -2375,10 +2375,17 @@ export function drawSlideWidgets(
       ctx.lineTo(marginX, pageY + pageH);
       ctx.stroke();
 
-      // Determine writing & page flip timing
-      const writeSpan = enableFlip ? Math.max(0.8, dur * 0.72) : Math.max(0.8, dur * 0.92);
-      const flipStart = writeSpan + 0.15;
-      const flipDur = Math.max(0.6, dur * 0.22);
+      // Determine Opening -> Writing -> Page Flip timing
+      const openDur = Math.max(0.7, dur * 0.22);
+      const openP = clamp01(elapsed / openDur);
+      const openEase = openP < 0.5 ? 2 * openP * openP : 1 - Math.pow(-2 * openP + 2, 2) / 2;
+
+      const writeStart = openDur * 0.92;
+      const writeSpan = enableFlip
+        ? Math.max(0.8, dur * 0.56)
+        : Math.max(0.8, dur - writeStart - 0.1);
+      const flipStart = writeStart + writeSpan + 0.12;
+      const flipDur = Math.max(0.6, dur * 0.2);
       const flipP = enableFlip ? clamp01((elapsed - flipStart) / flipDur) : 0;
 
       // Build lines to write on right page
@@ -2390,7 +2397,7 @@ export function drawSlideWidgets(
         1,
         allLines.reduce((acc, ln) => acc + ln.length, 0)
       );
-      const writeP = clamp01(elapsed / writeSpan);
+      const writeP = clamp01((elapsed - writeStart) / writeSpan);
       let charsLeft = Math.floor(writeP * totalChars);
 
       const textStartX = marginX + halfW * 0.06;
@@ -2430,58 +2437,124 @@ export function drawSlideWidgets(
       }
       ctx.restore();
 
-      // Animated 3D Pen following the exact writing cursor!
-      if (showPen && flipP < 0.05) {
-        const wobble = penActive ? Math.sin(elapsed * 26) * 2.5 * s : Math.sin(elapsed * 3) * 1.5 * s;
-        const px = penX + 2 * s;
-        const py = penY + wobble;
-        const penLen = Math.max(55, halfW * 0.52);
-        const penThick = Math.max(8, penLen * 0.12);
+      // Animated 3D Executive Pen following the exact writing cursor!
+      if (showPen && openP > 0.88 && writeP > 0 && flipP < 0.05) {
+        const wobbleX = penActive ? Math.cos(elapsed * 32) * 1.4 * s : 0;
+        const wobbleY = penActive ? Math.sin(elapsed * 28) * 2.2 * s : Math.sin(elapsed * 3) * 1.2 * s;
+        const px = penX + 2 * s + wobbleX;
+        const py = penY + wobbleY;
+        const penLen = Math.max(58, halfW * 0.54);
+        const penThick = Math.max(8, penLen * 0.115);
 
         ctx.save();
         ctx.translate(px, py);
+        // Subtle ink dot glow right at the nib while writing
+        if (penActive) {
+          ctx.fillStyle = inkColor;
+          ctx.globalAlpha = 0.35;
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.max(3, 5 * s), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
         // Pen shadow on paper
         ctx.save();
-        ctx.fillStyle = "rgba(0,0,0,0.16)";
+        ctx.fillStyle = "rgba(0,0,0,0.18)";
         ctx.beginPath();
-        ctx.ellipse(penLen * 0.36, 12 * s, penLen * 0.38, penThick * 0.45, -0.1, 0, Math.PI * 2);
+        ctx.ellipse(penLen * 0.36, 12 * s, penLen * 0.4, penThick * 0.48, -0.1, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
-        // Tilt pen realistically
-        ctx.rotate(-0.42 + (penActive ? Math.sin(elapsed * 20) * 0.03 : 0));
+        // Tilt pen realistically with slight writing rhythm
+        ctx.rotate(-0.44 + (penActive ? Math.sin(elapsed * 24) * 0.032 : 0));
 
-        // Silver tip cone
+        // Brushed silver tip cone
         ctx.fillStyle = "#CBD5E1";
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(penThick * 1.4, -penThick * 0.48);
-        ctx.lineTo(penThick * 1.4, penThick * 0.48);
+        ctx.lineTo(penThick * 1.45, -penThick * 0.48);
+        ctx.lineTo(penThick * 1.45, penThick * 0.48);
         ctx.closePath();
         ctx.fill();
 
-        // Dark nib point
+        // Fine dark nib point
         ctx.fillStyle = "#0F172A";
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(penThick * 0.42, -penThick * 0.16);
-        ctx.lineTo(penThick * 0.42, penThick * 0.16);
+        ctx.lineTo(penThick * 0.45, -penThick * 0.16);
+        ctx.lineTo(penThick * 0.45, penThick * 0.16);
         ctx.closePath();
         ctx.fill();
 
-        // Blue pen barrel
+        // Gold grip collar ring
+        ctx.fillStyle = "#FACC15";
+        ctx.fillRect(penThick * 1.38, -penThick * 0.5, penThick * 0.22, penThick);
+
+        // Glossy executive pen barrel
         const barrelGrad = ctx.createLinearGradient(0, -penThick / 2, 0, penThick / 2);
         barrelGrad.addColorStop(0, "#60A5FA");
-        barrelGrad.addColorStop(0.5, coverColor);
-        barrelGrad.addColorStop(1, "#0F172A");
+        barrelGrad.addColorStop(0.35, coverColor);
+        barrelGrad.addColorStop(0.85, "#0F172A");
+        barrelGrad.addColorStop(1, "#334155");
         ctx.fillStyle = barrelGrad;
-        roundRect(ctx, penThick * 1.35, -penThick / 2, penLen * 0.72, penThick, 2 * s);
+        roundRect(ctx, penThick * 1.6, -penThick / 2, penLen * 0.68, penThick, 2 * s);
         ctx.fill();
 
-        // Silver rear cap / eraser ferrule
-        ctx.fillStyle = "#E2E8F0";
-        roundRect(ctx, penThick * 1.35 + penLen * 0.72, -penThick / 2, penLen * 0.18, penThick, penThick * 0.3);
+        // Golden pocket clip along top barrel
+        ctx.fillStyle = "#FACC15";
+        roundRect(ctx, penThick * 1.6 + penLen * 0.36, -penThick * 0.72, penLen * 0.3, penThick * 0.22, penThick * 0.1);
         ctx.fill();
+
+        // Brushed silver rear cap
+        ctx.fillStyle = "#E2E8F0";
+        roundRect(ctx, penThick * 1.6 + penLen * 0.68, -penThick / 2, penLen * 0.16, penThick, penThick * 0.3);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 3D Closed-to-Open Front Leather Cover Swing!
+      if (openP < 1) {
+        const angle = openEase * Math.PI; // 0 (closed on right) -> PI (fully open to left)
+        const cosA = Math.cos(angle);
+        const turnW = halfW * Math.abs(cosA);
+        const onRight = cosA >= 0;
+
+        ctx.save();
+        // Cover shadow over pages while opening
+        ctx.fillStyle = `rgba(0,0,0,${0.32 * Math.sin(angle)})`;
+        ctx.fillRect(
+          onRight ? spineX : spineX - turnW - 14 * s,
+          0,
+          turnW + 14 * s,
+          rect.h
+        );
+
+        const cGrad = ctx.createLinearGradient(
+          onRight ? spineX : spineX - turnW,
+          0,
+          onRight ? spineX + turnW : spineX,
+          0
+        );
+        cGrad.addColorStop(0, onRight ? "#0F172A" : coverColor);
+        cGrad.addColorStop(1, onRight ? coverColor : "#0F172A");
+        ctx.fillStyle = cGrad;
+        roundRect(ctx, onRight ? spineX : spineX - turnW, 0, turnW, rect.h, coverR * 0.6);
+        ctx.fill();
+
+        // Gold foil title on outer front cover while closed
+        if (onRight && cosA > 0.25) {
+          ctx.save();
+          ctx.globalAlpha = clamp01((cosA - 0.25) / 0.55);
+          ctx.strokeStyle = "rgba(250, 204, 21, 0.55)";
+          ctx.lineWidth = Math.max(1, 2 * s);
+          ctx.strokeRect(spineX + turnW * 0.14, rect.h * 0.16, turnW * 0.72, rect.h * 0.68);
+          ctx.fillStyle = "#FACC15";
+          ctx.font = `900 ${Math.max(12, rect.h * 0.08 * fs)}px ${font}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(w.title || "NOTEBOOK", spineX + turnW * 0.5, rect.h * 0.48, turnW * 0.64);
+          ctx.restore();
+        }
         ctx.restore();
       }
 
