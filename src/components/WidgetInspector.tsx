@@ -108,39 +108,37 @@ export default function WidgetInspector({
         </div>
       )}
 
-      {/* Live Movement Settings for Image / Video Layers */}
-      {(widget.type === "imageLayer" || widget.type === "videoLayer") && (
-        <div className="p-2.5 rounded-xl bg-fuchsia-500/10 border border-fuchsia-400/35 space-y-2">
-          <div className="text-[10px] font-extrabold text-fuchsia-300 uppercase tracking-wide">
-            🎬 Live Image / Video Motion
-          </div>
-          <div className="grid grid-cols-3 gap-1">
-            {(
-              [
-                { id: "none", label: "Static" },
-                { id: "zoomIn", label: "Zoom In" },
-                { id: "zoomOut", label: "Zoom Out" },
-                { id: "panLeft", label: "Pan Left" },
-                { id: "panRight", label: "Pan Right" },
-                { id: "float3d", label: "Float 3D" },
-                { id: "rotateZoom", label: "Cinematic" },
-              ] as const
-            ).map((m) => (
-              <button
-                key={m.id}
-                onClick={() => onUpdate({ mediaMotion: m.id })}
-                className={`py-1 rounded-lg text-[10px] font-bold border transition ${
-                  (widget.mediaMotion || "none") === m.id
-                    ? "bg-fuchsia-400 text-black border-fuchsia-200"
-                    : "bg-black/40 text-gray-200 border-white/10 hover:bg-white/10"
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
+      {/* Universal Live Movement Settings for ALL Layers */}
+      <div className="p-2.5 rounded-xl bg-fuchsia-500/10 border border-fuchsia-400/35 space-y-2">
+        <div className="text-[10px] font-extrabold text-fuchsia-300 uppercase tracking-wide">
+          🎬 Layer Motion (All Layers)
         </div>
-      )}
+        <div className="grid grid-cols-3 gap-1">
+          {(
+            [
+              { id: "none", label: "Stable" },
+              { id: "float3d", label: "Floating" },
+              { id: "zoomIn", label: "Zoom In" },
+              { id: "zoomOut", label: "Zoom Out" },
+              { id: "panLeft", label: "Move Left" },
+              { id: "panRight", label: "Move Right" },
+              { id: "rotateZoom", label: "Cinematic" },
+            ] as const
+          ).map((m) => (
+            <button
+              key={m.id}
+              onClick={() => onUpdate({ mediaMotion: m.id })}
+              className={`py-1 rounded-lg text-[10px] font-bold border transition ${
+                (widget.mediaMotion || "none") === m.id
+                  ? "bg-fuchsia-400 text-black border-fuchsia-200"
+                  : "bg-black/40 text-gray-200 border-white/10 hover:bg-white/10"
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {/* 3D Map / Street View & Clear Route Line Controls */}
       {(widget.type === "map3d" || widget.type === "route3d") && (
