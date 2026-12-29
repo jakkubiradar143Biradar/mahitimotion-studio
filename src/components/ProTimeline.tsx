@@ -123,6 +123,7 @@ export default function ProTimeline({
 }: ProTimelineProps) {
   const [pxPerSec, setPxPerSec] = useState(28);
   const [widgetDropOver, setWidgetDropOver] = useState(false);
+  const [hoverLaneIdx, setHoverLaneIdx] = useState<number | null>(null);
   const [extraLanes, setExtraLanes] = useState(0);
   const trackScrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -514,10 +515,14 @@ export default function ProTimeline({
                 if (!widgetDropOver) setWidgetDropOver(true);
               }
             }}
-            onDragLeave={() => setWidgetDropOver(false)}
+            onDragLeave={() => {
+              setWidgetDropOver(false);
+              setHoverLaneIdx(null);
+            }}
             onDrop={(e) => {
               const wType = e.dataTransfer.getData("application/mahiti-widget");
               setWidgetDropOver(false);
+              setHoverLaneIdx(null);
               if (!wType || !onDropNewWidget) return;
               e.preventDefault();
               e.stopPropagation();
@@ -539,7 +544,28 @@ export default function ProTimeline({
               {lanes.map((laneItems, laneIdx) => (
                 <div
                   key={`lane-${laneIdx}`}
-                  className="h-[40px] relative flex items-center border-b border-white/5"
+                  onDragOver={(e) => {
+                    if (e.dataTransfer.types.includes("application/mahiti-widget")) {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = "copy";
+                      if (hoverLaneIdx !== laneIdx) setHoverLaneIdx(laneIdx);
+                    }
+                  }}
+                  onDrop={(e) => {
+                    const wType = e.dataTransfer.getData("application/mahiti-widget");
+                    setWidgetDropOver(false);
+                    setHoverLaneIdx(null);
+                    if (!wType || !onDropNewWidget) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const xInTrack = e.clientX - rect.left - GUTTER;
+                    const dropSec = Math.max(0, Math.min(safeTotal, xInTrack / pxPerSec));
+                    onDropNewWidget(wType, dropSec, laneIdx);
+                  }}
+                  className={`h-[40px] relative flex items-center border-b border-white/5 transition-colors ${
+                    hoverLaneIdx === laneIdx ? "bg-amber-400/15 ring-1 ring-inset ring-amber-400/60" : ""
+                  }`}
                 >
                   <div className="sticky left-0 z-30 w-7 h-full bg-[#101218]/95 border-r border-white/10 flex items-center justify-center text-[9px] font-extrabold text-gray-400 select-none">
                     L{laneIdx + 1}
