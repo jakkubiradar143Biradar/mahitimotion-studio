@@ -189,6 +189,7 @@ export interface MotionProject {
   staggerDelay: number;
   fontFamily: string;
   showProgressBar?: boolean;
+  progressBarColor?: string;
   showVignette?: boolean;
   showChapterTag?: boolean;
   showParticles?: boolean;

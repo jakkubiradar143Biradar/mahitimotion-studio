@@ -1289,39 +1289,48 @@ export function renderMotionFrame(
     if (ms) {
       drawCoverImage(ctx, ms.el, ms.sw, ms.sh, 0, 0, width, height, slide.photoMotion || "zoomIn", progress);
     }
-    // Bottom documentary gradient overlay for crystal-clear caption readability
-    const grad = ctx.createLinearGradient(0, height * 0.45, 0, height);
-    grad.addColorStop(0, "rgba(0,0,0,0)");
-    grad.addColorStop(1, "rgba(0,0,0,0.88)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, height * 0.45, width, height * 0.55);
+    const hasFullCaption = Boolean(
+      (slide.kicker && slide.kicker.trim()) ||
+        (slide.headline && slide.headline.trim()) ||
+        (slide.subtitle && slide.subtitle.trim())
+    );
+    if (hasFullCaption) {
+      // Bottom documentary gradient overlay only when caption text is present
+      const grad = ctx.createLinearGradient(0, height * 0.45, 0, height);
+      grad.addColorStop(0, "rgba(0,0,0,0)");
+      grad.addColorStop(1, "rgba(0,0,0,0.88)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, height * 0.45, width, height * 0.55);
+    }
 
     drawWatermarkAndChapter(ctx, project.watermark, slideIdx, project.slides.length, project.showChapterTag !== false, palette, width, s);
 
-    drawAnimatedElement(ctx, localTime, slide.duration, 0.12, speed, slide.transition, s, () => {
-      const capX = 86 * s;
-      const capY = height - (isLand ? 310 : 390) * s;
-      ctx.fillStyle = palette.accent;
-      ctx.fillRect(capX, capY, 10 * s, 152 * s);
-
-      if (slide.kicker) {
+    if (hasFullCaption) {
+      drawAnimatedElement(ctx, localTime, slide.duration, 0.12, speed, slide.transition, s, () => {
+        const capX = 86 * s;
+        const capY = height - (isLand ? 310 : 390) * s;
         ctx.fillStyle = palette.accent;
-        ctx.font = `800 ${(isLand ? 24 : 22) * s}px 'Inter', 'Noto Sans Kannada', sans-serif`;
+        ctx.fillRect(capX, capY, 10 * s, 152 * s);
+
+        if (slide.kicker) {
+          ctx.fillStyle = palette.accent;
+          ctx.font = `800 ${(isLand ? 24 : 22) * s}px 'Inter', 'Noto Sans Kannada', sans-serif`;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.fillText(slide.kicker, capX + 34 * s, capY);
+        }
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = `800 ${(isLand ? 70 : 58) * hScale * s}px ${font}`;
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
-        ctx.fillText(slide.kicker, capX + 34 * s, capY);
-      }
+        ctx.fillText(slide.headline, capX + 34 * s, capY + 34 * s, width - 200 * s);
 
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = `800 ${(isLand ? 70 : 58) * hScale * s}px ${font}`;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "top";
-      ctx.fillText(slide.headline, capX + 34 * s, capY + 34 * s, width - 200 * s);
-
-      ctx.fillStyle = "rgba(255,255,255,0.9)";
-      ctx.font = `600 ${(isLand ? 32 : 28) * bScale * s}px ${font}`;
-      ctx.fillText(slide.subtitle || "", capX + 34 * s, capY + 116 * s, width - 200 * s);
-    });
+        ctx.fillStyle = "rgba(255,255,255,0.9)";
+        ctx.font = `600 ${(isLand ? 32 : 28) * bScale * s}px ${font}`;
+        ctx.fillText(slide.subtitle || "", capX + 34 * s, capY + 116 * s, width - 200 * s);
+      });
+    }
 
     // Draw all widgets / 3D widgets ON TOP of full-screen photo/video BG!
     drawSlideWidgets(ctx, slide.widgets, localTime, width, height, s, font);
@@ -1333,7 +1342,7 @@ export function renderMotionFrame(
     if (project.showProgressBar !== false) {
       ctx.fillStyle = "rgba(255,255,255,0.18)";
       ctx.fillRect(0, height - 8 * s, width, 8 * s);
-      ctx.fillStyle = palette.accent;
+      ctx.fillStyle = project.progressBarColor || palette.accent;
       ctx.fillRect(0, height - 8 * s, width * (globalTime / totalDur), 8 * s);
     }
     return;
@@ -2273,7 +2282,7 @@ export function renderMotionFrame(
   if (project.showProgressBar !== false) {
     ctx.fillStyle = palette.isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)";
     ctx.fillRect(0, height - 8 * s, width, 8 * s);
-    ctx.fillStyle = palette.accent;
+    ctx.fillStyle = project.progressBarColor || palette.accent;
     ctx.fillRect(0, height - 8 * s, width * (globalTime / totalDur), 8 * s);
   }
 }

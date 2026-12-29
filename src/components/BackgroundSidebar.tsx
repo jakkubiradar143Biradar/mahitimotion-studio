@@ -563,6 +563,64 @@ export default function BackgroundSidebar({
               </div>
             </div>
           )}
+
+          {/* 4. Bottom Video Progress Bar Show / Hide & Color */}
+          <div className="p-2.5 rounded-xl bg-black/30 border border-white/10 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold text-gray-300 uppercase tracking-wide">
+                Progress Bar
+              </span>
+              <button
+                onClick={() =>
+                  onUpdateProject((p) => ({
+                    ...p,
+                    showProgressBar: p.showProgressBar === false ? true : false,
+                  }))
+                }
+                className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold border transition ${
+                  project.showProgressBar !== false
+                    ? "bg-emerald-500/25 border-emerald-400/50 text-emerald-200"
+                    : "bg-red-500/20 border-red-400/40 text-red-200"
+                }`}
+              >
+                {project.showProgressBar !== false ? "ON (Hide)" : "OFF (Hidden)"}
+              </button>
+            </div>
+            {project.showProgressBar !== false && (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {[
+                  { label: "Default", val: "" },
+                  { label: "Red", val: "#EF4444" },
+                  { label: "Gold", val: "#FACC15" },
+                  { label: "Green", val: "#22C55E" },
+                  { label: "Cyan", val: "#22D3EE" },
+                  { label: "White", val: "#FFFFFF" },
+                ].map((c) => {
+                  const active = (project.progressBarColor || "") === c.val;
+                  return (
+                    <button
+                      key={c.label}
+                      onClick={() =>
+                        onUpdateProject((p) => ({ ...p, progressBarColor: c.val }))
+                      }
+                      title={c.label}
+                      className={`h-6 px-2 rounded-md text-[9px] font-bold border transition flex items-center gap-1 ${
+                        active
+                          ? "border-white text-white bg-white/15"
+                          : "border-white/15 text-gray-300 bg-black/40 hover:bg-white/10"
+                      }`}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full border border-black/30"
+                        style={{ backgroundColor: c.val || "#F26513" }}
+                      />
+                      {c.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
