@@ -9,6 +9,7 @@ interface WidgetInspectorProps {
   widget: SlideWidget;
   slideDuration: number;
   onUpdate: (patch: Partial<SlideWidget>) => void;
+  onPreviewTime?: (widgetOffsetSeconds: number) => void;
   onClose: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -18,6 +19,7 @@ export default function WidgetInspector({
   widget,
   slideDuration,
   onUpdate,
+  onPreviewTime,
   onClose,
   onDuplicate,
   onDelete,
@@ -210,6 +212,7 @@ export default function WidgetInspector({
                   moveToY: 0,
                   zoomFrom: 1,
                   zoomTo: 1,
+                  motionDelay: 0,
                 })
               }
               className="text-[9px] font-bold text-gray-300 hover:text-white underline"
@@ -229,7 +232,10 @@ export default function WidgetInspector({
                 max={1}
                 step={0.05}
                 value={widget.moveFromX ?? 0}
-                onChange={(e) => onUpdate({ moveFromX: Number(e.target.value) })}
+                onChange={(e) => {
+                  onUpdate({ moveFromX: Number(e.target.value) });
+                  onPreviewTime?.(widget.motionDelay ?? 0);
+                }}
                 className="w-full accent-fuchsia-400"
               />
             </div>
@@ -244,7 +250,10 @@ export default function WidgetInspector({
                 max={1}
                 step={0.05}
                 value={widget.moveFromY ?? 0}
-                onChange={(e) => onUpdate({ moveFromY: Number(e.target.value) })}
+                onChange={(e) => {
+                  onUpdate({ moveFromY: Number(e.target.value) });
+                  onPreviewTime?.(widget.motionDelay ?? 0);
+                }}
                 className="w-full accent-fuchsia-400"
               />
             </div>
@@ -259,7 +268,15 @@ export default function WidgetInspector({
                 max={1}
                 step={0.05}
                 value={widget.moveToX ?? 0}
-                onChange={(e) => onUpdate({ moveToX: Number(e.target.value) })}
+                onChange={(e) => {
+                  onUpdate({ moveToX: Number(e.target.value) });
+                  const delay = widget.motionDelay ?? 0;
+                  const dur =
+                    widget.motionDuration && widget.motionDuration > 0
+                      ? widget.motionDuration
+                      : Math.max(0.5, widget.endTime - widget.startTime - delay);
+                  onPreviewTime?.(delay + dur);
+                }}
                 className="w-full accent-fuchsia-400"
               />
             </div>
@@ -274,7 +291,15 @@ export default function WidgetInspector({
                 max={1}
                 step={0.05}
                 value={widget.moveToY ?? 0}
-                onChange={(e) => onUpdate({ moveToY: Number(e.target.value) })}
+                onChange={(e) => {
+                  onUpdate({ moveToY: Number(e.target.value) });
+                  const delay = widget.motionDelay ?? 0;
+                  const dur =
+                    widget.motionDuration && widget.motionDuration > 0
+                      ? widget.motionDuration
+                      : Math.max(0.5, widget.endTime - widget.startTime - delay);
+                  onPreviewTime?.(delay + dur);
+                }}
                 className="w-full accent-fuchsia-400"
               />
             </div>
@@ -289,7 +314,10 @@ export default function WidgetInspector({
                 max={3.0}
                 step={0.05}
                 value={widget.zoomFrom ?? 1}
-                onChange={(e) => onUpdate({ zoomFrom: Number(e.target.value) })}
+                onChange={(e) => {
+                  onUpdate({ zoomFrom: Number(e.target.value) });
+                  onPreviewTime?.(widget.motionDelay ?? 0);
+                }}
                 className="w-full accent-fuchsia-400"
               />
             </div>
@@ -304,10 +332,33 @@ export default function WidgetInspector({
                 max={3.0}
                 step={0.05}
                 value={widget.zoomTo ?? 1}
-                onChange={(e) => onUpdate({ zoomTo: Number(e.target.value) })}
+                onChange={(e) => {
+                  onUpdate({ zoomTo: Number(e.target.value) });
+                  const delay = widget.motionDelay ?? 0;
+                  const dur =
+                    widget.motionDuration && widget.motionDuration > 0
+                      ? widget.motionDuration
+                      : Math.max(0.5, widget.endTime - widget.startTime - delay);
+                  onPreviewTime?.(delay + dur);
+                }}
                 className="w-full accent-fuchsia-400"
               />
             </div>
+          </div>
+          <div className="pt-1">
+            <div className="flex justify-between text-[9px] text-fuchsia-200 font-bold mb-0.5">
+              <span>Motion Start Delay</span>
+              <span>{(widget.motionDelay ?? 0).toFixed(1)}s</span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={15}
+              step={0.5}
+              value={widget.motionDelay ?? 0}
+              onChange={(e) => onUpdate({ motionDelay: Number(e.target.value) })}
+              className="w-full accent-fuchsia-400"
+            />
           </div>
         </div>
       </div>

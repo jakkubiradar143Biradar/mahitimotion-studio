@@ -154,9 +154,11 @@ export function drawSlideWidgets(
     let mRot = 0;
     if (w.type !== "imageLayer" && w.type !== "videoLayer") {
       const m = w.mediaMotion || "none";
-      const mDur = w.motionDuration && w.motionDuration > 0 ? w.motionDuration : Math.max(0.5, dur);
+      const mDelay = Math.max(0, w.motionDelay ?? 0);
+      const mDur = w.motionDuration && w.motionDuration > 0 ? w.motionDuration : Math.max(0.5, dur - mDelay);
       const mSpd = Math.max(0.2, w.motionSpeed ?? 1.0);
-      const mActive = elapsed <= mDur ? elapsed : mDur;
+      const mAfterDelay = Math.max(0, elapsed - mDelay);
+      const mActive = mAfterDelay <= mDur ? mAfterDelay : mDur;
       const mp = clamp01((mActive / mDur) * mSpd);
       const mt = mActive * mSpd;
       const zAmt = Math.max(0.05, Math.min(2.5, w.motionZoom ?? 0.25));

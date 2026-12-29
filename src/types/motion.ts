@@ -774,6 +774,7 @@ export interface SlideWidget {
   mediaUrl?: string;
   mediaMotion?: PhotoMotion;
   motionDuration?: number; // seconds to run layer motion (0 = full layer)
+  motionDelay?: number; // seconds to wait before layer motion starts
   motionSpeed?: number; // multiplier 0.2..3.0 (default 1.0)
   motionZoom?: number; // zoom amount 0.1..3.0 (default 0.2 for zoomIn/Out)
   moveFromX?: number; // normalized screen X offset -1..1

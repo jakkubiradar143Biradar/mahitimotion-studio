@@ -1436,6 +1436,19 @@ export function MahitiMotionStudio() {
               widget={selectedWidget}
               slideDuration={selectedSlide.duration}
               onUpdate={(patch) => updateWidget(selectedWidget.id, patch)}
+              onPreviewTime={(widgetOffsetSec) => {
+                const sr = slideStarts.find((r) => r.id === selectedSlide.id);
+                const slideStart = sr ? sr.start : 0;
+                const target = Math.max(
+                  slideStart + selectedWidget.startTime,
+                  Math.min(
+                    slideStart + selectedWidget.endTime,
+                    slideStart + selectedWidget.startTime + widgetOffsetSec
+                  )
+                );
+                timeRef.current = target;
+                setCurrentTime(target);
+              }}
               onClose={() => setSelectedWidgetId(null)}
               onDuplicate={() => duplicateWidget(selectedWidget)}
               onDelete={() => deleteWidget(selectedWidget.id)}
