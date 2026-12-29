@@ -264,6 +264,8 @@ export function MahitiMotionStudio() {
   const [selectedAudio, setSelectedAudio] = useState<boolean>(false);
   const [audioClips, setAudioClips] = useState<AudioClipItem[]>([]);
   const audioClipsRef = useRef<AudioClipItem[]>([]);
+  const clipUrlsRef = useRef<Record<string, string>>({});
+  const activeAudioClipIdRef = useRef<string | null>(null);
   useEffect(() => {
     audioClipsRef.current = audioClips;
   }, [audioClips]);
@@ -692,10 +694,29 @@ export function MahitiMotionStudio() {
         ) {
           nextT = vEl.currentTime;
         }
-        // Respect trimmed audioClips[] windows: mute audio strictly outside active clips!
-        if (!isExportingRef.current && vEl && proj.voiceUrl && hasClips) {
-          const inClip = clips.some((c) => nextT >= c.start && nextT < c.end);
-          vEl.muted = audioSettingsRef.current.muted || !inClip;
+        // Respect trimmed audioClips[] windows & switch audio source to the active clip!
+        if (!isExportingRef.current && vEl && hasClips) {
+          const activeClip = clips.find((c) => nextT >= c.start && nextT < c.end);
+          if (activeClip) {
+            const clipUrl = clipUrlsRef.current[activeClip.id] || proj.voiceUrl;
+            if (clipUrl && activeAudioClipIdRef.current !== activeClip.id) {
+              activeAudioClipIdRef.current = activeClip.id;
+              if (vEl.getAttribute("src") !== clipUrl) {
+                vEl.src = clipUrl;
+                vEl.load();
+              }
+              const targetLocal = Math.max(0, nextT - activeClip.start);
+              try {
+                vEl.currentTime = targetLocal;
+              } catch {}
+              vEl.play().catch(() => {});
+            } else if (vEl.paused && clipUrl) {
+              vEl.play().catch(() => {});
+            }
+            vEl.muted = audioSettingsRef.current.muted;
+          } else {
+            vEl.muted = true;
+          }
         }
         if (nextT >= tot) {
           nextT = isExportingRef.current ? tot : 0;
@@ -1278,8 +1299,12 @@ export function MahitiMotionStudio() {
             const start = Number(cursor.toFixed(1));
             const dur = Math.max(0.5, Number(durations[i].toFixed(1)));
             const end = Number((start + dur).toFixed(1));
+            const cid = `aud-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`;
+            const blobUrl = URL.createObjectURL(f);
+            clipUrlsRef.current[cid] = blobUrl;
+            saveMediaBlob(cid, f).catch(() => {});
             added.push({
-              id: `aud-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`,
+              id: cid,
               name: f.name,
               start,
               end,
