@@ -152,16 +152,17 @@ export function drawSlideWidgets(
     let mDy = 0;
     let mScale = 1;
     let mRot = 0;
+    const mDelay = Math.max(0, w.motionDelay ?? 0);
+    const mDur = w.motionDuration && w.motionDuration > 0 ? w.motionDuration : Math.max(0.5, dur - mDelay);
+    const mSpd = Math.max(0.2, w.motionSpeed ?? 1.0);
+    const mAfterDelay = Math.max(0, elapsed - mDelay);
+    const mActive = mAfterDelay <= mDur ? mAfterDelay : mDur;
+    const mp = clamp01((mActive / mDur) * mSpd);
+    const mt = mActive * mSpd;
+    const zAmt = Math.max(0.05, Math.min(2.5, w.motionZoom ?? 0.25));
+
     if (w.type !== "imageLayer" && w.type !== "videoLayer") {
       const m = w.mediaMotion || "none";
-      const mDelay = Math.max(0, w.motionDelay ?? 0);
-      const mDur = w.motionDuration && w.motionDuration > 0 ? w.motionDuration : Math.max(0.5, dur - mDelay);
-      const mSpd = Math.max(0.2, w.motionSpeed ?? 1.0);
-      const mAfterDelay = Math.max(0, elapsed - mDelay);
-      const mActive = mAfterDelay <= mDur ? mAfterDelay : mDur;
-      const mp = clamp01((mActive / mDur) * mSpd);
-      const mt = mActive * mSpd;
-      const zAmt = Math.max(0.05, Math.min(2.5, w.motionZoom ?? 0.25));
       if (m === "float3d") {
         mDy = Math.sin(mt * 2.2) * unit * 0.032;
         mDx = Math.cos(mt * 1.4) * unit * 0.015;
@@ -179,25 +180,26 @@ export function drawSlideWidgets(
         mRot = Math.sin(mt * 1.5) * 0.04;
         mDy = Math.sin(mt * 2.0) * unit * 0.018;
       }
-      // Custom Move From -> To (screen-relative %) + Start/End Zoom
-      const hasMove = w.moveFromX || w.moveFromY || w.moveToX || w.moveToY;
-      const zFrom = w.zoomFrom ?? 1;
-      const zTo = w.zoomTo ?? 1;
-      const hasZoom = Math.abs(zFrom - 1) > 0.001 || Math.abs(zTo - 1) > 0.001;
-      if (hasMove || hasZoom) {
-        // Smooth ease-in-out
-        const ep = mp < 0.5 ? 2 * mp * mp : 1 - Math.pow(-2 * mp + 2, 2) / 2;
-        if (hasMove) {
-          const fx = (w.moveFromX ?? 0) * canvasW;
-          const fy = (w.moveFromY ?? 0) * canvasH;
-          const tx = (w.moveToX ?? 0) * canvasW;
-          const ty = (w.moveToY ?? 0) * canvasH;
-          mDx += fx + (tx - fx) * ep;
-          mDy += fy + (ty - fy) * ep;
-        }
-        if (hasZoom) {
-          mScale *= zFrom + (zTo - zFrom) * ep;
-        }
+    }
+
+    // Custom Move From -> To (screen-relative %) + Start/End Zoom for ALL layers
+    const hasMove = w.moveFromX || w.moveFromY || w.moveToX || w.moveToY;
+    const zFrom = w.zoomFrom ?? 1;
+    const zTo = w.zoomTo ?? 1;
+    const hasZoom = Math.abs(zFrom - 1) > 0.001 || Math.abs(zTo - 1) > 0.001;
+    if (hasMove || hasZoom) {
+      // Smooth ease-in-out
+      const ep = mp < 0.5 ? 2 * mp * mp : 1 - Math.pow(-2 * mp + 2, 2) / 2;
+      if (hasMove) {
+        const fx = (w.moveFromX ?? 0) * canvasW;
+        const fy = (w.moveFromY ?? 0) * canvasH;
+        const tx = (w.moveToX ?? 0) * canvasW;
+        const ty = (w.moveToY ?? 0) * canvasH;
+        mDx += fx + (tx - fx) * ep;
+        mDy += fy + (ty - fy) * ep;
+      }
+      if (hasZoom) {
+        mScale *= zFrom + (zTo - zFrom) * ep;
       }
     }
 
