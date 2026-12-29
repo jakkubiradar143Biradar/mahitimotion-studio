@@ -699,19 +699,32 @@ export function MahitiMotionStudio() {
           const activeClip = clips.find((c) => nextT >= c.start && nextT < c.end);
           if (activeClip) {
             const clipUrl = clipUrlsRef.current[activeClip.id] || proj.voiceUrl;
+            const targetLocal = Math.max(0, nextT - activeClip.start);
             if (clipUrl && activeAudioClipIdRef.current !== activeClip.id) {
               activeAudioClipIdRef.current = activeClip.id;
               if (vEl.getAttribute("src") !== clipUrl) {
                 vEl.src = clipUrl;
+                const onMeta = () => {
+                  try {
+                    vEl.currentTime = Math.max(0, timeRef.current - activeClip.start);
+                  } catch {}
+                  if (isPlayingRef.current) vEl.play().catch(() => {});
+                };
+                vEl.addEventListener("loadedmetadata", onMeta, { once: true });
                 vEl.load();
+              } else {
+                try {
+                  vEl.currentTime = targetLocal;
+                } catch {}
+                vEl.play().catch(() => {});
               }
-              const targetLocal = Math.max(0, nextT - activeClip.start);
-              try {
-                vEl.currentTime = targetLocal;
-              } catch {}
-              vEl.play().catch(() => {});
-            } else if (vEl.paused && clipUrl) {
-              vEl.play().catch(() => {});
+            } else if (clipUrl) {
+              if (vEl.readyState >= 1 && Math.abs(vEl.currentTime - targetLocal) > 0.65) {
+                try {
+                  vEl.currentTime = targetLocal;
+                } catch {}
+              }
+              if (vEl.paused) vEl.play().catch(() => {});
             }
             vEl.muted = audioSettingsRef.current.muted;
           } else {
