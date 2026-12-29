@@ -986,8 +986,8 @@ export default function WidgetInspector({
             <span className="text-[9px] font-bold text-gray-200">Widget Sound (SFX)</span>
             <div className="flex items-center gap-1">
               <button
-                onClick={() => playSFX(widget.sfx || "pop", 0.7)}
-                className="text-[9px] px-1.5 py-0.5 rounded bg-amber-400 text-black font-extrabold"
+                onClick={() => playSFX(widget.sfx || "whoosh", widget.sfxVolume ?? 0.75)}
+                className="text-[9px] px-1.5 py-0.5 rounded bg-amber-400 text-black font-extrabold hover:bg-amber-300"
               >
                 ▶ Test
               </button>
@@ -1004,13 +1004,14 @@ export default function WidgetInspector({
             </div>
           </div>
           <select
-            value={widget.sfx || "pop"}
+            value={widget.sfx || "whoosh"}
             onChange={(e) => {
               const sfx = e.target.value as SFXType;
-              onUpdate({ sfx });
-              if (sfx !== "none") playSFX(sfx, 0.7);
+              const nextEnabled = sfx !== "none";
+              onUpdate({ sfx, sfxEnabled: nextEnabled });
+              if (nextEnabled) playSFX(sfx, widget.sfxVolume ?? 0.75);
             }}
-            className="w-full rounded bg-black/50 border border-white/15 px-2 py-1 text-[10px]"
+            className="w-full rounded bg-black/50 border border-white/15 px-2 py-1.5 text-[10px] text-white"
           >
             {SFX_OPTIONS.map((opt) => (
               <option key={opt.id} value={opt.id}>
@@ -1018,6 +1019,23 @@ export default function WidgetInspector({
               </option>
             ))}
           </select>
+          <div>
+            <div className="flex justify-between text-[9px] text-gray-300">
+              <span>SFX Volume</span>
+              <span className="text-amber-300 font-bold">
+                {Math.round((widget.sfxVolume ?? 0.75) * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={widget.sfxVolume ?? 0.75}
+              onChange={(e) => onUpdate({ sfxVolume: parseFloat(e.target.value) })}
+              className="w-full accent-amber-400"
+            />
+          </div>
         </div>
       </div>
 

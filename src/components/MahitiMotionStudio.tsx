@@ -329,6 +329,8 @@ export function MahitiMotionStudio() {
   timeRef.current = currentTime;
   const isExportingRef = useRef(false);
   const lastSlideIdPlayedRef = useRef<string | null>(null);
+  const playedWidgetSfxRef = useRef<Set<string>>(new Set());
+  const lastSfxTickTimeRef = useRef<number>(0);
 
   const totalDuration = useMemo(
     () => project.slides.reduce((sum, s) => sum + Math.max(1, s.duration), 0),
@@ -726,19 +728,27 @@ export function MahitiMotionStudio() {
           setCurrentTime(nextT);
         }
 
-        // Auto-trigger built-in Motion SFX on slide transition!
+        // Auto-trigger enabled per-widget Sound (SFX) at exact startTime + animDelay!
         if (!isExportingRef.current) {
+          if (nextT < lastSfxTickTimeRef.current - 0.15) {
+            playedWidgetSfxRef.current.clear();
+          }
+          lastSfxTickTimeRef.current = nextT;
+
           let accS = 0;
           for (const sl of proj.slides) {
-            if (nextT < accS + sl.duration) {
-              if (lastSlideIdPlayedRef.current !== sl.id) {
-                lastSlideIdPlayedRef.current = sl.id;
-                if (sl.sfx && sl.sfx !== "none") {
-                  // Slide entry SFX muted by default to prevent "dup dup" cut sounds
-                  void playSFX;
+            if (sl.widgets && sl.widgets.length > 0) {
+              for (const w of sl.widgets) {
+                if (!w.sfxEnabled || !w.sfx || w.sfx === "none") continue;
+                const trig = accS + (w.startTime || 0) + (w.animDelay || 0);
+                if (nextT >= trig && nextT <= trig + 0.4 && !playedWidgetSfxRef.current.has(w.id)) {
+                  playedWidgetSfxRef.current.add(w.id);
+                  playSFX(w.sfx, w.sfxVolume ?? 0.75);
                 }
               }
-              break;
+            }
+            if (nextT < accS + sl.duration && lastSlideIdPlayedRef.current !== sl.id) {
+              lastSlideIdPlayedRef.current = sl.id;
             }
             accS += sl.duration;
           }
@@ -1106,22 +1116,26 @@ export function MahitiMotionStudio() {
       const videoStream = c.captureStream(30);
       const tracks: MediaStreamTrack[] = [...videoStream.getVideoTracks()];
 
-      // Mix ElevenLabs voiceover / BGM / ALL Slide SFX into exported WebM!
+      // Mix ElevenLabs voiceover / BGM / ALL enabled Widget SFX into exported video!
       let audioCtx: AudioContext | null = null;
       const mixNodes: AudioBufferSourceNode[] = [];
-      const hasSfx = project.slides.some((sl) => sl.sfx && sl.sfx !== "none");
-      if (project.voiceUrl || project.bgmUrl || hasSfx) {
+      const hasWidgetSfx = project.slides.some((sl) =>
+        (sl.widgets || []).some((w) => w.sfxEnabled && w.sfx && w.sfx !== "none")
+      );
+      if (project.voiceUrl || project.bgmUrl || hasWidgetSfx) {
         try {
           audioCtx = new AudioContext();
           const dest = audioCtx.createMediaStreamDestination();
 
-          // Schedule every slide's built-in SFX at its exact start time!
-          if (hasSfx) {
+          // Schedule every enabled widget's SFX at its exact start time + delay!
+          if (hasWidgetSfx) {
             let offsetSec = 0;
             for (const sl of project.slides) {
-              if (sl.sfx && sl.sfx !== "none") {
-                // Slide entry SFX muted during export to keep audio clean
-                void offsetSec;
+              for (const w of sl.widgets || []) {
+                if (w.sfxEnabled && w.sfx && w.sfx !== "none") {
+                  const trigOffset = Math.max(0, offsetSec + (w.startTime || 0) + (w.animDelay || 0));
+                  playSFX(w.sfx, w.sfxVolume ?? 0.75, audioCtx, dest, trigOffset);
+                }
               }
               offsetSec += sl.duration;
             }

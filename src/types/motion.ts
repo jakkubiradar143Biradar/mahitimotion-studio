@@ -765,6 +765,7 @@ export interface SlideWidget {
   animDelay?: number; // seconds delay before reacting/animating in
   sfx?: SFXType;
   sfxEnabled?: boolean;
+  sfxVolume?: number; // 0..1 per-widget SFX volume
   opacity?: number; // 0.2..1
   fontSize?: number; // multiplier 0.6..2
   rotation?: number; // degrees -180..180
