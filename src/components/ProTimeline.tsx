@@ -300,7 +300,7 @@ export default function ProTimeline({
           </button>
 
           <button
-            onClick={() => setExtraLanes((n) => n + 1)}
+            onClick={() => setExtraLanes((n) => Math.max(n, lanes.length) + 1)}
             title="Open a new empty layer track (L1, L2, L3, L4...)"
             className="px-2 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/45 text-indigo-200 text-[10px] font-extrabold flex items-center gap-1 transition"
           >
@@ -744,7 +744,7 @@ export default function ProTimeline({
                   })}
                 </div>
               ))}
-              {Array.from({ length: extraLanes }).map((_, idx) => {
+              {Array.from({ length: Math.max(0, extraLanes - lanes.length) }).map((_, idx) => {
                 const rowNum = lanes.length + idx + 1;
                 return (
                   <div
