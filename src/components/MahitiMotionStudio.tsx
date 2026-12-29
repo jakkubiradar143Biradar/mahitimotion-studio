@@ -305,16 +305,9 @@ export function MahitiMotionStudio() {
     const w = tpl.create(x, y, selectedSlide.duration);
     w.startTime = startT;
     w.endTime = Math.max(startT + 1, endT);
-    const existing = selectedSlide.widgets || [];
-    if (existing.length > 0) {
-      const maxLane = existing.reduce(
-        (m, item) => (typeof item.laneIndex === "number" && item.laneIndex > m ? item.laneIndex : m),
-        0
-      );
-      w.laneIndex = maxLane + 1;
-    } else {
-      w.laneIndex = 0;
-    }
+    // Smart auto-packing: leave laneIndex undefined so L1 ALWAYS fills first!
+    // Only move down to L2/L3 when a widget actually overlaps in time or is dragged there.
+    delete w.laneIndex;
     setProject((p) => ({
       ...p,
       slides: p.slides.map((s) =>
