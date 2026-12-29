@@ -131,9 +131,10 @@ export function drawDocWidget3d(
       ctx.stroke();
     }
 
-    const pad = rect.w * 0.06;
+    const pad = rect.w * 0.08;
+    const markerPad = Math.max(8, 12 * s);
     ctx.fillStyle = markerCol;
-    rr(ctx, pad, rect.h * 0.09, Math.max(6, rect.w * 0.015), rect.h * 0.09, 3 * s);
+    rr(ctx, pad - markerPad * 0.4, rect.h * 0.09, Math.max(6, rect.w * 0.015), rect.h * 0.09, 3 * s);
     ctx.fill();
 
     ctx.fillStyle = isDark ? "#94A3B8" : "#475569";
@@ -141,30 +142,32 @@ export function drawDocWidget3d(
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     const headerLabel = (w.title || w.subtitle || "KEY FACT").trim();
-    ctx.fillText(headerLabel, pad + rect.w * 0.035, rect.h * 0.135, rect.w - pad * 2 - rect.w * 0.035);
+    ctx.fillText(headerLabel, pad + rect.w * 0.03, rect.h * 0.135, rect.w - pad * 2 - rect.w * 0.03);
 
     const lines = (w.points && w.points.length > 0 ? w.points : [w.title || "ಮಹತ್ವದ ದಾಖಲೆ ಬಹಿರಂಗ"]).slice(0, 4);
-    const startY = rect.h * 0.34;
-    const gap = (rect.h * 0.56) / Math.max(1, lines.length);
+    const startY = rect.h * 0.36;
+    const gap = (rect.h * 0.54) / Math.max(1, lines.length);
 
     for (let i = 0; i < lines.length; i++) {
       const ly = startY + i * gap;
       const lp = clamp01((elapsed - i * 0.35) / Math.max(0.4, (dur * 0.55) / lines.length));
       const le = easeOut(lp);
-      ctx.font = `900 ${Math.max(12, Math.min(rect.h * 0.13, gap * 0.52) * fs)}px ${font}`;
-      const tw = Math.min(rect.w - pad * 2, ctx.measureText(lines[i]).width + 18 * s);
+      ctx.font = `900 ${Math.max(12, Math.min(rect.h * 0.125, gap * 0.48) * fs)}px ${font}`;
+      const maxTextW = rect.w - pad * 2;
+      const measuredW = Math.min(maxTextW, ctx.measureText(lines[i]).width);
+      const boxW = measuredW + markerPad * 2;
 
       if (style === "s2") {
         // Animated red underline brush
         ctx.fillStyle = markerCol;
-        rr(ctx, pad, ly + gap * 0.2, tw * le, Math.max(4, gap * 0.11), 3 * s);
+        rr(ctx, pad - markerPad * 0.3, ly + gap * 0.22, boxW * le, Math.max(4, gap * 0.11), 3 * s);
         ctx.fill();
       } else {
         // Animated marker sweep behind text
         ctx.save();
         ctx.globalAlpha = isDark ? 0.32 : 0.72;
         ctx.fillStyle = markerCol;
-        rr(ctx, pad - 6 * s, ly - gap * 0.28, tw * le, gap * 0.56, 6 * s);
+        rr(ctx, pad - markerPad, ly - gap * 0.28, boxW * le, gap * 0.56, 6 * s);
         ctx.fill();
         ctx.restore();
       }
@@ -172,7 +175,7 @@ export function drawDocWidget3d(
       ctx.fillStyle = textCol;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillText(lines[i], pad, ly, rect.w - pad * 2);
+      ctx.fillText(lines[i], pad, ly, maxTextW);
     }
     return true;
   }
@@ -494,16 +497,30 @@ export function drawDocWidget3d(
       ctx.stroke();
     }
 
+    // Top title banner so custom Evidence Board title is always visible
+    if ((w.title || "").trim()) {
+      ctx.save();
+      ctx.fillStyle = isBlue ? "rgba(56,189,248,0.22)" : "rgba(0,0,0,0.48)";
+      rr(ctx, rect.w * 0.16, rect.h * 0.04, rect.w * 0.68, rect.h * 0.13, 8 * s);
+      ctx.fill();
+      ctx.fillStyle = isBlue ? "#BAE6FD" : "#FDE047";
+      ctx.font = `900 ${Math.max(11, rect.h * 0.068 * fs)}px ${font}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(w.title.trim(), rect.w / 2, rect.h * 0.105, rect.w * 0.62);
+      ctx.restore();
+    }
+
     const cards = (
       w.points && w.points.length >= 2
         ? w.points
         : ["ಸಾಕ್ಷಿ 1", "ಸಾಕ್ಷಿ 2", "ಮುಖ್ಯ ಲಿಂಕ್", "ಅಂತಿಮ ಸತ್ಯ"]
     ).slice(0, 4);
     const pos = [
-      { x: rect.w * 0.24, y: rect.h * 0.3 },
-      { x: rect.w * 0.76, y: rect.h * 0.28 },
-      { x: rect.w * 0.3, y: rect.h * 0.74 },
-      { x: rect.w * 0.74, y: rect.h * 0.72 },
+      { x: rect.w * 0.24, y: rect.h * 0.36 },
+      { x: rect.w * 0.76, y: rect.h * 0.34 },
+      { x: rect.w * 0.3, y: rect.h * 0.76 },
+      { x: rect.w * 0.74, y: rect.h * 0.74 },
     ];
 
     // Red / Cyan connecting strings
@@ -963,13 +980,13 @@ export function drawDocWidget3d(
       ctx.fillStyle = scanGrad;
       ctx.fillRect(-innerR, scanY - innerR * 0.14, innerR * 2, innerR * 0.16);
     } else if (isRed) {
-      // Pulsing focus ring inside lens
-      const pulse = 0.62 + 0.1 * Math.sin(elapsed * 4.5);
-      ctx.strokeStyle = "rgba(239,68,68,0.68)";
-      ctx.lineWidth = Math.max(2, 3.2 * s);
-      ctx.setLineDash([innerR * 0.22, innerR * 0.14]);
+      // Subtle rim-hugging pulsing focus ring (keeps magnified center unobstructed)
+      const pulse = 0.85 + 0.04 * Math.sin(elapsed * 4.5);
+      ctx.strokeStyle = "rgba(239,68,68,0.46)";
+      ctx.lineWidth = Math.max(1.5, 2.4 * s);
+      ctx.setLineDash([innerR * 0.18, innerR * 0.12]);
       ctx.beginPath();
-      ctx.arc(0, 0, innerR * pulse, elapsed * 0.6, elapsed * 0.6 + Math.PI * 2);
+      ctx.arc(0, 0, innerR * pulse, elapsed * 0.5, elapsed * 0.5 + Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
     }
