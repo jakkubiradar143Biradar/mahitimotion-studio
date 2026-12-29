@@ -34,6 +34,8 @@ export default function WidgetsPanel({
 }: WidgetsPanelProps) {
   const [widgetsOpen, setWidgetsOpen] = useState(false);
   const [widgets3dOpen, setWidgets3dOpen] = useState(false);
+  const [dragLayerId, setDragLayerId] = useState<string | null>(null);
+  const [dropLayerId, setDropLayerId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const q = searchQuery.trim().toLowerCase();
   const filteredWidgets = q
@@ -456,17 +458,29 @@ export default function WidgetsPanel({
                   key={w.id}
                   draggable={!!onReorderWidget}
                   onDragStart={(e) => {
+                    setDragLayerId(w.id);
                     e.dataTransfer.setData("application/mahiti-layer-reorder", w.id);
                     e.dataTransfer.effectAllowed = "move";
+                  }}
+                  onDragEnd={() => {
+                    setDragLayerId(null);
+                    setDropLayerId(null);
                   }}
                   onDragOver={(e) => {
                     if (e.dataTransfer.types.includes("application/mahiti-layer-reorder")) {
                       e.preventDefault();
                       e.dataTransfer.dropEffect = "move";
+                      if (dropLayerId !== w.id) setDropLayerId(w.id);
                     }
                   }}
+                  onDragLeave={() => {
+                    if (dropLayerId === w.id) setDropLayerId(null);
+                  }}
                   onDrop={(e) => {
-                    const fromId = e.dataTransfer.getData("application/mahiti-layer-reorder");
+                    const fromId =
+                      e.dataTransfer.getData("application/mahiti-layer-reorder") || dragLayerId;
+                    setDragLayerId(null);
+                    setDropLayerId(null);
                     if (fromId && fromId !== w.id && onReorderWidget) {
                       e.preventDefault();
                       e.stopPropagation();
@@ -474,9 +488,13 @@ export default function WidgetsPanel({
                     }
                   }}
                   onClick={() => onSelectWidget(w.id)}
-                  title="Drag up/down to reorder layer stack"
+                  title="Drag up/down anywhere to reorder layer stack"
                   className={`p-2 rounded-xl border flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing transition ${
-                    selected
+                    dropLayerId === w.id && dragLayerId !== w.id
+                      ? "bg-amber-400/20 border-amber-400 ring-2 ring-amber-400/60 scale-[1.02]"
+                      : dragLayerId === w.id
+                      ? "opacity-45 bg-black/30 border-white/20"
+                      : selected
                       ? "bg-[#F26513]/20 border-[#F26513]"
                       : "bg-black/30 border-white/10 hover:border-white/25"
                   }`}
