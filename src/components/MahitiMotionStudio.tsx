@@ -73,6 +73,13 @@ import {
   WidgetType,
 } from "@/types/motion";
 import { buildJobTemplateProject } from "@/lib/jobTemplateGenerator";
+import {
+  clearStudioDb,
+  getMediaBlob,
+  getStudioState,
+  saveMediaBlob,
+  saveStudioState,
+} from "@/lib/mediaDb";
 import WidgetsPanel from "@/components/WidgetsPanel";
 import WidgetInspector from "@/components/WidgetInspector";
 import BackgroundSidebar from "@/components/BackgroundSidebar";
@@ -452,26 +459,105 @@ export function MahitiMotionStudio() {
     });
   }, [project.slides]);
 
-  // Load saved project + drafts on mount
+  // Load saved project + drafts + IndexedDB media blobs on mount (survives refresh & restart!)
+  const dbRestoredRef = useRef(false);
   useEffect(() => {
     setDrafts(loadSavedDrafts());
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as MotionProject;
-        if (parsed && Array.isArray(parsed.slides) && parsed.slides.length > 0) {
-          setProject(parsed);
-          setSelectedSlideId(parsed.slides[0].id);
+    (async () => {
+      try {
+        const savedProj = await getStudioState<MotionProject>("active_project");
+        const savedClips = await getStudioState<AudioClipItem[]>("active_audio_clips");
+        if (savedProj && Array.isArray(savedProj.slides) && savedProj.slides.length > 0) {
+          let voiceUrl = savedProj.voiceUrl || null;
+          if (!voiceUrl || voiceUrl.startsWith("blob:")) {
+            const vb = await getMediaBlob("voice-main");
+            voiceUrl = vb ? URL.createObjectURL(vb) : null;
+          }
+          const restoredSlides = await Promise.all(
+            savedProj.slides.map(async (sl) => {
+              let bgUrl = sl.mediaUrl || null;
+              if (sl.mediaType === "image" || sl.mediaType === "video") {
+                if (!bgUrl || bgUrl.startsWith("blob:")) {
+                  const bb = await getMediaBlob(`bg-${sl.id}`);
+                  bgUrl = bb ? URL.createObjectURL(bb) : null;
+                }
+              }
+              const restoredWidgets = await Promise.all(
+                (sl.widgets || []).map(async (w) => {
+                  if (w.type === "imageLayer" || w.type === "videoLayer") {
+                    const wb = await getMediaBlob(w.id);
+                    if (wb) return { ...w, mediaUrl: URL.createObjectURL(wb) };
+                  }
+                  return w;
+                })
+              );
+              return {
+                ...sl,
+                mediaUrl: bgUrl,
+                mediaType: bgUrl ? sl.mediaType : ("none" as const),
+                widgets: restoredWidgets,
+              };
+            })
+          );
+          setProject({ ...savedProj, voiceUrl, slides: restoredSlides });
+          setSelectedSlideId(restoredSlides[0].id);
+          if (Array.isArray(savedClips) && savedClips.length > 0) {
+            setAudioClips(savedClips);
+          }
+          dbRestoredRef.current = true;
+          return;
         }
+      } catch {
+        // Fallback to localStorage below
       }
-    } catch {
-      // ignore corrupted local storage
-    }
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as MotionProject;
+          if (parsed && Array.isArray(parsed.slides) && parsed.slides.length > 0) {
+            setProject(parsed);
+            setSelectedSlideId(parsed.slides[0].id);
+          }
+        }
+      } catch {
+        // ignore corrupted local storage
+      }
+      dbRestoredRef.current = true;
+    })();
   }, []);
 
-  // Auto-save quietly
+  // Auto-save quietly to BOTH IndexedDB (500MB+ with real media blobs!) and localStorage fallback
   useEffect(() => {
+    if (!dbRestoredRef.current) return;
     const t = window.setTimeout(() => {
+      // Save full project & audioClips to IndexedDB
+      saveStudioState("active_project", project).catch(() => {});
+      saveStudioState("active_audio_clips", audioClips).catch(() => {});
+
+      // Persist any active blob: BG photos/videos so they survive refresh
+      for (const sl of project.slides) {
+        if (sl.mediaUrl?.startsWith("blob:")) {
+          fetch(sl.mediaUrl)
+            .then((r) => r.blob())
+            .then((b) => saveMediaBlob(`bg-${sl.id}`, b))
+            .catch(() => {});
+        }
+        for (const w of sl.widgets || []) {
+          if ((w.type === "imageLayer" || w.type === "videoLayer") && w.mediaUrl?.startsWith("blob:")) {
+            fetch(w.mediaUrl)
+              .then((r) => r.blob())
+              .then((b) => saveMediaBlob(w.id, b))
+              .catch(() => {});
+          }
+        }
+      }
+      if (project.voiceUrl?.startsWith("blob:")) {
+        fetch(project.voiceUrl)
+          .then((r) => r.blob())
+          .then((b) => saveMediaBlob("voice-main", b))
+          .catch(() => {});
+      }
+
       try {
         const clean: MotionProject = {
           ...project,
@@ -487,9 +573,9 @@ export function MahitiMotionStudio() {
       } catch {
         // ignore storage quota errors
       }
-    }, 900);
+    }, 800);
     return () => window.clearTimeout(t);
-  }, [project]);
+  }, [project, audioClips]);
 
   const handleSave = () => {
     try {
@@ -913,6 +999,10 @@ export function MahitiMotionStudio() {
       slides: [freshSlide],
       updatedAt: Date.now(),
     };
+    clearStudioDb().catch(() => {});
+    setAudioClips([]);
+    setSelectedAudioClipId(null);
+    setSelectedAudio(false);
     setProject(fresh);
     setSelectedSlideId(freshSlide.id);
     setVoiceDuration(0);
@@ -1127,6 +1217,8 @@ export function MahitiMotionStudio() {
             setSelectedAudioClipId(added[0].id);
             setSelectedAudio(true);
             setSelectedWidgetId(null);
+            // Persist audio file directly to private local IndexedDB
+            saveMediaBlob("voice-main", files[0]).catch(() => {});
           }
           e.currentTarget.value = "";
         }}
@@ -1158,6 +1250,8 @@ export function MahitiMotionStudio() {
               anim: "pop",
               mediaUrl: url,
             };
+            // Persist uploaded photo/video layer directly to private local IndexedDB
+            saveMediaBlob(layerWidget.id, f).catch(() => {});
             setProject((p) => ({
               ...p,
               slides: p.slides.map((s) =>
