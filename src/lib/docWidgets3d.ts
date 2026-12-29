@@ -9,6 +9,7 @@ export const DOC_WIDGET_TYPES = new Set([
   "flow3d",
   "chapter3d",
   "pointer3d",
+  "magnifier3d",
 ]);
 
 export const DOC_WIDGET_STYLES: Record<string, { id: string; label: string }[]> = {
@@ -51,6 +52,11 @@ export const DOC_WIDGET_STYLES: Record<string, { id: string; label: string }[]> 
     { id: "s1", label: "Red Circle" },
     { id: "s2", label: "Arrow Draw" },
     { id: "s3", label: "Glow Ring" },
+  ],
+  magnifier3d: [
+    { id: "s1", label: "Gold Brass" },
+    { id: "s2", label: "Chrome Tech" },
+    { id: "s3", label: "Red Clue" },
   ],
 };
 
@@ -736,6 +742,237 @@ export function drawDocWidget3d(
       ctx.stroke();
       ctx.restore();
     }
+    return true;
+  }
+
+  // 9. 3D MAGNIFYING GLASS (ಭೂತಕನ್ನಡಿ)
+  if (w.type === "magnifier3d") {
+    const minDim = Math.min(rect.w, rect.h);
+    const lensR = minDim * 0.34;
+    const cx = rect.w * 0.46;
+    const cy = rect.h * 0.39;
+
+    // Gentle alive inspecting tilt/bob
+    const bobX = Math.sin(elapsed * 1.9) * (minDim * 0.012);
+    const bobY = Math.cos(elapsed * 1.5) * (minDim * 0.012);
+    const wobble = Math.sin(elapsed * 1.3) * 0.025;
+    const scaleIn = 0.72 + 0.28 * ep;
+
+    // Style palettes
+    const isChrome = style === "s2";
+    const isRed = style === "s3";
+    const rimA = isChrome ? "#F8FAFC" : isRed ? accent || "#EF4444" : "#FEF08A";
+    const rimB = isChrome ? "#94A3B8" : isRed ? "#991B1B" : accent || "#D97706";
+    const rimC = isChrome ? "#334155" : isRed ? "#450A0A" : "#78350F";
+    const handleA = isChrome ? "#475569" : isRed ? "#27272A" : "#78350F";
+    const handleB = isChrome ? "#0F172A" : isRed ? "#09090B" : "#3B1B0B";
+    const glassTint = isChrome
+      ? "rgba(56,189,248,0.16)"
+      : isRed
+      ? "rgba(239,68,68,0.12)"
+      : "rgba(186,230,253,0.15)";
+    const glintCol = isChrome ? "rgba(125,211,252,0.55)" : "rgba(255,255,255,0.55)";
+
+    ctx.save();
+    ctx.translate(cx + bobX, cy + bobY);
+    ctx.rotate(wobble);
+    ctx.scale(scaleIn, scaleIn);
+
+    // Optional soft dark backdrop card when "No BG" is turned off
+    if (showBg) {
+      const cardW = lensR * 2.9;
+      const cardH = lensR * 2.9;
+      const bgGrad = ctx.createRadialGradient(0, 0, lensR * 0.2, 0, 0, lensR * 1.55);
+      bgGrad.addColorStop(0, "rgba(15,23,42,0.55)");
+      bgGrad.addColorStop(1, "rgba(2,6,23,0.92)");
+      ctx.save();
+      ctx.fillStyle = bgGrad;
+      ctx.strokeStyle = isChrome ? "rgba(148,163,184,0.4)" : isRed ? "rgba(239,68,68,0.45)" : "rgba(250,204,21,0.4)";
+      ctx.lineWidth = Math.max(2, 3 * s);
+      rr(ctx, -cardW / 2, -cardH / 2 + lensR * 0.16, cardW, cardH, 24 * s);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Handle angle (bottom-right ~42 degrees)
+    const hAngle = Math.PI * 0.245;
+    const hStart = lensR * 0.99;
+    const hLen = lensR * 1.38;
+    const ferruleLen = lensR * 0.24;
+    const hWidth = lensR * 0.24;
+
+    // 1) Cast drop shadow under handle & rim
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.55)";
+    ctx.shadowBlur = Math.max(14, 24 * s);
+    ctx.shadowOffsetX = Math.max(6, 10 * s);
+    ctx.shadowOffsetY = Math.max(10, 16 * s);
+
+    // Draw Handle (rotated along hAngle)
+    ctx.save();
+    ctx.rotate(hAngle);
+
+    // Metallic ferrule connector
+    const fGrad = ctx.createLinearGradient(0, -hWidth * 0.55, 0, hWidth * 0.55);
+    fGrad.addColorStop(0, rimA);
+    fGrad.addColorStop(0.5, rimB);
+    fGrad.addColorStop(1, rimC);
+    ctx.fillStyle = fGrad;
+    rr(ctx, hStart - lensR * 0.04, -hWidth * 0.42, ferruleLen, hWidth * 0.84, hWidth * 0.18);
+    ctx.fill();
+
+    // Main ergonomic grip handle
+    const gGrad = ctx.createLinearGradient(0, -hWidth * 0.65, 0, hWidth * 0.65);
+    gGrad.addColorStop(0, isChrome ? "#94A3B8" : isRed ? "#52525B" : "#B45309");
+    gGrad.addColorStop(0.28, handleA);
+    gGrad.addColorStop(0.85, handleB);
+    gGrad.addColorStop(1, "#000000");
+    ctx.fillStyle = gGrad;
+    rr(ctx, hStart + ferruleLen * 0.72, -hWidth * 0.55, hLen - ferruleLen * 0.5, hWidth * 1.1, hWidth * 0.5);
+    ctx.fill();
+
+    // Metallic grip ring
+    ctx.fillStyle = fGrad;
+    rr(ctx, hStart + ferruleLen * 0.72, -hWidth * 0.56, lensR * 0.08, hWidth * 1.12, hWidth * 0.15);
+    ctx.fill();
+
+    // End cap
+    ctx.beginPath();
+    ctx.arc(hStart + hLen + ferruleLen * 0.16, 0, hWidth * 0.56, -Math.PI / 2, Math.PI / 2);
+    ctx.fillStyle = fGrad;
+    ctx.fill();
+    ctx.restore();
+
+    // 2) Outer 3D Beveled Metallic Rim
+    const rimThick = Math.max(8, lensR * 0.165);
+    const outerR = lensR + rimThick * 0.5;
+
+    const rimGrad = ctx.createLinearGradient(-outerR, -outerR, outerR, outerR);
+    rimGrad.addColorStop(0, rimA);
+    rimGrad.addColorStop(0.32, rimB);
+    rimGrad.addColorStop(0.6, rimC);
+    rimGrad.addColorStop(0.85, rimB);
+    rimGrad.addColorStop(1, rimA);
+
+    ctx.beginPath();
+    ctx.arc(0, 0, lensR, 0, Math.PI * 2);
+    ctx.strokeStyle = rimGrad;
+    ctx.lineWidth = rimThick;
+    ctx.stroke();
+    ctx.restore(); // end drop shadow
+
+    // Subtle crisp inner & outer rim highlights for true 3D thickness
+    ctx.beginPath();
+    ctx.arc(0, 0, lensR + rimThick * 0.44, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    ctx.lineWidth = Math.max(1.5, 2.2 * s);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, lensR - rimThick * 0.46, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(0,0,0,0.45)";
+    ctx.lineWidth = Math.max(1.5, 2.2 * s);
+    ctx.stroke();
+
+    // 3) Convex Glass Lens Interior (clipped to inner circle)
+    const innerR = Math.max(10, lensR - rimThick * 0.5);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, innerR, 0, Math.PI * 2);
+    ctx.clip();
+
+    // Base convex glass gradient
+    const glassGrad = ctx.createRadialGradient(
+      -innerR * 0.32,
+      -innerR * 0.32,
+      innerR * 0.08,
+      0,
+      0,
+      innerR * 1.05
+    );
+    glassGrad.addColorStop(0, "rgba(255,255,255,0.28)");
+    glassGrad.addColorStop(0.55, glassTint);
+    glassGrad.addColorStop(0.88, isChrome ? "rgba(14,165,233,0.22)" : isRed ? "rgba(220,38,38,0.22)" : "rgba(30,64,175,0.16)");
+    glassGrad.addColorStop(1, "rgba(0,0,0,0.34)");
+    ctx.fillStyle = glassGrad;
+    ctx.fillRect(-innerR, -innerR, innerR * 2, innerR * 2);
+
+    // Style-specific lens details
+    if (isChrome) {
+      // HUD crosshair reticle & animated scan line
+      ctx.strokeStyle = "rgba(56,189,248,0.5)";
+      ctx.lineWidth = Math.max(1.5, 2 * s);
+      ctx.beginPath();
+      ctx.arc(0, 0, innerR * 0.72, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * innerR * 0.58, Math.sin(a) * innerR * 0.58);
+        ctx.lineTo(Math.cos(a) * innerR * 0.86, Math.sin(a) * innerR * 0.86);
+        ctx.stroke();
+      }
+      const scanY = -innerR + ((elapsed * 0.55) % 1) * innerR * 2;
+      const scanGrad = ctx.createLinearGradient(0, scanY - innerR * 0.14, 0, scanY + 2);
+      scanGrad.addColorStop(0, "rgba(56,189,248,0)");
+      scanGrad.addColorStop(1, "rgba(56,189,248,0.55)");
+      ctx.fillStyle = scanGrad;
+      ctx.fillRect(-innerR, scanY - innerR * 0.14, innerR * 2, innerR * 0.16);
+    } else if (isRed) {
+      // Pulsing focus ring inside lens
+      const pulse = 0.62 + 0.1 * Math.sin(elapsed * 4.5);
+      ctx.strokeStyle = "rgba(239,68,68,0.68)";
+      ctx.lineWidth = Math.max(2, 3.2 * s);
+      ctx.setLineDash([innerR * 0.22, innerR * 0.14]);
+      ctx.beginPath();
+      ctx.arc(0, 0, innerR * pulse, elapsed * 0.6, elapsed * 0.6 + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Optional custom text inside lens (when user enters Title / Subtitle)
+    const hasTitle = (w.title || "").trim().length > 0;
+    const hasSub = (w.subtitle || "").trim().length > 0;
+    if (hasTitle || hasSub) {
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = "rgba(0,0,0,0.85)";
+      ctx.shadowBlur = 8 * s;
+      if (hasSub) {
+        ctx.fillStyle = isChrome ? "#7DD3FC" : isRed ? "#FCA5A5" : "#FDE047";
+        ctx.font = `900 ${Math.max(10, innerR * 0.22 * fs)}px ${font}`;
+        ctx.fillText(w.subtitle!.trim().toUpperCase(), 0, hasTitle ? -innerR * 0.2 : 0, innerR * 1.55);
+      }
+      if (hasTitle) {
+        ctx.fillStyle = fg || "#FFFFFF";
+        ctx.font = `900 ${Math.max(14, innerR * 0.34 * fs)}px ${font}`;
+        ctx.fillText(w.title!.trim(), 0, hasSub ? innerR * 0.16 : 0, innerR * 1.65);
+      }
+      ctx.shadowBlur = 0;
+    }
+
+    // Static curved dome crescent specular highlight (top-left)
+    ctx.beginPath();
+    ctx.ellipse(-innerR * 0.38, -innerR * 0.38, innerR * 0.34, innerR * 0.14, -Math.PI / 4, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,0.42)";
+    ctx.fill();
+
+    // Animated diagonal light reflection sweep
+    const sweepPos = ((elapsed * 0.38) % 1.8) - 0.4;
+    const sx = -innerR * 1.8 + sweepPos * innerR * 3.6;
+    ctx.save();
+    ctx.rotate(-Math.PI / 4);
+    const sheen = ctx.createLinearGradient(sx, -innerR, sx + innerR * 0.38, innerR);
+    sheen.addColorStop(0, "rgba(255,255,255,0)");
+    sheen.addColorStop(0.5, glintCol);
+    sheen.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = sheen;
+    ctx.fillRect(sx, -innerR * 1.6, innerR * 0.42, innerR * 3.2);
+    ctx.restore();
+
+    ctx.restore(); // end lens clip
+    ctx.restore(); // end widget transform
     return true;
   }
 

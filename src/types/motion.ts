@@ -734,6 +734,7 @@ export type WidgetType =
   | "flow3d"
   | "chapter3d"
   | "pointer3d"
+  | "magnifier3d"
   | "imageLayer"
   | "videoLayer"
   | "htmlLayer";
@@ -1984,6 +1985,35 @@ export const WIDGET_3D_TEMPLATES: WidgetTemplate[] = [
       noBg: true,
       anim: "none",
       animSpeed: 0.4,
+      badgeText: "s1",
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "magnifier3d",
+    label: "3D Magnifier",
+    desc: "Bhoota kannadi lens",
+    emoji: "🔎",
+    color: "#F59E0B",
+    defaultW: 0.36,
+    defaultH: 0.46,
+    create: (x = 0.5, y = 0.5, slideDur = 6) => ({
+      id: makeWidgetId(),
+      type: "magnifier3d",
+      title: "",
+      subtitle: "",
+      x,
+      y,
+      width: 0.36,
+      height: 0.46,
+      startTime: 0,
+      endTime: slideDur,
+      accentColor: "#F59E0B",
+      bgColor: "transparent",
+      textColor: "#FFFFFF",
+      noBg: true,
+      anim: "zoomIn",
+      animSpeed: 0.45,
       badgeText: "s1",
       fontSize: 1,
     }),
