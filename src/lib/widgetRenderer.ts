@@ -2272,15 +2272,12 @@ export function drawSlideWidgets(
       const halfW = (rect.w - pad * 2) / 2;
 
       ctx.save();
-      // Center the closed book in the middle; slide smoothly into full 2-page spread as it opens!
-      ctx.translate(-halfW * 0.5 * (1 - openEase), 0);
-      if (openP < 1) {
-        // Clip left side completely while closed so no blank left page peeks out
-        const clipLeft = spineX * (1 - openEase) - 10 * s;
-        ctx.beginPath();
-        ctx.rect(clipLeft, -40 * s, rect.w - clipLeft + 40 * s, rect.h + 80 * s);
-        ctx.clip();
-      }
+      // Subtle smooth settle when appearing (no razor-cut clipping or squished cover!)
+      const settle = clamp01(openP);
+      const settleEase = 1 - Math.pow(1 - settle, 3);
+      ctx.translate(rect.w / 2, rect.h / 2);
+      ctx.scale(0.92 + 0.08 * settleEase, 0.92 + 0.08 * settleEase);
+      ctx.translate(-rect.w / 2, -rect.h / 2);
 
       // Hardcover shadow & rich leather base
       ctx.save();
@@ -2450,7 +2447,7 @@ export function drawSlideWidgets(
       ctx.restore();
 
       // Animated 3D Executive Pen following the exact writing cursor!
-      if (showPen && openP > 0.88 && writeP > 0 && flipP < 0.05) {
+      if (showPen && writeP > 0 && flipP < 0.05) {
         const wobbleX = penActive ? Math.cos(elapsed * 32) * 1.4 * s : 0;
         const wobbleY = penActive ? Math.sin(elapsed * 28) * 2.2 * s : Math.sin(elapsed * 3) * 1.2 * s;
         const px = penX + 2 * s + wobbleX;
@@ -2521,52 +2518,6 @@ export function drawSlideWidgets(
         ctx.fillStyle = "#E2E8F0";
         roundRect(ctx, penThick * 1.6 + penLen * 0.68, -penThick / 2, penLen * 0.16, penThick, penThick * 0.3);
         ctx.fill();
-        ctx.restore();
-      }
-
-      // 3D Closed-to-Open Front Leather Cover Swing!
-      if (openP < 1) {
-        const angle = openEase * Math.PI; // 0 (closed on right) -> PI (fully open to left)
-        const cosA = Math.cos(angle);
-        const turnW = halfW * Math.abs(cosA);
-        const onRight = cosA >= 0;
-
-        ctx.save();
-        // Cover shadow over pages while opening
-        ctx.fillStyle = `rgba(0,0,0,${0.32 * Math.sin(angle)})`;
-        ctx.fillRect(
-          onRight ? spineX : spineX - turnW - 14 * s,
-          0,
-          turnW + 14 * s,
-          rect.h
-        );
-
-        const cGrad = ctx.createLinearGradient(
-          onRight ? spineX : spineX - turnW,
-          0,
-          onRight ? spineX + turnW : spineX,
-          0
-        );
-        cGrad.addColorStop(0, onRight ? "#0F172A" : coverColor);
-        cGrad.addColorStop(1, onRight ? coverColor : "#0F172A");
-        ctx.fillStyle = cGrad;
-        roundRect(ctx, onRight ? spineX : spineX - turnW, 0, turnW, rect.h, coverR * 0.6);
-        ctx.fill();
-
-        // Gold foil title on outer front cover while closed
-        if (onRight && cosA > 0.25) {
-          ctx.save();
-          ctx.globalAlpha = clamp01((cosA - 0.25) / 0.55);
-          ctx.strokeStyle = "rgba(250, 204, 21, 0.55)";
-          ctx.lineWidth = Math.max(1, 2 * s);
-          ctx.strokeRect(spineX + turnW * 0.14, rect.h * 0.16, turnW * 0.72, rect.h * 0.68);
-          ctx.fillStyle = "#FACC15";
-          ctx.font = `900 ${Math.max(12, rect.h * 0.08 * fs)}px ${font}`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(w.title || "NOTEBOOK", spineX + turnW * 0.5, rect.h * 0.48, turnW * 0.64);
-          ctx.restore();
-        }
         ctx.restore();
       }
 
