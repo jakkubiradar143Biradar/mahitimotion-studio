@@ -415,6 +415,53 @@ export default function WidgetInspector({
         </div>
       )}
 
+      {/* 3D Notebook Writing + Page Flip Controls */}
+      {widget.type === "notebook3d" && (
+        <div className="p-2.5 rounded-xl bg-blue-500/10 border border-blue-400/35 space-y-2">
+          <div className="text-[10px] font-extrabold text-blue-300 uppercase tracking-wide">
+            📓 3D Notebook Settings
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              onClick={() => onUpdate({ sealTick: widget.sealTick === false })}
+              className={`py-1.5 rounded-lg text-[10px] font-extrabold border transition ${
+                widget.sealTick !== false
+                  ? "bg-blue-400 text-black border-blue-200"
+                  : "bg-black/40 text-gray-300 border-white/15 hover:bg-white/10"
+              }`}
+            >
+              {widget.sealTick !== false ? "✒️ Pen: ON" : "✒️ Pen: OFF"}
+            </button>
+            <button
+              onClick={() => onUpdate({ sealGlow: widget.sealGlow === false })}
+              className={`py-1.5 rounded-lg text-[10px] font-extrabold border transition ${
+                widget.sealGlow !== false
+                  ? "bg-emerald-400 text-black border-emerald-200"
+                  : "bg-black/40 text-gray-300 border-white/15 hover:bg-white/10"
+              }`}
+            >
+              {widget.sealGlow !== false ? "📖 Page Flip: ON" : "📖 Page Flip: OFF"}
+            </button>
+          </div>
+          <div>
+            <label className="text-[10px] font-bold text-gray-200 block mb-1">
+              Lines to Write (1 line = 1 row)
+            </label>
+            <textarea
+              rows={5}
+              value={(widget.points || []).join("\n")}
+              onChange={(e) =>
+                onUpdate({
+                  points: e.target.value.split("\n"),
+                })
+              }
+              placeholder={"• ಫಸ್ಟ್ ವಿಡಿಯೋ:\n• ಸ್ಕ್ರಿಪ್ಟ್ ಬರೆಯಿರಿ\n• ಶೂಟ್ & ಎಡಿಟ್"}
+              className="w-full rounded-lg bg-black/50 border border-blue-400/25 px-2 py-1.5 text-[11px] text-white resize-y"
+            />
+          </div>
+        </div>
+      )}
+
       {/* 3D Map / Street View & Clear Route Line Controls */}
       {(widget.type === "map3d" || widget.type === "route3d") && (
         <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-400/35 space-y-2">

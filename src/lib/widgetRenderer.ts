@@ -2253,6 +2253,218 @@ export function drawSlideWidgets(
           }
         }
       }
+    } else if (w.type === "notebook3d") {
+      // 3D Open Hardcover Notebook with animated Pen Writing + 3D Page Flip
+      const coverColor = accent || "#1E40AF";
+      const paperColor = w.bgColor || "#FFFDF7";
+      const inkColor = w.textColor || "#1E3A8A";
+      const showPen = w.sealTick !== false;
+      const enableFlip = w.sealGlow !== false;
+
+      const pad = Math.min(rect.w, rect.h) * 0.025;
+      const coverR = Math.min(rect.w, rect.h) * 0.03;
+
+      // Hardcover shadow & base
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.42)";
+      ctx.shadowBlur = Math.max(12, 24 * s);
+      ctx.shadowOffsetY = Math.max(6, 12 * s);
+      ctx.fillStyle = coverColor;
+      roundRect(ctx, 0, 0, rect.w, rect.h, coverR);
+      ctx.fill();
+      ctx.restore();
+
+      const pageX = pad;
+      const pageY = pad * 0.85;
+      const pageW = rect.w - pad * 2;
+      const pageH = rect.h - pad * 1.9;
+      const spineX = rect.w / 2;
+      const halfW = pageW / 2;
+
+      // Left & Right paper pages
+      ctx.fillStyle = paperColor;
+      roundRect(ctx, pageX, pageY, pageW, pageH, coverR * 0.55);
+      ctx.fill();
+
+      // Center spine depth gradient
+      const spineGrad = ctx.createLinearGradient(spineX - halfW * 0.14, 0, spineX + halfW * 0.14, 0);
+      spineGrad.addColorStop(0, "rgba(0,0,0,0)");
+      spineGrad.addColorStop(0.42, "rgba(0,0,0,0.12)");
+      spineGrad.addColorStop(0.5, "rgba(0,0,0,0.28)");
+      spineGrad.addColorStop(0.58, "rgba(0,0,0,0.12)");
+      spineGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = spineGrad;
+      ctx.fillRect(spineX - halfW * 0.14, pageY, halfW * 0.28, pageH);
+
+      // Horizontal ruled lines (both pages)
+      const lineCount = 11;
+      const lineGap = (pageH * 0.84) / lineCount;
+      const firstLineY = pageY + pageH * 0.14;
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+      ctx.lineWidth = Math.max(1, 1.1 * s);
+      for (let i = 0; i <= lineCount; i++) {
+        const ly = firstLineY + i * lineGap;
+        ctx.beginPath();
+        ctx.moveTo(pageX + 4 * s, ly);
+        ctx.lineTo(pageX + pageW - 4 * s, ly);
+        ctx.stroke();
+      }
+
+      // Red vertical margin line on right page
+      const marginX = spineX + halfW * 0.13;
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.55)";
+      ctx.lineWidth = Math.max(1, 1.5 * s);
+      ctx.beginPath();
+      ctx.moveTo(marginX, pageY);
+      ctx.lineTo(marginX, pageY + pageH);
+      ctx.stroke();
+
+      // Determine writing & page flip timing
+      const writeSpan = enableFlip ? Math.max(0.8, dur * 0.72) : Math.max(0.8, dur * 0.92);
+      const flipStart = writeSpan + 0.15;
+      const flipDur = Math.max(0.6, dur * 0.22);
+      const flipP = enableFlip ? clamp01((elapsed - flipStart) / flipDur) : 0;
+
+      // Build lines to write on right page
+      const allLines = [
+        ...(w.title ? [w.title] : []),
+        ...(w.points || []).filter((p) => p.trim().length > 0),
+      ];
+      const totalChars = Math.max(
+        1,
+        allLines.reduce((acc, ln) => acc + ln.length, 0)
+      );
+      const writeP = clamp01(elapsed / writeSpan);
+      let charsLeft = Math.floor(writeP * totalChars);
+
+      const textStartX = marginX + halfW * 0.06;
+      const maxTextW = spineX + halfW - textStartX - pad;
+
+      let penX = textStartX;
+      let penY = firstLineY;
+      let penActive = false;
+
+      ctx.save();
+      ctx.fillStyle = inkColor;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "bottom";
+
+      for (let idx = 0; idx < allLines.length; idx++) {
+        const line = allLines[idx];
+        const isHeading = idx === 0 && !!w.title;
+        const fSize = Math.max(
+          11,
+          (isHeading ? lineGap * 0.72 : lineGap * 0.54) * fs
+        );
+        ctx.font = `${isHeading ? "900" : "800"} ${fSize}px ${font}`;
+        const baselineY = firstLineY + (idx + (isHeading ? 0 : 0.7)) * lineGap * 1.35 - 3 * s;
+        if (baselineY > pageY + pageH - 6 * s) break;
+
+        if (charsLeft <= 0) break;
+        const shown = line.slice(0, Math.min(line.length, charsLeft));
+        ctx.fillText(shown, textStartX, baselineY, maxTextW);
+
+        if (charsLeft <= line.length) {
+          const wMeasure = Math.min(maxTextW, ctx.measureText(shown).width);
+          penX = textStartX + wMeasure;
+          penY = baselineY - fSize * 0.12;
+          penActive = true;
+        }
+        charsLeft -= line.length;
+      }
+      ctx.restore();
+
+      // Animated 3D Pen following the exact writing cursor!
+      if (showPen && flipP < 0.05) {
+        const wobble = penActive ? Math.sin(elapsed * 26) * 2.5 * s : Math.sin(elapsed * 3) * 1.5 * s;
+        const px = penX + 2 * s;
+        const py = penY + wobble;
+        const penLen = Math.max(55, halfW * 0.52);
+        const penThick = Math.max(8, penLen * 0.12);
+
+        ctx.save();
+        ctx.translate(px, py);
+        // Pen shadow on paper
+        ctx.save();
+        ctx.fillStyle = "rgba(0,0,0,0.16)";
+        ctx.beginPath();
+        ctx.ellipse(penLen * 0.36, 12 * s, penLen * 0.38, penThick * 0.45, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Tilt pen realistically
+        ctx.rotate(-0.42 + (penActive ? Math.sin(elapsed * 20) * 0.03 : 0));
+
+        // Silver tip cone
+        ctx.fillStyle = "#CBD5E1";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(penThick * 1.4, -penThick * 0.48);
+        ctx.lineTo(penThick * 1.4, penThick * 0.48);
+        ctx.closePath();
+        ctx.fill();
+
+        // Dark nib point
+        ctx.fillStyle = "#0F172A";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(penThick * 0.42, -penThick * 0.16);
+        ctx.lineTo(penThick * 0.42, penThick * 0.16);
+        ctx.closePath();
+        ctx.fill();
+
+        // Blue pen barrel
+        const barrelGrad = ctx.createLinearGradient(0, -penThick / 2, 0, penThick / 2);
+        barrelGrad.addColorStop(0, "#60A5FA");
+        barrelGrad.addColorStop(0.5, coverColor);
+        barrelGrad.addColorStop(1, "#0F172A");
+        ctx.fillStyle = barrelGrad;
+        roundRect(ctx, penThick * 1.35, -penThick / 2, penLen * 0.72, penThick, 2 * s);
+        ctx.fill();
+
+        // Silver rear cap / eraser ferrule
+        ctx.fillStyle = "#E2E8F0";
+        roundRect(ctx, penThick * 1.35 + penLen * 0.72, -penThick / 2, penLen * 0.18, penThick, penThick * 0.3);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 3D Page Flip / Turn Animation (sweeps right page across spine to left!)
+      if (enableFlip && flipP > 0 && flipP < 1) {
+        const ep = flipP < 0.5 ? 2 * flipP * flipP : 1 - Math.pow(-2 * flipP + 2, 2) / 2;
+        const angle = ep * Math.PI; // 0 -> PI
+        const cosA = Math.cos(angle);
+        const turnW = halfW * Math.abs(cosA);
+        const drawLeft = cosA >= 0;
+
+        ctx.save();
+        // Cast shadow from turning page
+        ctx.fillStyle = `rgba(0,0,0,${0.25 * Math.sin(angle)})`;
+        ctx.fillRect(
+          drawLeft ? spineX : spineX - turnW - 14 * s,
+          pageY,
+          turnW + 14 * s,
+          pageH
+        );
+
+        // Turning page face with realistic fold gradient
+        const pGrad = ctx.createLinearGradient(
+          drawLeft ? spineX : spineX - turnW,
+          0,
+          drawLeft ? spineX + turnW : spineX,
+          0
+        );
+        pGrad.addColorStop(0, drawLeft ? "#E2E8F0" : paperColor);
+        pGrad.addColorStop(1, drawLeft ? paperColor : "#CBD5E1");
+        ctx.fillStyle = pGrad;
+        ctx.fillRect(drawLeft ? spineX : spineX - turnW, pageY, turnW, pageH);
+
+        // Edge highlight
+        ctx.strokeStyle = "rgba(15,23,42,0.2)";
+        ctx.lineWidth = Math.max(1, 1.5 * s);
+        ctx.strokeRect(drawLeft ? spineX : spineX - turnW, pageY, turnW, pageH);
+        ctx.restore();
+      }
     } else if (w.type === "timer") {
       const from = w.numberFrom ?? 10;
       const to = w.numberTo ?? 0;

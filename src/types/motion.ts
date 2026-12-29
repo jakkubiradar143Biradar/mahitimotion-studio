@@ -724,6 +724,7 @@ export type WidgetType =
   | "human3d"
   | "robot3d"
   | "calendar3d"
+  | "notebook3d"
   | "imageLayer"
   | "videoLayer"
   | "htmlLayer";
@@ -1691,6 +1692,37 @@ export const WIDGET_3D_TEMPLATES: WidgetTemplate[] = [
       numberTo: 30,
       sealTick: true,
       points: ["ಚಾನೆಲ್", "ವಿಷಯ", "ವಿಷಯ", "ಸ್ಕ್ರಿಪ್ಟ್", "ಶೂಟ್", "ಎಡಿಟ್", "ಅಪ್ಲೋಡ್"],
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "notebook3d",
+    label: "3D Notebook",
+    desc: "Pen writes + page flip",
+    emoji: "📓",
+    color: "#2563EB",
+    defaultW: 0.74,
+    defaultH: 0.64,
+    create: (x = 0.5, y = 0.5, slideDur = 10) => ({
+      id: makeWidgetId(),
+      type: "notebook3d",
+      title: "ಐಡಿಯಾ",
+      subtitle: "Notebook",
+      x,
+      y,
+      width: 0.74,
+      height: 0.64,
+      startTime: 0,
+      endTime: slideDur,
+      accentColor: "#1E40AF",
+      bgColor: "#FFFDF7",
+      textColor: "#1E3A8A",
+      noBg: true,
+      anim: "zoomIn",
+      animSpeed: 0.55,
+      sealTick: true, // Pen ON/OFF
+      sealGlow: true, // Page Flip ON/OFF
+      points: ["• ಫಸ್ಟ್ ವಿಡಿಯೋ:", "• ಸ್ಕ್ರಿಪ್ಟ್ ಬರೆಯಿರಿ", "• ಶೂಟ್ & ಎಡಿಟ್"],
       fontSize: 1,
     }),
   },
