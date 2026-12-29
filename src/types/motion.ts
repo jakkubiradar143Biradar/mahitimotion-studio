@@ -1752,7 +1752,7 @@ export const WIDGET_3D_TEMPLATES: WidgetTemplate[] = [
       id: makeWidgetId(),
       type: "highlight3d",
       title: "ಮಹತ್ವದ ದಾಖಲೆ ಬಹಿರಂಗ",
-      subtitle: "BREAKING REPORT • 2026",
+      subtitle: "HIGHLIGHT • 2026",
       x,
       y,
       width: 0.64,

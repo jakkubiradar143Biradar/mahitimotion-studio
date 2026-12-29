@@ -953,7 +953,7 @@ export function MahitiMotionStudio() {
     if (!selectedSlide) return;
     const item: CustomTextItem = {
       id: `ft-${Date.now()}`,
-      text: "à²¹à³Šà²¸ à²Ÿà³†à²•à³à²¸à³à²Ÿà³ â€” à²¡à³à²°à³à²¯à²¾à²—à³ à²®à²¾à²¡à²¿!",
+      text: "ಹೊಸ ಟೆಕ್ಸ್ಟ್ — ಡ್ರ್ಯಾಗ್ ಮಾಡಿ!",
       x: 0.5,
       y: 0.5,
       moveEnabled: false,
@@ -1028,8 +1028,8 @@ export function MahitiMotionStudio() {
   const handleNewProject = () => {
     const freshSlide = createDefaultSlide("photo");
     freshSlide.kicker = "ಹೊಸ ವಿಡಿಯೋ";
-    freshSlide.headline = "à²¨à²¿à²®à³à²® à²¶à³€à²°à³à²·à²¿à²•à³†";
-    freshSlide.subtitle = "à²‡à²²à³à²²à²¿à²‚à²¦ à²Žà²¡à²¿à²Ÿà³ à²¶à³à²°à³ à²®à²¾à²¡à²¿";
+    freshSlide.headline = "ನಿಮ್ಮ ಶೀರ್ಷಿಕೆ";
+    freshSlide.subtitle = "ಇಲ್ಲಿಂದ ಎಡಿಟ್ ಶುರು ಮಾಡಿ";
     const fresh: MotionProject = {
       ...createInitialMotionProject(),
       id: `mp-${Date.now()}`,
@@ -1418,7 +1418,7 @@ export function MahitiMotionStudio() {
             <option value="9:16">📱 9:16</option>
             <option value="1:1">⬜ 1:1</option>
             <option value="4:5">📲 4:5</option>
-            <option value="4:3">ðŸ–¥ï¸ 4:3</option>
+            <option value="4:3">🖥️ 4:3</option>
             <option value="21:9">🎬 21:9</option>
           </select>
 
@@ -1508,7 +1508,7 @@ export function MahitiMotionStudio() {
             className="px-2.5 lg:px-3 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold flex items-center gap-1"
             title="Saved Drafts"
           >
-            ðŸ“ <span className="hidden sm:inline">Drafts ({drafts.length})</span>
+            📂 <span className="hidden sm:inline">Drafts ({drafts.length})</span>
           </button>
 
           <button
@@ -2585,7 +2585,7 @@ export function MahitiMotionStudio() {
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-2xl bg-[#13151b] border border-white/15 p-5 shadow-2xl">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-extrabold text-white">ðŸ“ Saved Video Drafts</h3>
+              <h3 className="text-sm font-extrabold text-white">📂 Saved Video Drafts</h3>
               <button
                 onClick={() => setShowDrafts(false)}
                 className="text-gray-400 hover:text-white"

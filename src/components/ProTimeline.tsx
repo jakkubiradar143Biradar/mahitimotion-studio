@@ -19,6 +19,7 @@ import {
   MotionSlide,
   SlideWidget,
   THEME_PALETTES,
+  WIDGET_3D_TEMPLATES,
   WIDGET_TEMPLATES,
 } from "@/types/motion";
 
@@ -571,7 +572,9 @@ export default function ProTimeline({
                     L{laneIdx + 1}
                   </div>
                   {laneItems.map(({ widget, slideId, globalStart, globalEnd }) => {
-                    const tpl = WIDGET_TEMPLATES.find((t) => t.type === widget.type);
+                    const tpl =
+                      WIDGET_TEMPLATES.find((t) => t.type === widget.type) ||
+                      WIDGET_3D_TEMPLATES.find((t) => t.type === widget.type);
                     const isSel = widget.id === selectedWidgetId;
                     const widthPx = Math.max(32, (globalEnd - globalStart) * pxPerSec);
                     const icon =

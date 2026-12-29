@@ -136,11 +136,12 @@ export function drawDocWidget3d(
     rr(ctx, pad, rect.h * 0.09, Math.max(6, rect.w * 0.015), rect.h * 0.09, 3 * s);
     ctx.fill();
 
-    ctx.fillStyle = isDark ? "#94A3B8" : "#64748B";
-    ctx.font = `800 ${Math.max(10, rect.h * 0.075 * fs)}px ${font}`;
+    ctx.fillStyle = isDark ? "#94A3B8" : "#475569";
+    ctx.font = `800 ${Math.max(10, rect.h * 0.072 * fs)}px ${font}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText((w.subtitle || "BREAKING REPORT • 2026").toUpperCase(), pad + rect.w * 0.035, rect.h * 0.135);
+    const headerLabel = (w.title || w.subtitle || "KEY FACT").trim();
+    ctx.fillText(headerLabel, pad + rect.w * 0.035, rect.h * 0.135, rect.w - pad * 2 - rect.w * 0.035);
 
     const lines = (w.points && w.points.length > 0 ? w.points : [w.title || "ಮಹತ್ವದ ದಾಖಲೆ ಬಹಿರಂಗ"]).slice(0, 4);
     const startY = rect.h * 0.34;
@@ -882,19 +883,61 @@ export function drawDocWidget3d(
     ctx.arc(0, 0, innerR, 0, Math.PI * 2);
     ctx.clip();
 
-    // Base convex glass gradient
+    // Base convex glass gradient (crystal clear in center for crisp optical zoom)
     const glassGrad = ctx.createRadialGradient(
-      -innerR * 0.32,
-      -innerR * 0.32,
+      -innerR * 0.3,
+      -innerR * 0.3,
       innerR * 0.08,
       0,
       0,
       innerR * 1.05
     );
-    glassGrad.addColorStop(0, "rgba(255,255,255,0.28)");
-    glassGrad.addColorStop(0.55, glassTint);
-    glassGrad.addColorStop(0.88, isChrome ? "rgba(14,165,233,0.22)" : isRed ? "rgba(220,38,38,0.22)" : "rgba(30,64,175,0.16)");
-    glassGrad.addColorStop(1, "rgba(0,0,0,0.34)");
+    glassGrad.addColorStop(0, "rgba(255,255,255,0.16)");
+    glassGrad.addColorStop(0.58, "rgba(255,255,255,0.02)");
+    glassGrad.addColorStop(0.86, glassTint);
+    glassGrad.addColorStop(1, "rgba(0,0,0,0.28)");
+
+    // REAL-TIME OPTICAL MAGNIFICATION: sample underlying canvas pixels inside lens
+    try {
+      const srcCanvas = ctx.canvas;
+      if (srcCanvas && typeof ctx.getTransform === "function" && innerR > 12) {
+        const m = ctx.getTransform();
+        const mag = 1.38; // optical magnification factor
+        const screenCx = m.e;
+        const screenCy = m.f;
+        const scaleX = Math.hypot(m.a, m.b) || 1;
+        const scaleY = Math.hypot(m.c, m.d) || 1;
+        const sampleRx = (innerR * scaleX) / mag;
+        const sampleRy = (innerR * scaleY) / mag;
+        const sx0 = screenCx - sampleRx;
+        const sy0 = screenCy - sampleRy;
+        const sw = sampleRx * 2;
+        const sh = sampleRy * 2;
+        if (sw > 4 && sh > 4) {
+          const g = globalThis as unknown as { __mmMagBuf?: HTMLCanvasElement };
+          if (!g.__mmMagBuf) g.__mmMagBuf = document.createElement("canvas");
+          const buf = g.__mmMagBuf;
+          const bw = Math.max(8, Math.round(innerR * scaleX * 2));
+          const bh = Math.max(8, Math.round(innerR * scaleY * 2));
+          if (buf.width !== bw) buf.width = bw;
+          if (buf.height !== bh) buf.height = bh;
+          const bctx = buf.getContext("2d");
+          if (bctx) {
+            bctx.clearRect(0, 0, bw, bh);
+            bctx.imageSmoothingEnabled = true;
+            bctx.imageSmoothingQuality = "high";
+            bctx.drawImage(srcCanvas, sx0, sy0, sw, sh, 0, 0, bw, bh);
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.drawImage(buf, screenCx - bw / 2, screenCy - bh / 2, bw, bh);
+            ctx.restore();
+          }
+        }
+      }
+    } catch {
+      // Fallback gracefully if canvas sampling isn't available
+    }
+
     ctx.fillStyle = glassGrad;
     ctx.fillRect(-innerR, -innerR, innerR * 2, innerR * 2);
 
