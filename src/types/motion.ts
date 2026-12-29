@@ -804,6 +804,8 @@ export interface SlideWidget {
   sealGlow?: boolean;
   // Custom HTML / CSS / SVG Layer
   htmlCode?: string;
+  // Optional explicit timeline track row (0 = L1, 1 = L2, 2 = L3...)
+  laneIndex?: number;
 }
 
 export interface WidgetTemplate {

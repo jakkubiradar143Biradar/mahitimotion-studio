@@ -305,6 +305,16 @@ export function MahitiMotionStudio() {
     const w = tpl.create(x, y, selectedSlide.duration);
     w.startTime = startT;
     w.endTime = Math.max(startT + 1, endT);
+    const existing = selectedSlide.widgets || [];
+    if (existing.length > 0) {
+      const maxLane = existing.reduce(
+        (m, item) => (typeof item.laneIndex === "number" && item.laneIndex > m ? item.laneIndex : m),
+        0
+      );
+      w.laneIndex = maxLane + 1;
+    } else {
+      w.laneIndex = 0;
+    }
     setProject((p) => ({
       ...p,
       slides: p.slides.map((s) =>
@@ -1984,7 +1994,7 @@ export function MahitiMotionStudio() {
         onDuplicateSlide={duplicateSlide}
         onDeleteSlide={deleteSlide}
         onDeleteWidget={deleteWidget}
-        onDropNewWidget={(wType, globalTimeSec) => {
+        onDropNewWidget={(wType, globalTimeSec, laneIndex) => {
           const allTpls = [...WIDGET_TEMPLATES, ...WIDGET_3D_TEMPLATES];
           const tpl = allTpls.find((t) => t.type === wType);
           if (!tpl) return;
@@ -2001,6 +2011,7 @@ export function MahitiMotionStudio() {
             ...w,
             startTime: Math.round(localStart * 10) / 10,
             endTime: Math.round(Math.min(targetSlide.duration, localStart + defaultLen) * 10) / 10,
+            ...(typeof laneIndex === "number" ? { laneIndex } : {}),
           };
           setProject((p) => ({
             ...p,

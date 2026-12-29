@@ -78,7 +78,7 @@ interface ProTimelineProps {
   onDuplicateSlide: (sl: MotionSlide) => void;
   onDeleteSlide: (id: string) => void;
   onDeleteWidget: (id: string) => void;
-  onDropNewWidget?: (type: string, globalTimeSec: number) => void;
+  onDropNewWidget?: (type: string, globalTimeSec: number, laneIndex?: number) => void;
 }
 
 export default function ProTimeline({
@@ -184,15 +184,23 @@ export default function ProTimeline({
     return list;
   }, [slideRanges]);
 
-  // Smart Lane Packing: non-overlapping layers sit SIDE-BY-SIDE on the SAME row!
+  // Lane Packing: respects explicit laneIndex (L1/L2/L3...) if set, otherwise packs side-by-side!
   const lanes = useMemo(() => {
     const sorted = [...allWidgets].sort((a, b) => a.globalStart - b.globalStart);
     const rows: (typeof allWidgets)[] = [];
+    const ensureRow = (idx: number) => {
+      while (rows.length <= idx) rows.push([]);
+    };
     for (const item of sorted) {
+      if (typeof item.widget.laneIndex === "number" && item.widget.laneIndex >= 0) {
+        ensureRow(item.widget.laneIndex);
+        rows[item.widget.laneIndex].push(item);
+        continue;
+      }
       let placed = false;
       for (const row of rows) {
         const last = row[row.length - 1];
-        if (last.globalEnd <= item.globalStart + 0.05) {
+        if (!last || last.globalEnd <= item.globalStart + 0.05) {
           row.push(item);
           placed = true;
           break;
@@ -741,7 +749,24 @@ export default function ProTimeline({
                 return (
                   <div
                     key={`extra-lane-${rowNum}`}
-                    className="h-[40px] relative flex items-center border-b border-dashed border-white/10 bg-white/[0.015]"
+                    onDragOver={(e) => {
+                      if (e.dataTransfer.types.includes("application/mahiti-widget")) {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = "copy";
+                      }
+                    }}
+                    onDrop={(e) => {
+                      const wType = e.dataTransfer.getData("application/mahiti-widget");
+                      setWidgetDropOver(false);
+                      if (!wType || !onDropNewWidget) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const xInTrack = e.clientX - rect.left - GUTTER;
+                      const dropSec = Math.max(0, Math.min(safeTotal, xInTrack / pxPerSec));
+                      onDropNewWidget(wType, dropSec, rowNum - 1);
+                    }}
+                    className="h-[40px] relative flex items-center border-b border-dashed border-white/10 bg-white/[0.015] hover:bg-indigo-500/10 transition-colors"
                   >
                     <div className="sticky left-0 z-30 w-7 h-full bg-[#101218]/95 border-r border-white/10 flex items-center justify-center text-[9px] font-extrabold text-indigo-300 select-none">
                       L{rowNum}
