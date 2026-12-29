@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Code2, GripVertical, Layers, Plus, Search, Sparkles, X } from "lucide-react";
 import { SlideWidget, WIDGET_3D_TEMPLATES, WIDGET_TEMPLATES, WidgetType } from "@/types/motion";
 import { DEFAULT_LIC_HFL_SCRIPT, JobTemplateInput } from "@/lib/jobTemplateGenerator";
@@ -36,6 +36,19 @@ export default function WidgetsPanel({
   const [widgets3dOpen, setWidgets3dOpen] = useState(false);
   const [dragLayerId, setDragLayerId] = useState<string | null>(null);
   const [dropLayerId, setDropLayerId] = useState<string | null>(null);
+  const panelScrollRef = useRef<HTMLDivElement | null>(null);
+
+  const autoScrollWhileDrag = (clientY: number) => {
+    const el = panelScrollRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const edge = 72;
+    if (clientY < r.top + edge) {
+      el.scrollTop -= Math.max(4, Math.round((r.top + edge - clientY) * 0.2));
+    } else if (clientY > r.bottom - edge) {
+      el.scrollTop += Math.max(4, Math.round((clientY - (r.bottom - edge)) * 0.2));
+    }
+  };
   const [searchQuery, setSearchQuery] = useState("");
   const q = searchQuery.trim().toLowerCase();
   const filteredWidgets = q
@@ -70,7 +83,16 @@ export default function WidgetsPanel({
   const [jtDur, setJtDur] = useState("56");
 
   return (
-    <div className="flex flex-col h-full overflow-y-auto p-3 space-y-3">
+    <div
+      ref={panelScrollRef}
+      onDragOver={(e) => {
+        if (dragLayerId) {
+          e.preventDefault();
+          autoScrollWhileDrag(e.clientY);
+        }
+      }}
+      className="flex flex-col h-full overflow-y-auto p-3 space-y-3"
+    >
       {/* 1. Separate Media & Audio Layers Box */}
       <div className="p-2.5 rounded-xl bg-black/30 border border-white/10 space-y-2 shrink-0">
         <div className="text-[11px] font-extrabold text-white flex items-center gap-1.5">
@@ -470,6 +492,7 @@ export default function WidgetsPanel({
                     if (e.dataTransfer.types.includes("application/mahiti-layer-reorder")) {
                       e.preventDefault();
                       e.dataTransfer.dropEffect = "move";
+                      autoScrollWhileDrag(e.clientY);
                       if (dropLayerId !== w.id) setDropLayerId(w.id);
                     }
                   }}
