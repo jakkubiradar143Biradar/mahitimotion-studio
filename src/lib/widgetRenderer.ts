@@ -2034,6 +2034,169 @@ export function drawSlideWidgets(
         ctx.fillText(w.robotSpeech.trim(), rect.w / 2, bubY + bubH / 2 + 1 * s, bubW - 18 * s);
         ctx.restore();
       }
+    } else if (w.type === "calendar3d") {
+      // 30-Day 3D Calendar Checklist Board with animated green tick marks
+      const totalDays = Math.max(1, Math.min(30, Math.round(w.numberTo ?? 30)));
+      const cols = 6;
+      const rows = Math.ceil(totalDays / cols);
+      const showTicks = w.sealTick !== false;
+      const labels = w.points || [];
+
+      const padX = rect.w * 0.032;
+      const headerH = rect.h * 0.16;
+      const boardR = Math.min(rect.w, rect.h) * 0.026;
+
+      // Board shadow + cream paper base
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.38)";
+      ctx.shadowBlur = Math.max(10, 20 * s);
+      ctx.shadowOffsetY = Math.max(5, 10 * s);
+      ctx.fillStyle = w.bgColor || "#F5F0E6";
+      roundRect(ctx, 0, headerH * 0.12, rect.w, rect.h - headerH * 0.12, boardR);
+      ctx.fill();
+      ctx.restore();
+
+      // Subtle board border
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.14)";
+      ctx.lineWidth = Math.max(1, 2 * s);
+      roundRect(ctx, 0, headerH * 0.12, rect.w, rect.h - headerH * 0.12, boardR);
+      ctx.stroke();
+
+      // Red header banner
+      ctx.save();
+      ctx.fillStyle = accent || "#DC2626";
+      roundRect(ctx, 0, headerH * 0.12, rect.w, headerH * 0.92, boardR);
+      ctx.fill();
+      // Flatten bottom corners of header
+      ctx.fillRect(0, headerH * 0.62, rect.w, headerH * 0.42);
+      // Bottom gloss line on header
+      ctx.fillStyle = "rgba(0,0,0,0.16)";
+      ctx.fillRect(0, headerH * 0.98, rect.w, Math.max(2, 4 * s));
+      ctx.restore();
+
+      // Metallic silver calendar rings
+      const ringXs = [rect.w * 0.2, rect.w * 0.8];
+      for (const rx of ringXs) {
+        const ringW = Math.max(5, rect.w * 0.012);
+        const ringH = headerH * 0.36;
+        const ringGrad = ctx.createLinearGradient(rx - ringW, 0, rx + ringW, 0);
+        ringGrad.addColorStop(0, "#64748B");
+        ringGrad.addColorStop(0.5, "#F8FAFC");
+        ringGrad.addColorStop(1, "#475569");
+        ctx.fillStyle = ringGrad;
+        roundRect(ctx, rx - ringW / 2, 0, ringW, ringH, ringW / 2);
+        ctx.fill();
+      }
+
+      // Header title
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `900 ${Math.max(14, headerH * 0.46 * fs)}px ${font}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(w.title || "30 ದಿನ", rect.w / 2, headerH * 0.58, rect.w - padX * 4);
+
+      // Grid area
+      const gridTop = headerH * 1.18;
+      const gridBottom = rect.h - rect.h * 0.04;
+      const gridW = rect.w - padX * 2;
+      const gridH = Math.max(20, gridBottom - gridTop);
+      const gapX = gridW * 0.014;
+      const gapY = gridH * 0.028;
+      const cellW = (gridW - gapX * (cols - 1)) / cols;
+      const cellH = (gridH - gapY * (rows - 1)) / rows;
+      const cellR = Math.min(cellW, cellH) * 0.1;
+
+      // Color bands matching reference screenshot
+      const tileColor = (d: number) => {
+        if (d <= 7) return "#FDE047"; // Yellow
+        if (d <= 14) return "#86D8BE"; // Mint green
+        if (d <= 21) return "#F5A962"; // Warm peach/orange
+        if (d <= 28) return "#B4C8EE"; // Soft blue
+        return "#F4B6C2"; // Soft pink
+      };
+
+      // Animated tick progress across widget duration
+      const tickAnimSpan = Math.max(1.2, dur * 0.85);
+      const tickStep = tickAnimSpan / totalDays;
+
+      for (let i = 0; i < totalDays; i++) {
+        const day = i + 1;
+        const r = Math.floor(i / cols);
+        const c = i % cols;
+        const cx = padX + c * (cellW + gapX);
+        const cy = gridTop + r * (cellH + gapY);
+        const fill = tileColor(day);
+
+        // 3D bevel drop shadow
+        ctx.fillStyle = "rgba(0,0,0,0.22)";
+        roundRect(ctx, cx, cy + Math.max(2, cellH * 0.05), cellW, cellH, cellR);
+        ctx.fill();
+
+        // Tile body
+        ctx.fillStyle = fill;
+        roundRect(ctx, cx, cy, cellW, cellH, cellR);
+        ctx.fill();
+
+        // Crisp dark border
+        ctx.strokeStyle = "rgba(31, 18, 9, 0.55)";
+        ctx.lineWidth = Math.max(1, 1.4 * s);
+        roundRect(ctx, cx, cy, cellW, cellH, cellR);
+        ctx.stroke();
+
+        // Day number & custom label
+        const label = (labels[i] || "").trim();
+        ctx.fillStyle = w.textColor || "#1F1209";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        if (label) {
+          ctx.font = `900 ${Math.max(10, cellH * 0.28 * fs)}px ${font}`;
+          ctx.fillText(String(day), cx + cellW * 0.44, cy + cellH * 0.34);
+          ctx.font = `800 ${Math.max(8, cellH * 0.23 * fs)}px ${font}`;
+          ctx.fillText(label, cx + cellW * 0.5, cy + cellH * 0.72, cellW * 0.88);
+        } else {
+          ctx.font = `900 ${Math.max(12, cellH * 0.42 * fs)}px ${font}`;
+          ctx.fillText(String(day), cx + cellW * 0.48, cy + cellH * 0.55);
+        }
+
+        // Animated Green 3D Tick Mark ✓
+        if (showTicks) {
+          const tickLocal = clamp01((elapsed - i * tickStep) / Math.max(0.18, tickStep * 1.4));
+          if (tickLocal > 0.02) {
+            // Elastic pop scale
+            const pop =
+              tickLocal < 0.7
+                ? (tickLocal / 0.7) * 1.18
+                : 1.18 - ((tickLocal - 0.7) / 0.3) * 0.18;
+            const tx = cx + cellW * 0.8;
+            const ty = cy + cellH * 0.24;
+            const ts = Math.min(cellW, cellH) * 0.24 * pop;
+
+            ctx.save();
+            ctx.translate(tx, ty);
+            // Outer dark outline
+            ctx.strokeStyle = "#14532D";
+            ctx.lineWidth = Math.max(3, ts * 0.48);
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.beginPath();
+            ctx.moveTo(-ts * 0.65, 0);
+            ctx.lineTo(-ts * 0.12, ts * 0.52);
+            ctx.lineTo(ts * 0.75, -ts * 0.55);
+            ctx.stroke();
+
+            // Bright green inner tick
+            ctx.strokeStyle = "#22C55E";
+            ctx.lineWidth = Math.max(1.8, ts * 0.3);
+            ctx.beginPath();
+            ctx.moveTo(-ts * 0.65, 0);
+            ctx.lineTo(-ts * 0.12, ts * 0.52);
+            ctx.lineTo(ts * 0.75, -ts * 0.55);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
     } else if (w.type === "timer") {
       const from = w.numberFrom ?? 10;
       const to = w.numberTo ?? 0;

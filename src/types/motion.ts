@@ -723,6 +723,7 @@ export type WidgetType =
   | "indiaMap3d"
   | "human3d"
   | "robot3d"
+  | "calendar3d"
   | "imageLayer"
   | "videoLayer"
   | "htmlLayer";
@@ -1649,6 +1650,37 @@ export const WIDGET_3D_TEMPLATES: WidgetTemplate[] = [
       robotFlip: false,
       robotSpeech: "",
       mediaUrl: "/assets/robot-3d.png",
+      fontSize: 1,
+    }),
+  },
+  {
+    type: "calendar3d",
+    label: "3D Calendar",
+    desc: "30-day tick checklist",
+    emoji: "📅",
+    color: "#EF4444",
+    defaultW: 0.72,
+    defaultH: 0.68,
+    create: (x = 0.5, y = 0.5, slideDur = 10) => ({
+      id: makeWidgetId(),
+      type: "calendar3d",
+      title: "30 ದಿನ",
+      subtitle: "Daily Checklist",
+      x,
+      y,
+      width: 0.72,
+      height: 0.68,
+      startTime: 0,
+      endTime: slideDur,
+      accentColor: "#DC2626",
+      bgColor: "#F5F0E6",
+      textColor: "#1F1209",
+      noBg: true,
+      anim: "zoomIn",
+      animSpeed: 0.55,
+      numberTo: 30,
+      sealTick: true,
+      points: ["ಚಾನೆಲ್", "ವಿಷಯ", "ವಿಷಯ", "ಸ್ಕ್ರಿಪ್ಟ್", "ಶೂಟ್", "ಎಡಿಟ್", "ಅಪ್ಲೋಡ್"],
       fontSize: 1,
     }),
   },

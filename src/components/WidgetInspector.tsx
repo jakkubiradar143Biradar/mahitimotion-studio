@@ -140,6 +140,58 @@ export default function WidgetInspector({
         </div>
       </div>
 
+      {/* 3D Calendar Checklist Controls */}
+      {widget.type === "calendar3d" && (
+        <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-400/35 space-y-2">
+          <div className="text-[10px] font-extrabold text-red-300 uppercase tracking-wide">
+            📅 3D Calendar Settings
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-[10px] font-bold text-gray-200">
+              Total Days (1–30)
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={30}
+              value={widget.numberTo ?? 30}
+              onChange={(e) =>
+                onUpdate({
+                  numberTo: Math.max(1, Math.min(30, Number(e.target.value) || 30)),
+                })
+              }
+              className="w-16 rounded-lg bg-black/50 border border-white/15 px-2 py-1 text-[11px] font-bold text-white text-center"
+            />
+          </div>
+          <button
+            onClick={() => onUpdate({ sealTick: widget.sealTick === false })}
+            className={`w-full py-1.5 rounded-lg text-[11px] font-extrabold border transition ${
+              widget.sealTick !== false
+                ? "bg-emerald-500 text-black border-emerald-200"
+                : "bg-black/40 text-gray-300 border-white/15 hover:bg-white/10"
+            }`}
+          >
+            {widget.sealTick !== false ? "✓ Tick Marks: ON (Animated)" : "Tick Marks: OFF"}
+          </button>
+          <div>
+            <label className="text-[10px] font-bold text-gray-200 block mb-1">
+              Custom Text per Day (1 line = 1 day)
+            </label>
+            <textarea
+              rows={6}
+              value={(widget.points || []).join("\n")}
+              onChange={(e) =>
+                onUpdate({
+                  points: e.target.value.split("\n"),
+                })
+              }
+              placeholder={"ಚಾನೆಲ್\nವಿಷಯ\nವಿಷಯ\nಸ್ಕ್ರಿಪ್ಟ್\nಶೂಟ್\nಎಡಿಟ್\nಅಪ್ಲೋಡ್"}
+              className="w-full rounded-lg bg-black/50 border border-red-400/25 px-2 py-1.5 text-[11px] text-white resize-y"
+            />
+          </div>
+        </div>
+      )}
+
       {/* 3D Map / Street View & Clear Route Line Controls */}
       {(widget.type === "map3d" || widget.type === "route3d") && (
         <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-400/35 space-y-2">
