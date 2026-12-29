@@ -1535,15 +1535,18 @@ export function MahitiMotionStudio() {
                   >
                     {w.type === "htmlLayer" && w.htmlCode && (
                       <iframe
-                        srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;width:100%;height:100%;background:transparent;overflow:hidden;}${
+                        srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>:root,html,body{margin:0;padding:0;width:100%;height:100%;background:transparent !important;overflow:hidden;color-scheme:dark;}${
                           w.mediaMotion === "none"
                             ? "*,*::before,*::after{animation-play-state:paused !important;}"
                             : ""
                         }</style></head><body>${w.htmlCode}</body></html>`}
                         sandbox="allow-scripts"
                         title={w.title || "HTML Layer"}
-                        className="w-full h-full border-0 pointer-events-none bg-transparent"
+                        className="w-full h-full border-0 pointer-events-none"
                         style={{
+                          background: "transparent",
+                          backgroundColor: "transparent",
+                          colorScheme: "dark",
                           opacity: w.opacity ?? 1,
                           transform: w.rotation ? `rotate(${w.rotation}deg)` : undefined,
                         }}
