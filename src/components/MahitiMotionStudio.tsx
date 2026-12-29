@@ -74,6 +74,7 @@ import {
 } from "@/types/motion";
 import { buildJobTemplateProject } from "@/lib/jobTemplateGenerator";
 import { clearStudioDb, getMediaBlob, getStudioState, saveMediaBlob, saveStudioState } from "@/lib/mediaDb";
+import { getWidgetVideo } from "@/lib/widgetRenderer";
 
 function VideoLayerElement({
   src,
@@ -97,8 +98,9 @@ function VideoLayerElement({
   const ref = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
-    const el = ref.current;
+    const el = getWidgetVideo(src);
     if (!el) return;
+    ref.current = el;
     el.muted = muted || !isPlaying;
     el.volume = Math.max(0, Math.min(1, volume));
     if (isFinite(el.duration) && el.duration > 0) {
@@ -116,11 +118,11 @@ function VideoLayerElement({
     } else {
       if (!el.paused) el.pause();
     }
-  }, [targetTime, isPlaying, volume, muted]);
+  }, [src, targetTime, isPlaying, volume, muted]);
 
   useEffect(() => {
-    const el = ref.current;
     return () => {
+      const el = ref.current;
       if (el) {
         el.pause();
         el.muted = true;
@@ -128,19 +130,11 @@ function VideoLayerElement({
     };
   }, []);
 
-  return (
-    <video
-      ref={ref}
-      src={src}
-      loop
-      playsInline
-      className={`w-full h-full object-cover pointer-events-none ${noBg ? "" : "rounded-lg"}`}
-      style={{
-        opacity,
-        transform: rotation ? `rotate(${rotation}deg)` : undefined,
-      }}
-    />
-  );
+  // Video frames are drawn directly on Canvas in exact SLIDE LAYERS z-order!
+  void opacity;
+  void rotation;
+  void noBg;
+  return null;
 }
 import WidgetsPanel from "@/components/WidgetsPanel";
 import WidgetInspector from "@/components/WidgetInspector";
@@ -1936,6 +1930,22 @@ export function MahitiMotionStudio() {
                   if (idx < 0 || nextIdx < 0 || nextIdx >= list.length) return s;
                   const [moved] = list.splice(idx, 1);
                   list.splice(nextIdx, 0, moved);
+                  return { ...s, widgets: list };
+                }),
+              }));
+            }}
+            onReorderWidget={(fromId, toId) => {
+              if (!selectedSlide) return;
+              setProject((p) => ({
+                ...p,
+                slides: p.slides.map((s) => {
+                  if (s.id !== selectedSlide.id) return s;
+                  const list = [...(s.widgets || [])];
+                  const fromIdx = list.findIndex((w) => w.id === fromId);
+                  const toIdx = list.findIndex((w) => w.id === toId);
+                  if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return s;
+                  const [moved] = list.splice(fromIdx, 1);
+                  list.splice(toIdx, 0, moved);
                   return { ...s, widgets: list };
                 }),
               }));

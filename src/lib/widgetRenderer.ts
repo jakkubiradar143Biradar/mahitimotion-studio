@@ -15,6 +15,23 @@ function getWidgetImg(url: string): HTMLImageElement | null {
   return img;
 }
 
+const widgetVideoCache = new Map<string, HTMLVideoElement>();
+export function getWidgetVideo(url: string): HTMLVideoElement | null {
+  if (typeof window === "undefined" || !url) return null;
+  let vid = widgetVideoCache.get(url);
+  if (!vid) {
+    vid = document.createElement("video");
+    vid.crossOrigin = "anonymous";
+    vid.src = url;
+    vid.loop = true;
+    vid.playsInline = true;
+    vid.muted = true;
+    vid.preload = "auto";
+    widgetVideoCache.set(url, vid);
+  }
+  return vid;
+}
+
 function clamp01(v: number) {
   return Math.max(0, Math.min(1, v));
 }
@@ -223,9 +240,11 @@ export function drawSlideWidgets(
       roundRect(ctx, 0, 0, rect.w, rect.h, 12 * s);
       ctx.fillStyle = "rgba(0,0,0,0.6)";
       ctx.fill();
-      if (w.type === "imageLayer" && w.mediaUrl) {
-        const img = getWidgetImg(w.mediaUrl);
-        if (img && img.complete && img.naturalWidth > 0) {
+      if ((w.type === "imageLayer" || w.type === "videoLayer") && w.mediaUrl) {
+        const vid = w.type === "videoLayer" ? getWidgetVideo(w.mediaUrl) : null;
+        const img = w.type === "imageLayer" ? getWidgetImg(w.mediaUrl) : null;
+        const ready = vid ? vid.readyState >= 2 && vid.videoWidth > 0 : Boolean(img && img.complete && img.naturalWidth > 0);
+        if (ready) {
           const motion = w.mediaMotion || "none";
           const p = clamp01(activeElapsed / Math.max(0.5, dur));
           let zoom = 1;
@@ -254,7 +273,8 @@ export function drawSlideWidgets(
           ctx.clip();
           const dw = rect.w * zoom;
           const dh = rect.h * zoom;
-          ctx.drawImage(img, (rect.w - dw) / 2 + ox, (rect.h - dh) / 2 + oy, dw, dh);
+          const srcEl = (vid || img) as CanvasImageSource;
+          ctx.drawImage(srcEl, (rect.w - dw) / 2 + ox, (rect.h - dh) / 2 + oy, dw, dh);
           ctx.restore();
         }
       } else {

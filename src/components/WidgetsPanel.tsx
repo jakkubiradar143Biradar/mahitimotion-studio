@@ -15,6 +15,7 @@ interface WidgetsPanelProps {
   onGenerateJobTemplate?: (input: JobTemplateInput, mode: "reels" | "video") => void;
   onSelectWidget: (id: string) => void;
   onMoveWidget?: (id: string, dir: -1 | 1) => void;
+  onReorderWidget?: (fromId: string, toId: string) => void;
   onDeleteWidget: (id: string) => void;
 }
 
@@ -28,6 +29,7 @@ export default function WidgetsPanel({
   onGenerateJobTemplate,
   onSelectWidget,
   onMoveWidget,
+  onReorderWidget,
   onDeleteWidget,
 }: WidgetsPanelProps) {
   const [widgetsOpen, setWidgetsOpen] = useState(false);
@@ -452,14 +454,35 @@ export default function WidgetsPanel({
               return (
                 <div
                   key={w.id}
+                  draggable={!!onReorderWidget}
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData("application/mahiti-layer-reorder", w.id);
+                    e.dataTransfer.effectAllowed = "move";
+                  }}
+                  onDragOver={(e) => {
+                    if (e.dataTransfer.types.includes("application/mahiti-layer-reorder")) {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = "move";
+                    }
+                  }}
+                  onDrop={(e) => {
+                    const fromId = e.dataTransfer.getData("application/mahiti-layer-reorder");
+                    if (fromId && fromId !== w.id && onReorderWidget) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onReorderWidget(fromId, w.id);
+                    }
+                  }}
                   onClick={() => onSelectWidget(w.id)}
-                  className={`p-2 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition ${
+                  title="Drag up/down to reorder layer stack"
+                  className={`p-2 rounded-xl border flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing transition ${
                     selected
                       ? "bg-[#F26513]/20 border-[#F26513]"
                       : "bg-black/30 border-white/10 hover:border-white/25"
                   }`}
                 >
-                  <div className="min-w-0 flex items-center gap-2">
+                  <div className="min-w-0 flex items-center gap-1.5">
+                    <GripVertical className="w-3.5 h-3.5 text-gray-500 shrink-0" />
                     <span className="text-sm">{icon}</span>
                     <div className="min-w-0">
                       <div className="text-[11px] font-bold text-white truncate">
