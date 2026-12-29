@@ -95,6 +95,7 @@ export function drawDocWidget3d(
   if (!DOC_WIDGET_TYPES.has(w.type)) return false;
 
   const style = w.badgeText || "s1";
+  const showBg = !w.noBg;
   const p = clamp01(elapsed / Math.max(0.8, dur * 0.72));
   const ep = easeOut(p);
   const rad = Math.min(rect.w, rect.h) * 0.05;
@@ -107,20 +108,22 @@ export function drawDocWidget3d(
     const markerCol =
       style === "s2" ? "#EF4444" : isDark ? "#38BDF8" : "#FACC15";
 
-    ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,0.42)";
-    ctx.shadowBlur = 22 * s;
-    ctx.shadowOffsetY = 10 * s;
-    ctx.fillStyle = bg;
-    rr(ctx, 0, 0, rect.w, rect.h, rad);
-    ctx.fill();
-    ctx.restore();
+    if (showBg) {
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.42)";
+      ctx.shadowBlur = 22 * s;
+      ctx.shadowOffsetY = 10 * s;
+      ctx.fillStyle = bg;
+      rr(ctx, 0, 0, rect.w, rect.h, rad);
+      ctx.fill();
+      ctx.restore();
 
-    // Subtle paper border & source tag
-    ctx.strokeStyle = isDark ? "rgba(56,189,248,0.4)" : "rgba(15,23,42,0.16)";
-    ctx.lineWidth = Math.max(1, 1.8 * s);
-    rr(ctx, 0, 0, rect.w, rect.h, rad);
-    ctx.stroke();
+      // Subtle paper border & source tag
+      ctx.strokeStyle = isDark ? "rgba(56,189,248,0.4)" : "rgba(15,23,42,0.16)";
+      ctx.lineWidth = Math.max(1, 1.8 * s);
+      rr(ctx, 0, 0, rect.w, rect.h, rad);
+      ctx.stroke();
+    }
 
     const pad = rect.w * 0.06;
     ctx.fillStyle = markerCol;
@@ -176,7 +179,7 @@ export function drawDocWidget3d(
     const isVert = style === "s2";
     const isMin = style === "s3";
 
-    if (!isMin) {
+    if (!isMin && showBg) {
       ctx.save();
       ctx.fillStyle = "rgba(9, 13, 24, 0.88)";
       ctx.strokeStyle = `${accent}66`;
@@ -288,19 +291,21 @@ export function drawDocWidget3d(
     const textCol = isPaper ? "#0F172A" : "#FFFFFF";
     const subCol = isPaper ? "#475569" : "#94A3B8";
 
-    ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,0.45)";
-    ctx.shadowBlur = 22 * s;
-    ctx.shadowOffsetY = 10 * s;
-    ctx.fillStyle = bg;
-    rr(ctx, 0, 0, rect.w, rect.h, rad);
-    ctx.fill();
-    ctx.restore();
+    if (showBg) {
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.45)";
+      ctx.shadowBlur = 22 * s;
+      ctx.shadowOffsetY = 10 * s;
+      ctx.fillStyle = bg;
+      rr(ctx, 0, 0, rect.w, rect.h, rad);
+      ctx.fill();
+      ctx.restore();
 
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = Math.max(2, 3 * s);
-    rr(ctx, 0, 0, rect.w, rect.h, rad);
-    ctx.stroke();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = Math.max(2, 3 * s);
+      rr(ctx, 0, 0, rect.w, rect.h, rad);
+      ctx.stroke();
+    }
 
     // Accent strip
     ctx.fillStyle = accent;
@@ -367,13 +372,15 @@ export function drawDocWidget3d(
     const bgCol = isVox ? "#FEF08A" : isGold ? "#11100A" : "#07111F";
     const txtCol = isVox ? "#0F172A" : "#FFFFFF";
 
-    ctx.fillStyle = bgCol;
-    rr(ctx, 0, 0, rect.w, rect.h, rad);
-    ctx.fill();
-    ctx.strokeStyle = isVox ? "#0F172A" : `${lineCol}55`;
-    ctx.lineWidth = Math.max(1.5, 2.5 * s);
-    rr(ctx, 0, 0, rect.w, rect.h, rad);
-    ctx.stroke();
+    if (showBg) {
+      ctx.fillStyle = bgCol;
+      rr(ctx, 0, 0, rect.w, rect.h, rad);
+      ctx.fill();
+      ctx.strokeStyle = isVox ? "#0F172A" : `${lineCol}55`;
+      ctx.lineWidth = Math.max(1.5, 2.5 * s);
+      rr(ctx, 0, 0, rect.w, rect.h, rad);
+      ctx.stroke();
+    }
 
     ctx.fillStyle = txtCol;
     ctx.textAlign = "left";
@@ -470,13 +477,15 @@ export function drawDocWidget3d(
     const bgCol = isDark ? "#111827" : isBlue ? "#0B1E40" : "#5C3D2E";
     const stringCol = isBlue ? "#38BDF8" : "#EF4444";
 
-    ctx.fillStyle = bgCol;
-    rr(ctx, 0, 0, rect.w, rect.h, rad);
-    ctx.fill();
-    ctx.strokeStyle = isDark ? "#374151" : isBlue ? "#38BDF8" : "#8B5E3C";
-    ctx.lineWidth = Math.max(4, 8 * s);
-    rr(ctx, 0, 0, rect.w, rect.h, rad);
-    ctx.stroke();
+    if (showBg) {
+      ctx.fillStyle = bgCol;
+      rr(ctx, 0, 0, rect.w, rect.h, rad);
+      ctx.fill();
+      ctx.strokeStyle = isDark ? "#374151" : isBlue ? "#38BDF8" : "#8B5E3C";
+      ctx.lineWidth = Math.max(4, 8 * s);
+      rr(ctx, 0, 0, rect.w, rect.h, rad);
+      ctx.stroke();
+    }
 
     const cards = (
       w.points && w.points.length >= 2
@@ -557,12 +566,14 @@ export function drawDocWidget3d(
         ? ["#3B82F6", "#10B981", "#F59E0B", "#EF4444"]
         : ["#FACC15", "#F59E0B", "#34D399", "#38BDF8"];
 
-    ctx.fillStyle = "rgba(9,13,24,0.9)";
-    ctx.strokeStyle = `${accent}66`;
-    ctx.lineWidth = Math.max(1.5, 2.2 * s);
-    rr(ctx, 0, 0, rect.w, rect.h, rad);
-    ctx.fill();
-    ctx.stroke();
+    if (showBg) {
+      ctx.fillStyle = "rgba(9,13,24,0.9)";
+      ctx.strokeStyle = `${accent}66`;
+      ctx.lineWidth = Math.max(1.5, 2.2 * s);
+      rr(ctx, 0, 0, rect.w, rect.h, rad);
+      ctx.fill();
+      ctx.stroke();
+    }
 
     ctx.fillStyle = "#FFFFFF";
     ctx.font = `900 ${Math.max(12, rect.h * 0.11 * fs)}px ${font}`;
@@ -637,9 +648,11 @@ export function drawDocWidget3d(
     const titleCol = isVox ? "#0F172A" : "#FFFFFF";
     const barCol = isVox ? "#0F172A" : isNews ? "#FACC15" : accent || "#FACC15";
 
-    ctx.fillStyle = bgCol;
-    rr(ctx, 0, 0, rect.w, rect.h, rad);
-    ctx.fill();
+    if (showBg) {
+      ctx.fillStyle = bgCol;
+      rr(ctx, 0, 0, rect.w, rect.h, rad);
+      ctx.fill();
+    }
 
     // Expanding top/bottom cinematic bars
     const bw = rect.w * 0.52 * ep;
