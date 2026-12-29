@@ -423,6 +423,28 @@ export default function WidgetInspector({
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             <button
+              onClick={() => onUpdate({ badgeText: "" })}
+              className={`py-1.5 rounded-lg text-[10px] font-extrabold border transition ${
+                widget.badgeText !== "cover"
+                  ? "bg-amber-400 text-black border-amber-200"
+                  : "bg-black/40 text-gray-300 border-white/15 hover:bg-white/10"
+              }`}
+            >
+              📖 Open Pages
+            </button>
+            <button
+              onClick={() => onUpdate({ badgeText: "cover" })}
+              className={`py-1.5 rounded-lg text-[10px] font-extrabold border transition ${
+                widget.badgeText === "cover"
+                  ? "bg-amber-400 text-black border-amber-200"
+                  : "bg-black/40 text-gray-300 border-white/15 hover:bg-white/10"
+              }`}
+            >
+              📘 Cover Page
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
               onClick={() => onUpdate({ sealTick: widget.sealTick === false })}
               className={`py-1.5 rounded-lg text-[10px] font-extrabold border transition ${
                 widget.sealTick !== false

@@ -2260,24 +2260,110 @@ export function drawSlideWidgets(
       const inkColor = w.textColor || "#1E3A8A";
       const showPen = w.sealTick !== false;
       const enableFlip = w.sealGlow !== false;
+      const coverOnly = w.badgeText === "cover";
 
-      // Determine Opening -> Writing -> Page Flip timing first so we can center closed book!
-      const openDur = Math.max(0.7, dur * 0.22);
+      const openDur = Math.max(0.5, dur * 0.16);
       const openP = clamp01(elapsed / openDur);
-      const openEase = openP < 0.5 ? 2 * openP * openP : 1 - Math.pow(-2 * openP + 2, 2) / 2;
 
       const pad = Math.min(rect.w, rect.h) * 0.032;
-      const coverR = Math.min(rect.w, rect.h) * 0.032;
-      const spineX = rect.w / 2;
-      const halfW = (rect.w - pad * 2) / 2;
+      const coverR = Math.min(rect.w, rect.h) * 0.034;
 
       ctx.save();
-      // Subtle smooth settle when appearing (no razor-cut clipping or squished cover!)
-      const settle = clamp01(openP);
-      const settleEase = 1 - Math.pow(1 - settle, 3);
+      // Subtle smooth settle when appearing
+      const settleEase = 1 - Math.pow(1 - openP, 3);
       ctx.translate(rect.w / 2, rect.h / 2);
-      ctx.scale(0.92 + 0.08 * settleEase, 0.92 + 0.08 * settleEase);
+      ctx.scale(0.94 + 0.06 * settleEase, 0.94 + 0.06 * settleEase);
       ctx.translate(-rect.w / 2, -rect.h / 2);
+
+      if (coverOnly) {
+        // SINGLE FRONT LEATHER COVER PAGE (Clean executive portrait book!)
+        const bookW = Math.min(rect.w * 0.72, rect.h * 0.78);
+        const bookH = rect.h * 0.96;
+        const bx = (rect.w - bookW) / 2;
+        const by = (rect.h - bookH) / 2;
+
+        // Stacked page thickness peeking on right edge
+        for (let st = 3; st >= 1; st--) {
+          const off = st * Math.max(2, 3.2 * s);
+          ctx.fillStyle = st % 2 === 0 ? "#E2E8F0" : "#CBD5E1";
+          roundRect(ctx, bx + off, by + off * 0.4, bookW, bookH - off * 0.8, coverR * 0.85);
+          ctx.fill();
+        }
+
+        // Rich leather hardcover with drop shadow
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,0.48)";
+        ctx.shadowBlur = Math.max(16, 28 * s);
+        ctx.shadowOffsetY = Math.max(8, 14 * s);
+        const cGrad = ctx.createLinearGradient(bx, by, bx + bookW, by + bookH);
+        cGrad.addColorStop(0, coverColor);
+        cGrad.addColorStop(0.55, "#0F172A");
+        cGrad.addColorStop(1, coverColor);
+        ctx.fillStyle = cGrad;
+        roundRect(ctx, bx, by, bookW, bookH, coverR);
+        ctx.fill();
+        ctx.restore();
+
+        // Left spine crease highlight & shadow
+        const spW = Math.max(12, bookW * 0.09);
+        const spGrad = ctx.createLinearGradient(bx, 0, bx + spW, 0);
+        spGrad.addColorStop(0, "rgba(0,0,0,0.45)");
+        spGrad.addColorStop(0.65, "rgba(255,255,255,0.12)");
+        spGrad.addColorStop(1, "rgba(0,0,0,0.28)");
+        ctx.fillStyle = spGrad;
+        roundRect(ctx, bx, by, spW, bookH, coverR);
+        ctx.fill();
+
+        // Gold double border frame
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.72)";
+        ctx.lineWidth = Math.max(1.5, 2.2 * s);
+        roundRect(ctx, bx + spW + bookW * 0.07, by + bookH * 0.07, bookW - spW - bookW * 0.14, bookH * 0.86, coverR * 0.45);
+        ctx.stroke();
+
+        // Gold foil stitching line
+        ctx.save();
+        ctx.setLineDash([4 * s, 4 * s]);
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.35)";
+        ctx.lineWidth = Math.max(1, 1.2 * s);
+        roundRect(ctx, bx + spW + bookW * 0.1, by + bookH * 0.1, bookW - spW - bookW * 0.2, bookH * 0.8, coverR * 0.3);
+        ctx.stroke();
+        ctx.restore();
+
+        // Crimson bookmark ribbon peeking at bottom
+        const ribX = bx + bookW * 0.56;
+        const ribW = Math.max(10, bookW * 0.045);
+        ctx.fillStyle = "#DC2626";
+        ctx.beginPath();
+        ctx.moveTo(ribX - ribW / 2, by + bookH - 4 * s);
+        ctx.lineTo(ribX + ribW / 2, by + bookH - 4 * s);
+        ctx.lineTo(ribX + ribW / 2, by + bookH + 14 * s);
+        ctx.lineTo(ribX, by + bookH + 6 * s);
+        ctx.lineTo(ribX - ribW / 2, by + bookH + 14 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // Gold foil title & subtitle
+        const centerX = bx + spW + (bookW - spW) / 2;
+        ctx.fillStyle = "#FACC15";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `900 ${Math.max(18, bookH * 0.11 * fs)}px ${font}`;
+        ctx.fillText(w.title || "NOTEBOOK", centerX, by + bookH * 0.44, bookW * 0.68);
+        if (w.subtitle) {
+          ctx.fillStyle = "rgba(255,255,255,0.8)";
+          ctx.font = `700 ${Math.max(11, bookH * 0.048 * fs)}px ${font}`;
+          ctx.fillText(w.subtitle, centerX, by + bookH * 0.56, bookW * 0.64);
+        }
+
+        // Gold decorative divider line
+        ctx.fillStyle = "#FACC15";
+        roundRect(ctx, centerX - bookW * 0.12, by + bookH * 0.505, bookW * 0.24, Math.max(2, 3 * s), 2 * s);
+        ctx.fill();
+
+        ctx.restore();
+      } else {
+      const spineX = rect.w / 2;
+      const halfW = (rect.w - pad * 2) / 2;
 
       // Hardcover shadow & rich leather base
       ctx.save();
@@ -2521,25 +2607,28 @@ export function drawSlideWidgets(
         ctx.restore();
       }
 
-      // 3D Page Flip / Turn Animation (sweeps right page across spine to left!)
+      // 3D Page Flip / Turn Animation (smooth curved page sweep across spine!)
       if (enableFlip && flipP > 0 && flipP < 1) {
         const ep = flipP < 0.5 ? 2 * flipP * flipP : 1 - Math.pow(-2 * flipP + 2, 2) / 2;
         const angle = ep * Math.PI; // 0 -> PI
         const cosA = Math.cos(angle);
-        const turnW = halfW * Math.abs(cosA);
+        const turnW = Math.max(2, halfW * Math.abs(cosA));
         const drawLeft = cosA >= 0;
+        const lift = Math.sin(angle) * Math.min(18 * s, pageH * 0.055);
+        const edgeX = drawLeft ? spineX + turnW : spineX - turnW;
 
         ctx.save();
-        // Cast shadow from turning page
-        ctx.fillStyle = `rgba(0,0,0,${0.25 * Math.sin(angle)})`;
-        ctx.fillRect(
-          drawLeft ? spineX : spineX - turnW - 14 * s,
-          pageY,
-          turnW + 14 * s,
-          pageH
-        );
+        // Soft curved cast shadow on underlying page
+        ctx.fillStyle = `rgba(15,23,42,${0.22 * Math.sin(angle)})`;
+        ctx.beginPath();
+        ctx.moveTo(spineX, pageY);
+        ctx.quadraticCurveTo(spineX + (edgeX - spineX) * 0.5, pageY - lift * 0.3, edgeX + (drawLeft ? 10 * s : -10 * s), pageY + 6 * s);
+        ctx.lineTo(edgeX + (drawLeft ? 10 * s : -10 * s), pageY + pageH + 4 * s);
+        ctx.quadraticCurveTo(spineX + (edgeX - spineX) * 0.5, pageY + pageH + 4 * s, spineX, pageY + pageH);
+        ctx.closePath();
+        ctx.fill();
 
-        // Turning page face with realistic fold gradient
+        // Turning page face with realistic fold gradient & curved top/bottom lift
         const pGrad = ctx.createLinearGradient(
           drawLeft ? spineX : spineX - turnW,
           0,
@@ -2549,15 +2638,22 @@ export function drawSlideWidgets(
         pGrad.addColorStop(0, drawLeft ? "#E2E8F0" : paperColor);
         pGrad.addColorStop(1, drawLeft ? paperColor : "#CBD5E1");
         ctx.fillStyle = pGrad;
-        ctx.fillRect(drawLeft ? spineX : spineX - turnW, pageY, turnW, pageH);
+        ctx.beginPath();
+        ctx.moveTo(spineX, pageY);
+        ctx.quadraticCurveTo(spineX + (edgeX - spineX) * 0.5, pageY - lift, edgeX, pageY - lift * 0.35);
+        ctx.lineTo(edgeX, pageY + pageH - lift * 0.35);
+        ctx.quadraticCurveTo(spineX + (edgeX - spineX) * 0.5, pageY + pageH + lift * 0.35, spineX, pageY + pageH);
+        ctx.closePath();
+        ctx.fill();
 
-        // Edge highlight
-        ctx.strokeStyle = "rgba(15,23,42,0.2)";
-        ctx.lineWidth = Math.max(1, 1.5 * s);
-        ctx.strokeRect(drawLeft ? spineX : spineX - turnW, pageY, turnW, pageH);
+        // Soft edge highlight
+        ctx.strokeStyle = "rgba(15,23,42,0.16)";
+        ctx.lineWidth = Math.max(1, 1.4 * s);
+        ctx.stroke();
         ctx.restore();
       }
-      ctx.restore(); // End closed-book center/clip transform
+      ctx.restore(); // End open notebook transform
+      } // End else (!coverOnly)
     } else if (w.type === "timer") {
       const from = w.numberFrom ?? 10;
       const to = w.numberTo ?? 0;
