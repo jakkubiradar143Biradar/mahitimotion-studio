@@ -119,6 +119,7 @@ export default function ProTimeline({
 }: ProTimelineProps) {
   const [pxPerSec, setPxPerSec] = useState(28);
   const [widgetDropOver, setWidgetDropOver] = useState(false);
+  const [extraLanes, setExtraLanes] = useState(0);
   const trackScrollRef = useRef<HTMLDivElement | null>(null);
 
   const safeTotal = Math.max(1, totalDuration);
@@ -288,6 +289,14 @@ export default function ProTimeline({
             className="px-2 py-1 rounded-lg bg-[#F26513]/15 hover:bg-[#F26513]/30 border border-[#F26513]/40 text-[#FF9F1C] text-[10px] font-extrabold flex items-center gap-1 transition"
           >
             <Plus className="w-3 h-3" /> Add BG
+          </button>
+
+          <button
+            onClick={() => setExtraLanes((n) => n + 1)}
+            title="Open a new empty layer track (L1, L2, L3, L4...)"
+            className="px-2 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/45 text-indigo-200 text-[10px] font-extrabold flex items-center gap-1 transition"
+          >
+            <Plus className="w-3 h-3" /> Layer
           </button>
         </div>
 
@@ -503,12 +512,13 @@ export default function ProTimeline({
               widgetDropOver ? "bg-amber-400/10 ring-2 ring-inset ring-amber-400/70" : ""
             }`}
           >
-            {lanes.length === 0 ? (
+            {lanes.length === 0 && extraLanes === 0 ? (
               <div className="h-[44px] flex items-center px-3 text-[10px] text-gray-600 italic">
-                Layer Tracks — Drag any widget or add Image/Video Layer (packs side-by-side!)
+                Layer Tracks — Drag any widget here or click &ldquo;+ Layer&rdquo; to open L1, L2, L3...
               </div>
             ) : (
-              lanes.map((laneItems, laneIdx) => (
+              <>
+              {lanes.map((laneItems, laneIdx) => (
                 <div
                   key={`lane-${laneIdx}`}
                   className="h-[40px] relative flex items-center border-b border-white/5"
@@ -725,7 +735,24 @@ export default function ProTimeline({
                     );
                   })}
                 </div>
-              ))
+              ))}
+              {Array.from({ length: extraLanes }).map((_, idx) => {
+                const rowNum = lanes.length + idx + 1;
+                return (
+                  <div
+                    key={`extra-lane-${rowNum}`}
+                    className="h-[40px] relative flex items-center border-b border-dashed border-white/10 bg-white/[0.015]"
+                  >
+                    <div className="sticky left-0 z-30 w-7 h-full bg-[#101218]/95 border-r border-white/10 flex items-center justify-center text-[9px] font-extrabold text-indigo-300 select-none">
+                      L{rowNum}
+                    </div>
+                    <div className="px-3 text-[9px] text-gray-600 italic select-none pointer-events-none">
+                      Drop widget here (L{rowNum})
+                    </div>
+                  </div>
+                );
+              })}
+              </>
             )}
           </div>
 
