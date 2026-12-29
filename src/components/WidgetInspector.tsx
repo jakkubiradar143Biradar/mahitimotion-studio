@@ -174,8 +174,105 @@ export default function WidgetInspector({
                 className="w-full accent-fuchsia-400"
               />
             </div>
+            {(widget.mediaMotion === "zoomIn" ||
+              widget.mediaMotion === "zoomOut" ||
+              widget.mediaMotion === "rotateZoom") && (
+              <div>
+                <div className="flex justify-between text-[10px] font-bold text-fuchsia-200 mb-0.5">
+                  <span>Zoom Amount</span>
+                  <span>{Math.round((widget.motionZoom ?? 0.25) * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.05}
+                  max={2.5}
+                  step={0.05}
+                  value={widget.motionZoom ?? 0.25}
+                  onChange={(e) => onUpdate({ motionZoom: Number(e.target.value) })}
+                  className="w-full accent-fuchsia-400"
+                />
+              </div>
+            )}
           </div>
         )}
+        {/* Move From -> To on screen */}
+        <div className="pt-1.5 border-t border-fuchsia-400/20 space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold text-fuchsia-200">
+              Move From → To (Screen %)
+            </span>
+            <button
+              onClick={() =>
+                onUpdate({ moveFromX: 0, moveFromY: 0, moveToX: 0, moveToY: 0 })
+              }
+              className="text-[9px] font-bold text-gray-300 hover:text-white underline"
+            >
+              Reset
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <div>
+              <div className="flex justify-between text-[9px] text-gray-300">
+                <span>From X</span>
+                <span>{Math.round((widget.moveFromX ?? 0) * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                min={-1}
+                max={1}
+                step={0.05}
+                value={widget.moveFromX ?? 0}
+                onChange={(e) => onUpdate({ moveFromX: Number(e.target.value) })}
+                className="w-full accent-fuchsia-400"
+              />
+            </div>
+            <div>
+              <div className="flex justify-between text-[9px] text-gray-300">
+                <span>From Y</span>
+                <span>{Math.round((widget.moveFromY ?? 0) * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                min={-1}
+                max={1}
+                step={0.05}
+                value={widget.moveFromY ?? 0}
+                onChange={(e) => onUpdate({ moveFromY: Number(e.target.value) })}
+                className="w-full accent-fuchsia-400"
+              />
+            </div>
+            <div>
+              <div className="flex justify-between text-[9px] text-gray-300">
+                <span>To X</span>
+                <span>{Math.round((widget.moveToX ?? 0) * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                min={-1}
+                max={1}
+                step={0.05}
+                value={widget.moveToX ?? 0}
+                onChange={(e) => onUpdate({ moveToX: Number(e.target.value) })}
+                className="w-full accent-fuchsia-400"
+              />
+            </div>
+            <div>
+              <div className="flex justify-between text-[9px] text-gray-300">
+                <span>To Y</span>
+                <span>{Math.round((widget.moveToY ?? 0) * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                min={-1}
+                max={1}
+                step={0.05}
+                value={widget.moveToY ?? 0}
+                onChange={(e) => onUpdate({ moveToY: Number(e.target.value) })}
+                className="w-full accent-fuchsia-400"
+              />
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* 3D Calendar Checklist Controls */}

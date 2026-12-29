@@ -775,6 +775,11 @@ export interface SlideWidget {
   mediaMotion?: PhotoMotion;
   motionDuration?: number; // seconds to run layer motion (0 = full layer)
   motionSpeed?: number; // multiplier 0.2..3.0 (default 1.0)
+  motionZoom?: number; // zoom amount 0.1..3.0 (default 0.2 for zoomIn/Out)
+  moveFromX?: number; // normalized screen X offset -1..1
+  moveFromY?: number; // normalized screen Y offset -1..1
+  moveToX?: number; // normalized screen X offset -1..1
+  moveToY?: number; // normalized screen Y offset -1..1
   // 3D Robot Actor customizable settings
   robotMotion?: "float" | "talk" | "wave" | "bounce" | "idle" | "patrol" | "walk" | "point";
   robotTalk?: boolean;

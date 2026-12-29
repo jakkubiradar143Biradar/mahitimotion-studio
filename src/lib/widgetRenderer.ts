@@ -157,24 +157,36 @@ export function drawSlideWidgets(
       const mDur = w.motionDuration && w.motionDuration > 0 ? w.motionDuration : Math.max(0.5, dur);
       const mSpd = Math.max(0.2, w.motionSpeed ?? 1.0);
       const mActive = elapsed <= mDur ? elapsed : mDur;
-      const mp = clamp01(mActive / mDur);
+      const mp = clamp01((mActive / mDur) * mSpd);
       const mt = mActive * mSpd;
+      const zAmt = Math.max(0.05, Math.min(2.5, w.motionZoom ?? 0.25));
       if (m === "float3d") {
         mDy = Math.sin(mt * 2.2) * unit * 0.032;
         mDx = Math.cos(mt * 1.4) * unit * 0.015;
         mRot = Math.sin(mt * 1.3) * 0.028;
       } else if (m === "zoomIn") {
-        mScale = 1 + clamp01(mp * mSpd) * 0.18;
+        mScale = 1 + mp * zAmt;
       } else if (m === "zoomOut") {
-        mScale = 1.18 - clamp01(mp * mSpd) * 0.18;
+        mScale = 1 + zAmt - mp * zAmt;
       } else if (m === "panLeft") {
-        mDx = (0.5 - clamp01(mp * mSpd)) * rect.w * 0.16;
+        mDx = (0.5 - mp) * rect.w * 0.16;
       } else if (m === "panRight") {
-        mDx = (clamp01(mp * mSpd) - 0.5) * rect.w * 0.16;
+        mDx = (mp - 0.5) * rect.w * 0.16;
       } else if (m === "rotateZoom") {
-        mScale = 1 + Math.sin(clamp01(mp * mSpd) * Math.PI) * 0.1;
+        mScale = 1 + Math.sin(mp * Math.PI) * zAmt;
         mRot = Math.sin(mt * 1.5) * 0.04;
         mDy = Math.sin(mt * 2.0) * unit * 0.018;
+      }
+      // Custom Move From -> To (screen-relative %)
+      if (w.moveFromX || w.moveFromY || w.moveToX || w.moveToY) {
+        const fx = (w.moveFromX ?? 0) * canvasW;
+        const fy = (w.moveFromY ?? 0) * canvasH;
+        const tx = (w.moveToX ?? 0) * canvasW;
+        const ty = (w.moveToY ?? 0) * canvasH;
+        // Smooth ease-in-out
+        const ep = mp < 0.5 ? 2 * mp * mp : 1 - Math.pow(-2 * mp + 2, 2) / 2;
+        mDx += fx + (tx - fx) * ep;
+        mDy += fy + (ty - fy) * ep;
       }
     }
 
