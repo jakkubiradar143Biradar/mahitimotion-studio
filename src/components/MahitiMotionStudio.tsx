@@ -286,19 +286,6 @@ export function MahitiMotionStudio() {
   useEffect(() => {
     audioSettingsRef.current = audioSettings;
   }, [audioSettings]);
-  // Warn before accidental refresh/close when user has uploaded local media or widgets
-  useEffect(() => {
-    const hasUnsaved =
-      Boolean(project.voiceUrl) ||
-      project.slides.some((s) => Boolean(s.mediaUrl) || (s.widgets && s.widgets.length > 0));
-    if (!hasUnsaved) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
-  }, [project]);
   const [showThemeModal, setShowThemeModal] = useState<boolean>(false);
   const [showLeftPanel, setShowLeftPanel] = useState<boolean>(true);
   const [showRightPanel, setShowRightPanel] = useState<boolean>(true);
