@@ -1,5 +1,6 @@
 import { FreeTextAnim, SlideWidget } from "@/types/motion";
 import { renderHuman3DCanvas } from "@/lib/human3dEngine";
+import { drawDocWidget3d } from "@/lib/docWidgets3d";
 
 const widgetImgCache = new Map<string, HTMLImageElement>();
 function getWidgetImg(url: string): HTMLImageElement | null {
@@ -2654,6 +2655,10 @@ export function drawSlideWidgets(
       }
       ctx.restore(); // End open notebook transform
       } // End else (!coverOnly)
+    } else if (
+      drawDocWidget3d(ctx, w, rect, elapsed, dur, s, font, accent, fg, fs)
+    ) {
+      // Rendered by docWidgets3d module
     } else if (w.type === "timer") {
       const from = w.numberFrom ?? 10;
       const to = w.numberTo ?? 0;

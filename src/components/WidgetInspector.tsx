@@ -3,6 +3,7 @@
 import React from "react";
 import { ArrowLeft, Copy, Trash2, Clock, Palette, Type, Sliders } from "lucide-react";
 import { FreeTextAnim, GraphType, SlideWidget, WIDGET_3D_TEMPLATES, WIDGET_TEMPLATES } from "@/types/motion";
+import { DOC_WIDGET_STYLES } from "@/lib/docWidgets3d";
 import { playSFX, SFX_OPTIONS, SFXType } from "@/lib/sfxEngine";
 
 interface WidgetInspectorProps {
@@ -481,6 +482,46 @@ export default function WidgetInspector({
               className="w-full rounded-lg bg-black/50 border border-blue-400/25 px-2 py-1.5 text-[11px] text-white resize-y"
             />
           </div>
+        </div>
+      )}
+
+      {/* Documentary 3D Widget Switchable Visual Styles & Custom Lines */}
+      {DOC_WIDGET_STYLES[widget.type] && (
+        <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/35 space-y-2">
+          <div className="text-[10px] font-extrabold text-amber-300 uppercase tracking-wide">
+            🎨 Visual Style (Switch Anytime)
+          </div>
+          <div className="grid grid-cols-3 gap-1">
+            {DOC_WIDGET_STYLES[widget.type].map((st) => (
+              <button
+                key={st.id}
+                onClick={() => onUpdate({ badgeText: st.id })}
+                className={`py-1.5 px-1 rounded-lg text-[10px] font-extrabold border transition ${
+                  (widget.badgeText || "s1") === st.id
+                    ? "bg-amber-400 text-black border-amber-200"
+                    : "bg-black/40 text-gray-200 border-white/15 hover:bg-white/10"
+                }`}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
+          {(widget.type === "highlight3d" ||
+            widget.type === "timeline3d" ||
+            widget.type === "profile3d" ||
+            widget.type === "board3d") && (
+            <div>
+              <label className="text-[10px] font-bold text-gray-200 block mb-1">
+                Custom Lines (1 line = 1 item)
+              </label>
+              <textarea
+                rows={4}
+                value={(widget.points || []).join("\n")}
+                onChange={(e) => onUpdate({ points: e.target.value.split("\n") })}
+                className="w-full rounded-lg bg-black/50 border border-amber-400/25 px-2 py-1.5 text-[11px] text-white resize-y"
+              />
+            </div>
+          )}
         </div>
       )}
 
