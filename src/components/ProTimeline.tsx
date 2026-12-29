@@ -419,10 +419,13 @@ export default function ProTimeline({
                       onReorderSlides(fromIdx, idx);
                     }
                   }}
-                  onClick={() => {
+                  onClick={(e) => {
                     onDeselectAll?.();
                     onSelectSlide(slide.id);
-                    onSeek(start);
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const relX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+                    const clickT = start + (relX / Math.max(1, rect.width)) * dur;
+                    onSeek(Math.max(0, Math.min(safeTotal, clickT)));
                   }}
                   style={{
                     left: `${GUTTER + start * pxPerSec}px`,
