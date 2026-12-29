@@ -856,12 +856,44 @@ export default function ProTimeline({
                       left: `${GUTTER + clip.start * pxPerSec}px`,
                       width: `${wPx}px`,
                     }}
-                    className={`absolute h-[24px] rounded-md px-2.5 flex items-center gap-1.5 overflow-hidden cursor-grab active:cursor-grabbing touch-none border-2 transition ${
+                    className={`absolute h-[24px] rounded-md px-3.5 flex items-center gap-1.5 overflow-hidden cursor-grab active:cursor-grabbing touch-none border-2 transition ${
                       isSel
                         ? "bg-emerald-500/40 border-[#F5C518] shadow-[0_0_8px_rgba(245,197,24,0.4)]"
                         : "bg-emerald-500/25 hover:bg-emerald-500/40 border-emerald-400/70"
                     }`}
                   >
+                    {/* Left Trim Handle */}
+                    <div
+                      onPointerDown={(e) => {
+                        if (e.button !== 0) return;
+                        e.stopPropagation();
+                        e.preventDefault();
+                        onSelectAudio?.();
+                        onSelectAudioClip?.(clip.id);
+                        const startX = e.clientX;
+                        const origStart = clip.start;
+                        const onMove = (ev: PointerEvent) => {
+                          if ((ev.buttons & 1) === 0) {
+                            onUp();
+                            return;
+                          }
+                          const dSec = (ev.clientX - startX) / pxPerSec;
+                          const nextStart = Math.max(
+                            0,
+                            Math.min(clip.end - 0.5, Number((origStart + dSec).toFixed(1)))
+                          );
+                          if (onMoveAudioClip) onMoveAudioClip(clip.id, nextStart, clip.end);
+                        };
+                        const onUp = () => {
+                          window.removeEventListener("pointermove", onMove);
+                          window.removeEventListener("pointerup", onUp);
+                        };
+                        window.addEventListener("pointermove", onMove);
+                        window.addEventListener("pointerup", onUp);
+                      }}
+                      title="Drag left edge to trim start"
+                      className="absolute left-0 top-0 bottom-0 w-2 bg-[#F5C518]/85 hover:bg-[#F5C518] cursor-ew-resize"
+                    />
                     <span className="text-[10px] font-bold text-emerald-100 truncate">
                       {clip.name}
                     </span>

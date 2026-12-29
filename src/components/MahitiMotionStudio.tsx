@@ -200,6 +200,10 @@ export function MahitiMotionStudio() {
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [selectedAudio, setSelectedAudio] = useState<boolean>(false);
   const [audioClips, setAudioClips] = useState<AudioClipItem[]>([]);
+  const audioClipsRef = useRef<AudioClipItem[]>([]);
+  useEffect(() => {
+    audioClipsRef.current = audioClips;
+  }, [audioClips]);
   const [selectedAudioClipId, setSelectedAudioClipId] = useState<string | null>(null);
   const [audioSettings, setAudioSettings] = useState<AudioSettings>({
     volume: 1,
@@ -209,6 +213,23 @@ export function MahitiMotionStudio() {
     trimStart: 0,
     trimEnd: 0,
   });
+  const audioSettingsRef = useRef(audioSettings);
+  useEffect(() => {
+    audioSettingsRef.current = audioSettings;
+  }, [audioSettings]);
+  // Warn before accidental refresh/close when user has uploaded local media or widgets
+  useEffect(() => {
+    const hasUnsaved =
+      Boolean(project.voiceUrl) ||
+      project.slides.some((s) => Boolean(s.mediaUrl) || (s.widgets && s.widgets.length > 0));
+    if (!hasUnsaved) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [project]);
   const [showThemeModal, setShowThemeModal] = useState<boolean>(false);
   const [showLeftPanel, setShowLeftPanel] = useState<boolean>(true);
   const [showRightPanel, setShowRightPanel] = useState<boolean>(true);
@@ -525,10 +546,13 @@ export function MahitiMotionStudio() {
 
       if (isPlayingRef.current || isExportingRef.current) {
         let nextT = timeRef.current + dt;
-        // MASTER AUDIO CLOCK: lock canvas frame directly to voiceover when playing!
         const vEl = voiceRef.current;
+        const clips = audioClipsRef.current;
+        const hasClips = clips && clips.length > 0;
+        // MASTER AUDIO CLOCK: lock canvas frame directly to voiceover when playing (single full track only)
         if (
           !isExportingRef.current &&
+          !hasClips &&
           vEl &&
           proj.voiceUrl &&
           !vEl.paused &&
@@ -536,6 +560,11 @@ export function MahitiMotionStudio() {
           isFinite(vEl.currentTime)
         ) {
           nextT = vEl.currentTime;
+        }
+        // Respect trimmed audioClips[] windows: mute audio strictly outside active clips!
+        if (!isExportingRef.current && vEl && proj.voiceUrl && hasClips) {
+          const inClip = clips.some((c) => nextT >= c.start && nextT < c.end);
+          vEl.muted = audioSettingsRef.current.muted || !inClip;
         }
         if (nextT >= tot) {
           nextT = isExportingRef.current ? tot : 0;
