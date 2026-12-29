@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown, ChevronRight, Code2, GripVertical, Layers, Plus, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronRight, Code2, GripVertical, Layers, Plus, Search, Sparkles, X } from "lucide-react";
 import { SlideWidget, WIDGET_3D_TEMPLATES, WIDGET_TEMPLATES, WidgetType } from "@/types/motion";
 import { DEFAULT_LIC_HFL_SCRIPT, JobTemplateInput } from "@/lib/jobTemplateGenerator";
 
@@ -32,6 +32,26 @@ export default function WidgetsPanel({
 }: WidgetsPanelProps) {
   const [widgetsOpen, setWidgetsOpen] = useState(false);
   const [widgets3dOpen, setWidgets3dOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const q = searchQuery.trim().toLowerCase();
+  const filteredWidgets = q
+    ? WIDGET_TEMPLATES.filter(
+        (t) =>
+          t.label.toLowerCase().includes(q) ||
+          t.desc.toLowerCase().includes(q) ||
+          t.type.toLowerCase().includes(q)
+      )
+    : WIDGET_TEMPLATES;
+  const filtered3dWidgets = q
+    ? WIDGET_3D_TEMPLATES.filter(
+        (t) =>
+          t.label.toLowerCase().includes(q) ||
+          t.desc.toLowerCase().includes(q) ||
+          t.type.toLowerCase().includes(q)
+      )
+    : WIDGET_3D_TEMPLATES;
+  const showWidgets = q ? filteredWidgets.length > 0 : widgetsOpen;
+  const show3dWidgets = q ? filtered3dWidgets.length > 0 : widgets3dOpen;
   const [htmlOpen, setHtmlOpen] = useState(false);
   const [htmlTitle, setHtmlTitle] = useState("HTML Layer");
   const [htmlCode, setHtmlCode] = useState("");
@@ -71,6 +91,34 @@ export default function WidgetsPanel({
         )}
       </div>
 
+      {/* 1b. Quick Live Search Bar (Desktop & Mobile Touch-Friendly) */}
+      <div className="relative shrink-0">
+        <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search widgets (e.g. map, pdf, 3d)..."
+          className="w-full pl-8 pr-8 py-2 rounded-xl bg-black/45 border border-white/15 focus:border-amber-400/60 focus:outline-none text-[11px] text-white placeholder:text-gray-500"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery("")}
+            aria-label="Clear search"
+            className="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-gray-300"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        )}
+      </div>
+
+      {q && filteredWidgets.length === 0 && filtered3dWidgets.length === 0 && (
+        <div className="p-3 rounded-xl border border-dashed border-white/15 text-center text-[10px] text-gray-400 shrink-0">
+          No widgets found for &ldquo;{searchQuery}&rdquo;
+        </div>
+      )}
+
       {/* 2. Collapsible Widgets Accordion (Click to Open / Close to save space!) */}
       <div className="rounded-xl border border-white/10 bg-black/30 overflow-hidden shrink-0">
         <button
@@ -83,9 +131,9 @@ export default function WidgetsPanel({
           </span>
           <div className="flex items-center gap-1.5">
             <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#F26513]/20 text-[#F26513]">
-              {WIDGET_TEMPLATES.length}
+              {filteredWidgets.length}
             </span>
-            {widgetsOpen ? (
+            {showWidgets ? (
               <ChevronDown className="w-4 h-4 text-[#F26513]" />
             ) : (
               <ChevronRight className="w-4 h-4 text-gray-400" />
@@ -93,10 +141,10 @@ export default function WidgetsPanel({
           </div>
         </button>
 
-        {widgetsOpen && (
+        {showWidgets && (
           <div className="p-2.5 pt-1 border-t border-white/10">
             <div className="grid grid-cols-2 gap-1.5">
-              {WIDGET_TEMPLATES.map((tpl) => (
+              {filteredWidgets.map((tpl) => (
                 <button
                   key={tpl.type}
                   draggable
@@ -140,9 +188,9 @@ export default function WidgetsPanel({
           </span>
           <div className="flex items-center gap-1.5">
             <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-sky-400/20 text-sky-300">
-              {WIDGET_3D_TEMPLATES.length}
+              {filtered3dWidgets.length}
             </span>
-            {widgets3dOpen ? (
+            {show3dWidgets ? (
               <ChevronDown className="w-4 h-4 text-sky-300" />
             ) : (
               <ChevronRight className="w-4 h-4 text-gray-400" />
@@ -150,10 +198,10 @@ export default function WidgetsPanel({
           </div>
         </button>
 
-        {widgets3dOpen && (
+        {show3dWidgets && (
           <div className="p-2.5 pt-1 border-t border-sky-400/15">
             <div className="grid grid-cols-2 gap-1.5">
-              {WIDGET_3D_TEMPLATES.map((tpl) => (
+              {filtered3dWidgets.map((tpl) => (
                 <button
                   key={tpl.type}
                   draggable
