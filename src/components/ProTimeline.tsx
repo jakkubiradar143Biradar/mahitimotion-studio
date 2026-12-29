@@ -78,6 +78,7 @@ interface ProTimelineProps {
   onDuplicateSlide: (sl: MotionSlide) => void;
   onDeleteSlide: (id: string) => void;
   onDeleteWidget: (id: string) => void;
+  onDeleteAudioClip?: (clipId: string | null) => void;
   onDropNewWidget?: (type: string, globalTimeSec: number, laneIndex?: number) => void;
 }
 
@@ -115,6 +116,7 @@ export default function ProTimeline({
   onDuplicateSlide,
   onDeleteSlide,
   onDeleteWidget,
+  onDeleteAudioClip,
   onDropNewWidget,
 }: ProTimelineProps) {
   const [pxPerSec, setPxPerSec] = useState(28);
@@ -284,9 +286,12 @@ export default function ProTimeline({
 
           <button
             onClick={() => {
-              if (selectedWidgetId) onDeleteWidget(selectedWidgetId);
+              if (selectedAudio && onDeleteAudioClip) {
+                onDeleteAudioClip(selectedAudioClipId || null);
+              } else if (selectedWidgetId) onDeleteWidget(selectedWidgetId);
               else if (selectedSlide) onDeleteSlide(selectedSlide.id);
             }}
+            title={selectedAudio ? "Delete Selected Audio Clip" : "Delete Selected"}
             className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/25 border border-red-400/25 text-red-300 transition"
           >
             <Trash2 className="w-3.5 h-3.5" />

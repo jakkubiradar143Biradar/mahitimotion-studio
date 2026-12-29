@@ -1068,19 +1068,36 @@ export function MahitiMotionStudio() {
         ref={voiceInputRef}
         type="file"
         accept="audio/*"
+        multiple
         className="hidden"
         onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) {
-            const url = URL.createObjectURL(f);
+          const files = Array.from(e.target.files || []);
+          if (files.length > 0) {
+            const added: AudioClipItem[] = [];
+            let cursor = audioClips.reduce((m, c) => Math.max(m, c.end), 0);
+            const firstUrl = URL.createObjectURL(files[0]);
+            for (let i = 0; i < files.length; i++) {
+              const f = files[i];
+              const start = Number(cursor.toFixed(1));
+              const dur = Math.max(5, Math.min(30, totalDuration > start ? totalDuration - start : 15));
+              const end = Number((start + dur).toFixed(1));
+              added.push({
+                id: `aud-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`,
+                name: f.name,
+                start,
+                end,
+              });
+              cursor = end;
+            }
+            setAudioClips((prev) => [...prev, ...added]);
             setProject((p) => ({
               ...p,
-              voiceUrl: url,
-              voiceFileName: f.name,
+              voiceUrl: p.voiceUrl || firstUrl,
+              voiceFileName: p.voiceFileName || files[0].name,
             }));
-            setAudioClips([
-              { id: `aud-${Date.now()}`, name: f.name, start: 0, end: totalDuration || 30 },
-            ]);
+            setSelectedAudioClipId(added[0].id);
+            setSelectedAudio(true);
+            setSelectedWidgetId(null);
           }
           e.currentTarget.value = "";
         }}
@@ -1426,7 +1443,20 @@ export function MahitiMotionStudio() {
               }}
               onReplace={() => voiceInputRef.current?.click()}
               onDelete={() => {
-                setProject((p) => ({ ...p, voiceUrl: null, voiceFileName: null }));
+                setAudioClips((prev) => {
+                  const next = selectedAudioClipId
+                    ? prev.filter((c) => c.id !== selectedAudioClipId)
+                    : [];
+                  if (next.length === 0) {
+                    setProject((p) => ({ ...p, voiceUrl: null, voiceFileName: null }));
+                    if (voiceRef.current) {
+                      voiceRef.current.pause();
+                      voiceRef.current.currentTime = 0;
+                    }
+                  }
+                  return next;
+                });
+                setSelectedAudioClipId(null);
                 setSelectedAudio(false);
               }}
               onRecorded={(url, name) => {
@@ -1991,6 +2021,21 @@ export function MahitiMotionStudio() {
         onDuplicateSlide={duplicateSlide}
         onDeleteSlide={deleteSlide}
         onDeleteWidget={deleteWidget}
+        onDeleteAudioClip={(clipId) => {
+          setAudioClips((prev) => {
+            const next = clipId ? prev.filter((c) => c.id !== clipId) : [];
+            if (next.length === 0) {
+              setProject((p) => ({ ...p, voiceUrl: null, voiceFileName: null }));
+              if (voiceRef.current) {
+                voiceRef.current.pause();
+                voiceRef.current.currentTime = 0;
+              }
+            }
+            return next;
+          });
+          setSelectedAudioClipId(null);
+          setSelectedAudio(false);
+        }}
         onDropNewWidget={(wType, globalTimeSec, laneIndex) => {
           const allTpls = [...WIDGET_TEMPLATES, ...WIDGET_3D_TEMPLATES];
           const tpl = allTpls.find((t) => t.type === wType);
