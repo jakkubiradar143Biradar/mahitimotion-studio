@@ -1965,10 +1965,14 @@ export function MahitiMotionStudio() {
               const list = [...(s.widgets || [])];
               const idx = list.findIndex((w) => w.id === widgetId);
               if (idx === -1) return s;
-              const nextIdx = idx + dir;
-              if (nextIdx < 0 || nextIdx >= list.length) return s;
-              const [item] = list.splice(idx, 1);
-              list.splice(nextIdx, 0, item);
+              const cur = list[idx];
+              const nextLane = Math.max(0, (typeof cur.laneIndex === "number" ? cur.laneIndex : 0) + dir);
+              list[idx] = { ...cur, laneIndex: nextLane };
+              const nextIdx = Math.max(0, Math.min(list.length - 1, idx + dir));
+              if (nextIdx !== idx) {
+                const [item] = list.splice(idx, 1);
+                list.splice(nextIdx, 0, item);
+              }
               return { ...s, widgets: list };
             }),
           }));

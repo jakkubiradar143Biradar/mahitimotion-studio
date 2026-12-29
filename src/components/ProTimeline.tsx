@@ -576,7 +576,7 @@ export default function ProTimeline({
                               return;
                             }
                             const dy = ev.clientY - startY;
-                            if (onMoveWidgetLayer && Math.abs(dy) >= 34) {
+                            if (onMoveWidgetLayer && Math.abs(dy) >= 28) {
                               onMoveWidgetLayer(curSlideId, widget.id, dy > 0 ? 1 : -1);
                               startY = ev.clientY;
                             }
