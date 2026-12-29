@@ -2261,40 +2261,96 @@ export function drawSlideWidgets(
       const showPen = w.sealTick !== false;
       const enableFlip = w.sealGlow !== false;
 
-      const pad = Math.min(rect.w, rect.h) * 0.025;
-      const coverR = Math.min(rect.w, rect.h) * 0.03;
+      const pad = Math.min(rect.w, rect.h) * 0.032;
+      const coverR = Math.min(rect.w, rect.h) * 0.032;
 
-      // Hardcover shadow & base
+      // Hardcover shadow & rich leather base
       ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.42)";
-      ctx.shadowBlur = Math.max(12, 24 * s);
-      ctx.shadowOffsetY = Math.max(6, 12 * s);
-      ctx.fillStyle = coverColor;
+      ctx.shadowColor = "rgba(0,0,0,0.48)";
+      ctx.shadowBlur = Math.max(16, 30 * s);
+      ctx.shadowOffsetY = Math.max(8, 16 * s);
+      const coverGrad = ctx.createLinearGradient(0, 0, rect.w, rect.h);
+      coverGrad.addColorStop(0, coverColor);
+      coverGrad.addColorStop(0.5, "#0F172A");
+      coverGrad.addColorStop(1, coverColor);
+      ctx.fillStyle = coverGrad;
       roundRect(ctx, 0, 0, rect.w, rect.h, coverR);
       ctx.fill();
+      ctx.restore();
+
+      // Subtle gold executive stitching border on cover
+      ctx.save();
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.45)";
+      ctx.lineWidth = Math.max(1, 1.5 * s);
+      ctx.setLineDash([5 * s, 4 * s]);
+      roundRect(ctx, pad * 0.35, pad * 0.35, rect.w - pad * 0.7, rect.h - pad * 0.7, coverR * 0.85);
+      ctx.stroke();
       ctx.restore();
 
       const pageX = pad;
       const pageY = pad * 0.85;
       const pageW = rect.w - pad * 2;
-      const pageH = rect.h - pad * 1.9;
+      const pageH = rect.h - pad * 2.05;
       const spineX = rect.w / 2;
       const halfW = pageW / 2;
 
-      // Left & Right paper pages
-      ctx.fillStyle = paperColor;
-      roundRect(ctx, pageX, pageY, pageW, pageH, coverR * 0.55);
+      // 3D stacked page-thickness layers underneath both sides
+      for (let st = 3; st >= 1; st--) {
+        const off = st * Math.max(1.5, 2.2 * s);
+        ctx.fillStyle = st % 2 === 0 ? "#E2E8F0" : "#CBD5E1";
+        roundRect(ctx, pageX - off * 0.35, pageY + off * 0.7, pageW + off * 0.7, pageH, coverR * 0.5);
+        ctx.fill();
+      }
+
+      // Left & Right warm ivory executive paper pages
+      const pageGrad = ctx.createLinearGradient(pageX, 0, pageX + pageW, 0);
+      pageGrad.addColorStop(0, "#F8F4EC");
+      pageGrad.addColorStop(0.46, paperColor);
+      pageGrad.addColorStop(0.5, "#E8E2D5");
+      pageGrad.addColorStop(0.54, paperColor);
+      pageGrad.addColorStop(1, "#F8F4EC");
+      ctx.fillStyle = pageGrad;
+      roundRect(ctx, pageX, pageY, pageW, pageH, coverR * 0.5);
       ctx.fill();
 
       // Center spine depth gradient
-      const spineGrad = ctx.createLinearGradient(spineX - halfW * 0.14, 0, spineX + halfW * 0.14, 0);
+      const spineGrad = ctx.createLinearGradient(spineX - halfW * 0.16, 0, spineX + halfW * 0.16, 0);
       spineGrad.addColorStop(0, "rgba(0,0,0,0)");
-      spineGrad.addColorStop(0.42, "rgba(0,0,0,0.12)");
-      spineGrad.addColorStop(0.5, "rgba(0,0,0,0.28)");
-      spineGrad.addColorStop(0.58, "rgba(0,0,0,0.12)");
+      spineGrad.addColorStop(0.4, "rgba(15,23,42,0.14)");
+      spineGrad.addColorStop(0.5, "rgba(15,23,42,0.34)");
+      spineGrad.addColorStop(0.6, "rgba(15,23,42,0.14)");
       spineGrad.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = spineGrad;
-      ctx.fillRect(spineX - halfW * 0.14, pageY, halfW * 0.28, pageH);
+      ctx.fillRect(spineX - halfW * 0.16, pageY, halfW * 0.32, pageH);
+
+      // Executive stitched silver binding rings along spine
+      const ringCount = 8;
+      for (let ri = 0; ri < ringCount; ri++) {
+        const ry = pageY + (pageH / (ringCount + 1)) * (ri + 1);
+        const rw = Math.max(10, pageW * 0.036);
+        const rh = Math.max(3, 5 * s);
+        const rGrad = ctx.createLinearGradient(spineX - rw / 2, 0, spineX + rw / 2, 0);
+        rGrad.addColorStop(0, "#475569");
+        rGrad.addColorStop(0.5, "#F8FAFC");
+        rGrad.addColorStop(1, "#475569");
+        ctx.fillStyle = rGrad;
+        roundRect(ctx, spineX - rw / 2, ry - rh / 2, rw, rh, rh / 2);
+        ctx.fill();
+      }
+
+      // Crimson & gold silk bookmark ribbon hanging neatly at top spine
+      ctx.save();
+      const ribW = Math.max(6, pageW * 0.018);
+      ctx.fillStyle = "#DC2626";
+      ctx.beginPath();
+      ctx.moveTo(spineX - ribW / 2, 0);
+      ctx.lineTo(spineX + ribW / 2, 0);
+      ctx.lineTo(spineX + ribW / 2, pageY + pageH * 0.18);
+      ctx.lineTo(spineX, pageY + pageH * 0.145);
+      ctx.lineTo(spineX - ribW / 2, pageY + pageH * 0.18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
 
       // Horizontal ruled lines (both pages)
       const lineCount = 11;
