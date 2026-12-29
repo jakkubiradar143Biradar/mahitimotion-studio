@@ -6,7 +6,7 @@
 - **App Name:** MahitiMotion Studio (Documentary, Explainer & 3D Reels Maker)
 - **Live Vercel URL:** https://mahitimotion-studio.vercel.app/
 - **GitHub Repository:** https://github.com/jakkubiradar143Biradar/mahitimotion-studio
-- **Latest Commit on `main`:** `f1b8ea6` (Dec 28, 2026)
+- **Latest Commit on `main`:** `4b02cad` (Dec 29, 2026)
 - **User's Language Preference:** Kannada (respond clearly in Kannada script/terms)
 - **User's Website:** `mahitichakra.in`
 - **User's YouTube Channel:** **`RAAYA Explore`**
@@ -30,7 +30,31 @@
 - `src/components/WidgetsPanel.tsx` — Right-side panel:
   - Separate **`Layers`** box: `🖼️ / 🎬 + Photo / Video Layer` (true overlay above BG) & `🎵 + Audio Layer (Voice / Music)`.
   - Collapsible **`Widgets`** accordion (**17 animated widgets** including `Subtitle`, `News Ticker`, `Subscribe CTA`, `% Ring Meter`, `Lower Third`, `Counting #`, `Graph / Chart`, `Analytics`, `Alert Box`, `Text Box`, `Stat Card`, `Progress %`, `Checklist`, `Live Badge`, `Quote Card`, `VS Compare`, `Countdown`).
-  - Collapsible **`3D Widgets`** accordion (**`3D Compare Graph`** isometric 3D bars).
+- **Collapsible `3D Widgets` accordion (11 total):**
+  - `compare3d` (3D Compare Graph — fixed empty title fallback)
+  - `donut3d` (3D Extruded Donut Chart)
+  - `seal3d` (3D Verified Seal — metallic scalloped rim, toggleable tick mark & glow, quick presets)
+  - `doc3d` (3D Notification Card — tilted sheet + scanning line)
+  - `coins3d` (3D Coin Stack — rolling salary + growing gold coins)
+  - `portal3d` (3D Web Portal — browser mockup + pulsing CTA)
+  - `steps3d` (3D Step Flow — glowing process timeline)
+  - `map3d` (3D Map / Street View — From/To city route flight, KM slider, drone camera pan/zoom, Google Maps link, custom screenshot upload)
+  - `route3d` (3D Route Line — transparent BG glowing drone route line + KM counter)
+  - `indiaMap3d` (3D India Map — 3D extruded map + 31 selectable states/UTs with glowing radar highlight)
+  - `human3d` (Real **Three.js WebGL** articulated 3D human host in `src/lib/human3dEngine.ts`, transparent BG, `Talk`/`Wave`/`Walk`/`Point`/`Idle` + suit/pant/skin colors)
+  - `robot3d` (3D AI Robot using `public/assets/robot-3d.png`, motion modes, blinking, animated lip-sync waveform)
+- **Collapsible `Job Template` accordion (`src/lib/jobTemplateGenerator.ts`):**
+  - Pre-filled with LIC Housing Finance — Junior Assistant Kannada script.
+  - Separate **`📱 Reels (9:16)`** (vertical stacked) and **`📺 Video (16:9)`** (50/50 Mahiti Siri navy-gold split) generator buttons.
+- **Timeline & Layer Upgrades:**
+  - Dragging layers freely moves them across BG clips (`onMoveWidgetToSlide`).
+  - Left & right resize handles extend across earlier/later BG clips.
+  - `motionRenderer.ts` renders **spillover widgets** across subsequent BGs and renders widgets on top of `fullPhoto` video/image BGs.
+  - Drag-and-drop **BG clip reordering** (`onReorderSlides`).
+  - **`SLIDE LAYERS` `↑` / `↓`** z-order buttons.
+  - **`BackgroundSidebar.tsx`:** **`🔄 Replace Selected BG`**, **`Clear`**, and Readymade Background click replaces selected BG theme in-place.
+  - **`MahitiMotionStudio.tsx`:** `slideVideoRef` syncs with selected BG video AND respects `isPlaying` (pauses properly). Auto-reflows widgets when switching `16:9` ↔ `9:16`.
+  - **`WidgetInspector.tsx`:** **`📊 Data Labels & Values`** editor for `donut3d`/`compare3d`/`graph`/`analytics`, **`⛶ Fit Screen`**, **`Rotate (-180°..+180°)`**, `150%` width slider, and **`🎬 Live Image / Video Motion`** (`Static`, `Zoom In`, `Zoom Out`, `Pan Left`, `Pan Right`, `Float 3D`, `Cinematic`).
   - **`SLIDE LAYERS`** list — newest added at the **top**, click jumps playhead straight to that layer's `startTime`.
 - `src/components/WidgetInspector.tsx` — KineMaster-style left-side inspector:
   - `Timing` (`Start`, `End`, `Full Slide`), **`Animation In` + `Animation Out`**, **`Speed` (`0.15s–2.0s`)**, **`Delay` (`0s–5.0s`, widget stays visible and reacts after delay)**, **`Widget Sound (SFX)` ON/OFF + Test**.
