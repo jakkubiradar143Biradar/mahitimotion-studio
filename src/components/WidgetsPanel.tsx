@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Code2, GripVertical, Layers, Plus, Search, Sparkles, X } from "lucide-react";
 import { SlideWidget, WIDGET_3D_TEMPLATES, WIDGET_TEMPLATES, WidgetType } from "@/types/motion";
 import { DEFAULT_LIC_HFL_SCRIPT, JobTemplateInput } from "@/lib/jobTemplateGenerator";
@@ -81,6 +81,23 @@ export default function WidgetsPanel({
   const [jtLoc, setJtLoc] = useState("ತುಮಕೂರು (ಕರ್ನಾಟಕ)");
   const [jtPct, setJtPct] = useState("55");
   const [jtDur, setJtDur] = useState("56");
+
+  // Compute permanent creation numbers (#1, #2, #3...) that NEVER change when reordered!
+  const permanentNumMap = useMemo(() => {
+    const extractTs = (id: string) => {
+      const m = id.match(/(\d{10,})/);
+      return m ? Number(m[1]) : 0;
+    };
+    const sorted = [...activeWidgets].sort((a, b) => {
+      const ta = extractTs(a.id);
+      const tb = extractTs(b.id);
+      if (ta !== tb) return ta - tb;
+      return a.id.localeCompare(b.id);
+    });
+    const map = new Map<string, number>();
+    sorted.forEach((item, idx) => map.set(item.id, idx + 1));
+    return map;
+  }, [activeWidgets]);
 
   return (
     <div
@@ -524,6 +541,9 @@ export default function WidgetsPanel({
                 >
                   <div className="min-w-0 flex items-center gap-1.5">
                     <GripVertical className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+                    <span className="min-w-[20px] h-5 px-1 rounded-md bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[9px] font-black flex items-center justify-center shrink-0">
+                      {permanentNumMap.get(w.id) ?? 1}
+                    </span>
                     <span className="text-sm">{icon}</span>
                     <div className="min-w-0">
                       <div className="text-[11px] font-bold text-white truncate">
