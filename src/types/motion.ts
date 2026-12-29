@@ -780,6 +780,8 @@ export interface SlideWidget {
   moveFromY?: number; // normalized screen Y offset -1..1
   moveToX?: number; // normalized screen X offset -1..1
   moveToY?: number; // normalized screen Y offset -1..1
+  zoomFrom?: number; // start zoom multiplier 0.2..3.0 (default 1.0)
+  zoomTo?: number; // end zoom multiplier 0.2..3.0 (default 1.0)
   // 3D Robot Actor customizable settings
   robotMotion?: "float" | "talk" | "wave" | "bounce" | "idle" | "patrol" | "walk" | "point";
   robotTalk?: boolean;

@@ -177,16 +177,25 @@ export function drawSlideWidgets(
         mRot = Math.sin(mt * 1.5) * 0.04;
         mDy = Math.sin(mt * 2.0) * unit * 0.018;
       }
-      // Custom Move From -> To (screen-relative %)
-      if (w.moveFromX || w.moveFromY || w.moveToX || w.moveToY) {
-        const fx = (w.moveFromX ?? 0) * canvasW;
-        const fy = (w.moveFromY ?? 0) * canvasH;
-        const tx = (w.moveToX ?? 0) * canvasW;
-        const ty = (w.moveToY ?? 0) * canvasH;
+      // Custom Move From -> To (screen-relative %) + Start/End Zoom
+      const hasMove = w.moveFromX || w.moveFromY || w.moveToX || w.moveToY;
+      const zFrom = w.zoomFrom ?? 1;
+      const zTo = w.zoomTo ?? 1;
+      const hasZoom = Math.abs(zFrom - 1) > 0.001 || Math.abs(zTo - 1) > 0.001;
+      if (hasMove || hasZoom) {
         // Smooth ease-in-out
         const ep = mp < 0.5 ? 2 * mp * mp : 1 - Math.pow(-2 * mp + 2, 2) / 2;
-        mDx += fx + (tx - fx) * ep;
-        mDy += fy + (ty - fy) * ep;
+        if (hasMove) {
+          const fx = (w.moveFromX ?? 0) * canvasW;
+          const fy = (w.moveFromY ?? 0) * canvasH;
+          const tx = (w.moveToX ?? 0) * canvasW;
+          const ty = (w.moveToY ?? 0) * canvasH;
+          mDx += fx + (tx - fx) * ep;
+          mDy += fy + (ty - fy) * ep;
+        }
+        if (hasZoom) {
+          mScale *= zFrom + (zTo - zFrom) * ep;
+        }
       }
     }
 

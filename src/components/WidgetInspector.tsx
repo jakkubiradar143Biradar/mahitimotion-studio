@@ -203,7 +203,14 @@ export default function WidgetInspector({
             </span>
             <button
               onClick={() =>
-                onUpdate({ moveFromX: 0, moveFromY: 0, moveToX: 0, moveToY: 0 })
+                onUpdate({
+                  moveFromX: 0,
+                  moveFromY: 0,
+                  moveToX: 0,
+                  moveToY: 0,
+                  zoomFrom: 1,
+                  zoomTo: 1,
+                })
               }
               className="text-[9px] font-bold text-gray-300 hover:text-white underline"
             >
@@ -268,6 +275,36 @@ export default function WidgetInspector({
                 step={0.05}
                 value={widget.moveToY ?? 0}
                 onChange={(e) => onUpdate({ moveToY: Number(e.target.value) })}
+                className="w-full accent-fuchsia-400"
+              />
+            </div>
+            <div>
+              <div className="flex justify-between text-[9px] text-fuchsia-200 font-bold">
+                <span>Zoom Start</span>
+                <span>{Math.round((widget.zoomFrom ?? 1) * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                min={0.2}
+                max={3.0}
+                step={0.05}
+                value={widget.zoomFrom ?? 1}
+                onChange={(e) => onUpdate({ zoomFrom: Number(e.target.value) })}
+                className="w-full accent-fuchsia-400"
+              />
+            </div>
+            <div>
+              <div className="flex justify-between text-[9px] text-fuchsia-200 font-bold">
+                <span>Zoom End</span>
+                <span>{Math.round((widget.zoomTo ?? 1) * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                min={0.2}
+                max={3.0}
+                step={0.05}
+                value={widget.zoomTo ?? 1}
+                onChange={(e) => onUpdate({ zoomTo: Number(e.target.value) })}
                 className="w-full accent-fuchsia-400"
               />
             </div>
