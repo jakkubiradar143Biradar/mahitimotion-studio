@@ -1533,6 +1533,18 @@ export function MahitiMotionStudio() {
                         : "border border-dashed border-transparent hover:border-white/50"
                     }`}
                   >
+                    {w.type === "htmlLayer" && w.htmlCode && (
+                      <iframe
+                        srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;width:100%;height:100%;background:transparent;overflow:hidden;}</style></head><body>${w.htmlCode}</body></html>`}
+                        sandbox="allow-scripts"
+                        title={w.title || "HTML Layer"}
+                        className="w-full h-full border-0 pointer-events-none bg-transparent"
+                        style={{
+                          opacity: w.opacity ?? 1,
+                          transform: w.rotation ? `rotate(${w.rotation}deg)` : undefined,
+                        }}
+                      />
+                    )}
                     {w.type === "videoLayer" && w.mediaUrl && (
                       <video
                         src={w.mediaUrl}
@@ -1637,6 +1649,37 @@ export function MahitiMotionStudio() {
             onAddWidget={(type) => addWidget(type, 0.5, 0.5)}
             onAddMediaLayer={() => mediaInputRef.current?.click()}
             onAddAudioLayer={() => voiceInputRef.current?.click()}
+            onAddHtmlLayer={(htmlCode, title) => {
+              if (!selectedSlide) return;
+              const newWidget: SlideWidget = {
+                id: `w-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                type: "htmlLayer",
+                title: title || "HTML Layer",
+                subtitle: "Custom HTML",
+                x: 0.5,
+                y: 0.5,
+                width: 0.6,
+                height: 0.4,
+                startTime: 0,
+                endTime: selectedSlide.duration || 8,
+                accentColor: "#10B981",
+                bgColor: "transparent",
+                textColor: "#FFFFFF",
+                noBg: true,
+                anim: "none",
+                htmlCode,
+              };
+              setProject((p) => ({
+                ...p,
+                slides: p.slides.map((s) =>
+                  s.id === selectedSlide.id
+                    ? { ...s, widgets: [...(s.widgets || []), newWidget] }
+                    : s
+                ),
+              }));
+              setSelectedWidgetId(newWidget.id);
+              setShowLeftPanel(true);
+            }}
             onGenerateJobTemplate={(input, mode) => {
               const targetAspect: AspectMode = mode === "reels" ? "9:16" : "16:9";
               const generated = buildJobTemplateProject(

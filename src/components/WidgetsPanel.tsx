@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown, ChevronRight, GripVertical, Layers, Plus, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronRight, Code2, GripVertical, Layers, Plus, Sparkles } from "lucide-react";
 import { SlideWidget, WIDGET_3D_TEMPLATES, WIDGET_TEMPLATES, WidgetType } from "@/types/motion";
 import { DEFAULT_LIC_HFL_SCRIPT, JobTemplateInput } from "@/lib/jobTemplateGenerator";
 
@@ -11,6 +11,7 @@ interface WidgetsPanelProps {
   onAddWidget: (type: WidgetType) => void;
   onAddMediaLayer?: () => void;
   onAddAudioLayer?: () => void;
+  onAddHtmlLayer?: (htmlCode: string, title: string) => void;
   onGenerateJobTemplate?: (input: JobTemplateInput, mode: "reels" | "video") => void;
   onSelectWidget: (id: string) => void;
   onMoveWidget?: (id: string, dir: -1 | 1) => void;
@@ -23,6 +24,7 @@ export default function WidgetsPanel({
   onAddWidget,
   onAddMediaLayer,
   onAddAudioLayer,
+  onAddHtmlLayer,
   onGenerateJobTemplate,
   onSelectWidget,
   onMoveWidget,
@@ -30,6 +32,9 @@ export default function WidgetsPanel({
 }: WidgetsPanelProps) {
   const [widgetsOpen, setWidgetsOpen] = useState(false);
   const [widgets3dOpen, setWidgets3dOpen] = useState(false);
+  const [htmlOpen, setHtmlOpen] = useState(false);
+  const [htmlTitle, setHtmlTitle] = useState("HTML Layer");
+  const [htmlCode, setHtmlCode] = useState("");
   const [jobTplOpen, setJobTplOpen] = useState(false);
   const [jtScript, setJtScript] = useState(DEFAULT_LIC_HFL_SCRIPT);
   const [jtOrg, setJtOrg] = useState("LIC Housing Finance");
@@ -170,6 +175,60 @@ export default function WidgetsPanel({
                 </button>
               ))}
             </div>
+          </div>
+        )}
+      </div>
+
+      {/* 2b-2. Collapsible HTML Code Layer Accordion */}
+      <div className="rounded-xl border border-emerald-400/25 bg-[#081512]/80 overflow-hidden shrink-0">
+        <button
+          onClick={() => setHtmlOpen((o) => !o)}
+          className="w-full px-3 py-2.5 flex items-center justify-between hover:bg-white/5 transition"
+        >
+          <span className="text-xs font-extrabold text-emerald-200 flex items-center gap-1.5">
+            <Code2 className="w-3.5 h-3.5 text-emerald-400" />
+            HTML Code
+          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300">
+              LAYER
+            </span>
+            {htmlOpen ? (
+              <ChevronDown className="w-4 h-4 text-emerald-300" />
+            ) : (
+              <ChevronRight className="w-4 h-4 text-gray-400" />
+            )}
+          </div>
+        </button>
+
+        {htmlOpen && (
+          <div className="p-2.5 pt-2 border-t border-emerald-400/15 space-y-2">
+            <input
+              type="text"
+              value={htmlTitle}
+              onChange={(e) => setHtmlTitle(e.target.value)}
+              placeholder="Layer Name (e.g. Custom Card)"
+              className="w-full rounded-lg bg-black/50 border border-emerald-400/25 px-2 py-1 text-[10px] text-white"
+            />
+            <textarea
+              rows={5}
+              value={htmlCode}
+              onChange={(e) => setHtmlCode(e.target.value)}
+              placeholder="Paste HTML / CSS / SVG code here..."
+              className="w-full rounded-lg bg-black/60 border border-emerald-400/25 px-2 py-1.5 text-[10px] font-mono text-emerald-100 resize-y"
+            />
+            <button
+              onClick={() => {
+                if (!htmlCode.trim()) return;
+                onAddHtmlLayer?.(htmlCode, htmlTitle.trim() || "HTML Layer");
+                setHtmlCode("");
+              }}
+              disabled={!htmlCode.trim()}
+              className="w-full py-2 px-3 rounded-lg bg-emerald-500/80 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-black text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add HTML Layer
+            </button>
           </div>
         )}
       </div>

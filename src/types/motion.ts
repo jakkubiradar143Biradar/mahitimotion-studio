@@ -724,7 +724,8 @@ export type WidgetType =
   | "human3d"
   | "robot3d"
   | "imageLayer"
-  | "videoLayer";
+  | "videoLayer"
+  | "htmlLayer";
 
 export interface WidgetDataItem {
   label: string;
@@ -781,6 +782,8 @@ export interface SlideWidget {
   // 3D Stamp / Verified Seal settings
   sealTick?: boolean;
   sealGlow?: boolean;
+  // Custom HTML / CSS / SVG Layer
+  htmlCode?: string;
 }
 
 export interface WidgetTemplate {
