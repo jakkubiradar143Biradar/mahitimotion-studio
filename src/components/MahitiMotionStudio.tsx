@@ -1246,38 +1246,70 @@ export function MahitiMotionStudio() {
         accept="audio/*"
         multiple
         className="hidden"
-        onChange={(e) => {
+        onChange={async (e) => {
           const files = Array.from(e.target.files || []);
-          if (files.length > 0) {
-            const added: AudioClipItem[] = [];
-            let cursor = audioClips.reduce((m, c) => Math.max(m, c.end), 0);
-            const firstUrl = URL.createObjectURL(files[0]);
-            for (let i = 0; i < files.length; i++) {
-              const f = files[i];
-              const start = Number(cursor.toFixed(1));
-              const dur = Math.max(5, Math.min(30, totalDuration > start ? totalDuration - start : 15));
-              const end = Number((start + dur).toFixed(1));
-              added.push({
-                id: `aud-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`,
-                name: f.name,
-                start,
-                end,
-              });
-              cursor = end;
+          e.currentTarget.value = "";
+          if (files.length === 0) return;
+
+          const getRealAudioDur = (file: File): Promise<number> =>
+            new Promise((resolve) => {
+              const url = URL.createObjectURL(file);
+              const probe = new Audio();
+              probe.preload = "metadata";
+              const finish = (val: number) => {
+                URL.revokeObjectURL(url);
+                resolve(val);
+              };
+              probe.onloadedmetadata = () => {
+                const d = Number(probe.duration);
+                finish(Number.isFinite(d) && d > 0.2 ? d : 30);
+              };
+              probe.onerror = () => finish(30);
+              probe.src = url;
+            });
+
+          const durations = await Promise.all(files.map(getRealAudioDur));
+          const added: AudioClipItem[] = [];
+          let cursor = audioClips.reduce((m, c) => Math.max(m, c.end), 0);
+          const firstUrl = URL.createObjectURL(files[0]);
+
+          for (let i = 0; i < files.length; i++) {
+            const f = files[i];
+            const start = Number(cursor.toFixed(1));
+            const dur = Math.max(0.5, Number(durations[i].toFixed(1)));
+            const end = Number((start + dur).toFixed(1));
+            added.push({
+              id: `aud-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`,
+              name: f.name,
+              start,
+              end,
+            });
+            cursor = end;
+          }
+
+          setAudioClips((prev) => [...prev, ...added]);
+          setProject((p) => {
+            const nextSlides = [...p.slides];
+            const curTotal = nextSlides.reduce((acc, s) => acc + s.duration, 0);
+            if (cursor > curTotal && nextSlides.length > 0) {
+              const lastIdx = nextSlides.length - 1;
+              nextSlides[lastIdx] = {
+                ...nextSlides[lastIdx],
+                duration: Math.ceil(nextSlides[lastIdx].duration + (cursor - curTotal)),
+              };
             }
-            setAudioClips((prev) => [...prev, ...added]);
-            setProject((p) => ({
+            return {
               ...p,
+              slides: nextSlides,
               voiceUrl: p.voiceUrl || firstUrl,
               voiceFileName: p.voiceFileName || files[0].name,
-            }));
-            setSelectedAudioClipId(added[0].id);
-            setSelectedAudio(true);
-            setSelectedWidgetId(null);
-            // Persist audio file directly to private local IndexedDB
-            saveMediaBlob("voice-main", files[0]).catch(() => {});
-          }
-          e.currentTarget.value = "";
+            };
+          });
+          setSelectedAudioClipId(added[0].id);
+          setSelectedAudio(true);
+          setSelectedWidgetId(null);
+          // Persist primary audio file directly to private local IndexedDB
+          saveMediaBlob("voice-main", files[0]).catch(() => {});
         }}
       />
       <input
