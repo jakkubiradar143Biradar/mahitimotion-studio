@@ -51,6 +51,7 @@ interface ProTimelineProps {
   onSplitAudio?: (atSec: number) => void;
   onSplitAudioClip?: (clipId: string, atSec: number) => void;
   onResizeAudioClip?: (clipId: string, newEnd: number) => void;
+  onMoveAudioClip?: (clipId: string, newStart: number, newEnd: number) => void;
   onAddBlankBg: () => void;
   onSplitSlide: (slideId: string, splitLocalTime: number) => void;
   onSplitWidget?: (slideId: string, widgetId: string, splitLocalTime: number) => void;
@@ -104,6 +105,7 @@ export default function ProTimeline({
   onSplitAudio,
   onSplitAudioClip,
   onResizeAudioClip,
+  onMoveAudioClip,
   onAddBlankBg,
   onSplitSlide,
   onSplitWidget,
@@ -811,17 +813,50 @@ export default function ProTimeline({
                 return (
                   <div
                     key={clip.id}
-                    onClick={() => {
+                    onPointerDown={(e) => {
+                      if (e.button !== 0) return;
+                      // Select clip immediately
                       onSelectAudio?.();
                       onSelectAudioClip?.(clip.id);
-                      onSeek(clip.start);
+                      if (!onMoveAudioClip) {
+                        onSeek(clip.start);
+                        return;
+                      }
+                      const startX = e.clientX;
+                      const origStart = clip.start;
+                      const span = Math.max(0.5, clip.end - clip.start);
+                      let moved = false;
+                      const onMove = (ev: PointerEvent) => {
+                        if ((ev.buttons & 1) === 0) {
+                          onUp();
+                          return;
+                        }
+                        const dx = ev.clientX - startX;
+                        if (Math.abs(dx) >= 4) moved = true;
+                        if (moved) {
+                          const dSec = dx / pxPerSec;
+                          const nextStart = Math.max(
+                            0,
+                            Math.min(Math.max(0, safeTotal - span), Number((origStart + dSec).toFixed(1)))
+                          );
+                          const nextEnd = Number((nextStart + span).toFixed(1));
+                          onMoveAudioClip(clip.id, nextStart, nextEnd);
+                        }
+                      };
+                      const onUp = () => {
+                        window.removeEventListener("pointermove", onMove);
+                        window.removeEventListener("pointerup", onUp);
+                        if (!moved) onSeek(clip.start);
+                      };
+                      window.addEventListener("pointermove", onMove);
+                      window.addEventListener("pointerup", onUp);
                     }}
-                    title="Click to select • Split Audio to cut into 2 pieces • Drag right edge to trim"
+                    title="Drag left/right to move • Split Audio to cut • Drag right edge to trim"
                     style={{
                       left: `${GUTTER + clip.start * pxPerSec}px`,
                       width: `${wPx}px`,
                     }}
-                    className={`absolute h-[24px] rounded-md px-2.5 flex items-center gap-1.5 overflow-hidden cursor-pointer border-2 transition ${
+                    className={`absolute h-[24px] rounded-md px-2.5 flex items-center gap-1.5 overflow-hidden cursor-grab active:cursor-grabbing touch-none border-2 transition ${
                       isSel
                         ? "bg-emerald-500/40 border-[#F5C518] shadow-[0_0_8px_rgba(245,197,24,0.4)]"
                         : "bg-emerald-500/25 hover:bg-emerald-500/40 border-emerald-400/70"

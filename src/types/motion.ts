@@ -783,6 +783,8 @@ export interface SlideWidget {
   badgeText?: string;
   mediaUrl?: string;
   mediaMotion?: PhotoMotion;
+  videoVolume?: number; // 0..1 (default 1.0)
+  videoMuted?: boolean; // default false
   motionDuration?: number; // seconds to run layer motion (0 = full layer)
   motionDelay?: number; // seconds to wait before layer motion starts
   motionSpeed?: number; // multiplier 0.2..3.0 (default 1.0)

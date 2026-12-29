@@ -1601,10 +1601,18 @@ export function MahitiMotionStudio() {
                     {w.type === "videoLayer" && w.mediaUrl && (
                       <video
                         src={w.mediaUrl}
-                        autoPlay
                         loop
-                        muted
                         playsInline
+                        ref={(el) => {
+                          if (!el) return;
+                          el.muted = !!w.videoMuted || !isPlaying;
+                          el.volume = Math.max(0, Math.min(1, w.videoVolume ?? 1));
+                          if (isPlaying) {
+                            if (el.paused) el.play().catch(() => {});
+                          } else {
+                            if (!el.paused) el.pause();
+                          }
+                        }}
                         className="w-full h-full object-cover pointer-events-none"
                       />
                     )}
@@ -1856,6 +1864,13 @@ export function MahitiMotionStudio() {
         onResizeAudioClip={(clipId, newEnd) => {
           setAudioClips((prev) =>
             prev.map((c) => (c.id === clipId ? { ...c, end: newEnd } : c))
+          );
+        }}
+        onMoveAudioClip={(clipId, newStart, newEnd) => {
+          setAudioClips((prev) =>
+            prev.map((c) =>
+              c.id === clipId ? { ...c, start: newStart, end: newEnd } : c
+            )
           );
         }}
         onSplitAudio={(atSec) => {

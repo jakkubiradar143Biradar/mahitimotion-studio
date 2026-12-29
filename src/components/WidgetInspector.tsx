@@ -111,6 +111,45 @@ export default function WidgetInspector({
         </div>
       )}
 
+      {/* Video Layer Sound & Volume Controls */}
+      {widget.type === "videoLayer" && (
+        <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-400/35 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-extrabold text-sky-300 uppercase tracking-wide">
+              🔊 Video Sound
+            </span>
+            <button
+              onClick={() => onUpdate({ videoMuted: !widget.videoMuted })}
+              className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold border transition ${
+                !widget.videoMuted
+                  ? "bg-emerald-500/25 border-emerald-400/50 text-emerald-200"
+                  : "bg-red-500/20 border-red-400/40 text-red-200"
+              }`}
+            >
+              {!widget.videoMuted ? "Sound: ON" : "Muted"}
+            </button>
+          </div>
+          <div>
+            <div className="flex justify-between text-[10px] font-bold text-gray-200 mb-0.5">
+              <span>Volume</span>
+              <span>{Math.round((widget.videoVolume ?? 1) * 100)}%</span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={widget.videoMuted ? 0 : (widget.videoVolume ?? 1)}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                onUpdate({ videoVolume: v, videoMuted: v <= 0 });
+              }}
+              className="w-full accent-sky-400"
+            />
+          </div>
+        </div>
+      )}
+
       {/* Universal Live Movement Settings for ALL Layers */}
       <div className="p-2.5 rounded-xl bg-fuchsia-500/10 border border-fuchsia-400/35 space-y-2">
         <div className="text-[10px] font-extrabold text-fuchsia-300 uppercase tracking-wide">
