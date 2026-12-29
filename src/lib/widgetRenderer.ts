@@ -2261,8 +2261,26 @@ export function drawSlideWidgets(
       const showPen = w.sealTick !== false;
       const enableFlip = w.sealGlow !== false;
 
+      // Determine Opening -> Writing -> Page Flip timing first so we can center closed book!
+      const openDur = Math.max(0.7, dur * 0.22);
+      const openP = clamp01(elapsed / openDur);
+      const openEase = openP < 0.5 ? 2 * openP * openP : 1 - Math.pow(-2 * openP + 2, 2) / 2;
+
       const pad = Math.min(rect.w, rect.h) * 0.032;
       const coverR = Math.min(rect.w, rect.h) * 0.032;
+      const spineX = rect.w / 2;
+      const halfW = (rect.w - pad * 2) / 2;
+
+      ctx.save();
+      // Center the closed book in the middle; slide smoothly into full 2-page spread as it opens!
+      ctx.translate(-halfW * 0.5 * (1 - openEase), 0);
+      if (openP < 1) {
+        // Clip left side completely while closed so no blank left page peeks out
+        const clipLeft = spineX * (1 - openEase) - 10 * s;
+        ctx.beginPath();
+        ctx.rect(clipLeft, -40 * s, rect.w - clipLeft + 40 * s, rect.h + 80 * s);
+        ctx.clip();
+      }
 
       // Hardcover shadow & rich leather base
       ctx.save();
@@ -2291,8 +2309,6 @@ export function drawSlideWidgets(
       const pageY = pad * 0.85;
       const pageW = rect.w - pad * 2;
       const pageH = rect.h - pad * 2.05;
-      const spineX = rect.w / 2;
-      const halfW = pageW / 2;
 
       // 3D stacked page-thickness layers underneath both sides
       for (let st = 3; st >= 1; st--) {
@@ -2375,11 +2391,7 @@ export function drawSlideWidgets(
       ctx.lineTo(marginX, pageY + pageH);
       ctx.stroke();
 
-      // Determine Opening -> Writing -> Page Flip timing
-      const openDur = Math.max(0.7, dur * 0.22);
-      const openP = clamp01(elapsed / openDur);
-      const openEase = openP < 0.5 ? 2 * openP * openP : 1 - Math.pow(-2 * openP + 2, 2) / 2;
-
+      // Determine Writing -> Page Flip timing
       const writeStart = openDur * 0.92;
       const writeSpan = enableFlip
         ? Math.max(0.8, dur * 0.56)
@@ -2594,6 +2606,7 @@ export function drawSlideWidgets(
         ctx.strokeRect(drawLeft ? spineX : spineX - turnW, pageY, turnW, pageH);
         ctx.restore();
       }
+      ctx.restore(); // End closed-book center/clip transform
     } else if (w.type === "timer") {
       const from = w.numberFrom ?? 10;
       const to = w.numberTo ?? 0;
